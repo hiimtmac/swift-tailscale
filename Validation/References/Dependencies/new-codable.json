@@ -1,0 +1,34 @@
+{
+  "repository": "https://github.com/hiimtmac/swift-new-codable",
+  "branch": "main",
+  "version": "0.1.0",
+  "revision": "a691aa9d0d88a37ab5ed56abfb1a5e241c652de4",
+  "upstream": {
+    "repository": "https://github.com/swiftlang/swift-foundation",
+    "branch": "experimental/new-codable",
+    "base": "dbe73db6818308a5778ba959f05e77cac1a3151f"
+  },
+  "dependencies": {
+    "swift-collections": {
+      "location": "https://github.com/apple/swift-collections",
+      "state": {
+        "revision": "88754449ab766a739610b660e117762115fabc9c",
+        "version": "1.7.6"
+      }
+    },
+    "swift-new-codable": {
+      "location": "https://github.com/hiimtmac/swift-new-codable.git",
+      "state": {
+        "revision": "a691aa9d0d88a37ab5ed56abfb1a5e241c652de4",
+        "version": "0.1.0"
+      }
+    },
+    "swift-syntax": {
+      "location": "https://github.com/swiftlang/swift-syntax",
+      "state": {
+        "revision": "050f1a346fbbac0ca2cfb15a95274f7bd1cf0ccf",
+        "version": "604.0.0"
+      }
+    }
+  }
+}

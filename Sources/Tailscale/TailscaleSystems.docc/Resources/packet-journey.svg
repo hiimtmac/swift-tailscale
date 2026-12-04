@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="diagram" viewBox="0 0 760 250" role="img" aria-labelledby="title description">
+  <title id="title">One packet across the tailnet</title>
+  <desc id="description">The sender resolves a name and selects a peer, encrypts the packet, uses direct UDP or DERP, then the receiver authenticates it, checks policy and delivers it to a socket.</desc>
+  <defs>
+    <style>
+      .box { fill: #f4f7fb; stroke: #315b85; stroke-width: 2; }
+      .allow { fill: #e0f2e8; stroke: #26734d; stroke-width: 2; }
+      .relay { fill: #fff4d8; stroke: #9a6a10; stroke-width: 2; }
+      .line { stroke: #526579; stroke-width: 3; fill: none; }
+      .label { font: 17px sans-serif; fill: #17212b; }
+      .small { font: 14px sans-serif; fill: #263747; }
+    </style>
+  </defs>
+  <rect class="box" x="20" y="38" width="154" height="68" rx="8" />
+  <text class="label" x="41" y="66">Name and</text>
+  <text class="small" x="40" y="89">route to peer</text>
+  <rect class="box" x="214" y="38" width="154" height="68" rx="8" />
+  <text class="label" x="235" y="66">WireGuard</text>
+  <text class="small" x="238" y="89">encrypts packet</text>
+  <rect class="relay" x="407" y="38" width="154" height="68" rx="8" />
+  <text class="label" x="432" y="66">Direct UDP</text>
+  <text class="small" x="436" y="89">or DERP relay</text>
+  <rect class="allow" x="600" y="38" width="154" height="68" rx="8" />
+  <text class="label" x="618" y="66">Authenticate</text>
+  <text class="small" x="620" y="89">and check grant</text>
+  <path class="line" d="M174 72 H202 M368 72 H395 M561 72 H588" />
+  <path class="line" d="M677 106 V136 H498 V151" />
+  <rect class="box" x="262" y="151" width="236" height="70" rx="8" />
+  <text class="label" x="293" y="180">Inbound overlay route</text>
+  <text class="small" x="302" y="202">userspace stack and socket</text>
+</svg>

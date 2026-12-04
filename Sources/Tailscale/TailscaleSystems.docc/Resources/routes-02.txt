@@ -1,0 +1,10 @@
+Illustrative route lookup (not executable code)
+
+Route table:
+10.0.0.0/8   -> peer-east
+10.1.0.0/16  -> peer-build
+10.1.2.0/24  -> peer-ci
+
+Destination: 10.1.2.9
+Matching prefix lengths: 8, 16, 24
+Selected next hop: peer-ci (longest match: /24)

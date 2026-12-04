@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="diagram" viewBox="0 0 720 290" role="img" aria-labelledby="title description">
+  <title id="title">Longest-prefix routing</title>
+  <desc id="description">A destination matching three nested prefixes selects the most specific route, while broader prefixes remain fallback routes.</desc>
+  <defs>
+    <style>
+      .box { fill: #f4f7fb; stroke: #315b85; stroke-width: 2; }
+      .chosen { fill: #e0f2e8; stroke: #26734d; stroke-width: 3; }
+      .line { stroke: #526579; stroke-width: 3; fill: none; }
+      .label { font: 20px sans-serif; fill: #17212b; }
+      .small { font: 16px sans-serif; fill: #263747; }
+    </style>
+  </defs>
+  <text class="label" x="24" y="34">Routes containing 10.1.2.9</text>
+  <rect class="box" x="24" y="58" width="205" height="58" rx="8" />
+  <text class="label" x="42" y="94">10.0.0.0/8</text>
+  <text class="small" x="252" y="94">peer-east</text>
+  <path class="line" d="M126 116 V145" />
+  <rect class="box" x="72" y="145" width="205" height="58" rx="8" />
+  <text class="label" x="90" y="181">10.1.0.0/16</text>
+  <text class="small" x="300" y="181">peer-build</text>
+  <path class="line" d="M174 203 V232" />
+  <rect class="chosen" x="120" y="232" width="225" height="50" rx="8" />
+  <text class="label" x="138" y="264">10.1.2.0/24</text>
+  <text class="small" x="368" y="264">peer-ci — selected</text>
+</svg>

@@ -1,0 +1,252 @@
+// Copyright (c) Tailscale Inc & AUTHORS
+// SPDX-License-Identifier: BSD-3-Clause
+
+import Netstack
+import Synchronization
+
+extension TailscaleNode {
+	/// Resolves the hostname through this node before opening the transport.
+	/// Keep the original hostname in the application for TLS/HTTP; the stream's
+	/// remote endpoint is numeric. For `.any`, a public name resolved through
+	/// an exit node with addresses in both families races them as Go's
+	/// embedded dialer does: IPv6 first, IPv4 after 300 ms or as soon as IPv6
+	/// fails; the first connection wins. Tailnet names have one address. The
+	/// body runs once, on the winner, and is not retried.
+	public func withTCPConnection<R: Sendable, E: Error>(
+		to hostname: String,
+		port: UInt16,
+		family: IPAddressFamily = .any,
+		body: @Sendable (borrowing TCPStream) async throws(E) -> R
+	) async throws(SocketScopeError<E>) -> R {
+		let stream: TCPStream
+		do throws(NodeError) {
+			let candidates = try await resolveCandidates(hostname, family: family, bothFamilies: true)
+			guard !candidates.isEmpty else { throw .nameNotFound }
+			let remotes = candidates.map { SocketEndpoint(address: $0, port: port) }
+			stream = remotes.count == 1 ? try await openTCPStream(to: remotes[0]) : try await raceTCPStreams(remotes)
+		} catch {
+			throw .operation(error)
+		}
+		return try await stream.withScope(body: body)
+	}
+
+	/// Go's `userDialFallbackDelay`, after `net.Dialer`: how long a hostname
+	/// dial waits on one address before also trying the next.
+	static let connectionFallbackDelay = Duration.milliseconds(300)
+
+	/// Go's `netx.RaceDial`: the first address at once, each next one after
+	/// ``connectionFallbackDelay`` or as soon as the previous attempt fails.
+	/// The first connection wins; the others are cancelled, and any that
+	/// connected anyway are closed. All failing throws the first failure.
+	func raceTCPStreams(_ remotes: [SocketEndpoint]) async throws(NodeError) -> TCPStream {
+		let delay = Self.connectionFallbackDelay
+		let sleep = timers.sleep
+		let started = remotes.map { _ in AsyncStream<Void>.makeStream() }
+		let failed = remotes.map { _ in AsyncStream<Void>.makeStream() }
+		let (winner, losers, firstError) = await withTaskGroup(of: ConnectionAttempt.self) { group in
+			for (index, remote) in remotes.enumerated() {
+				let turn = index == 0 ? nil : (started: started[index - 1].stream, failed: failed[index - 1].stream)
+				let (begin, fail) = (started[index].continuation, failed[index].continuation)
+				group.addTask {
+					if let turn { await Self.waitForTurn(turn.started, turn.failed, delay: delay, sleep: sleep) }
+					begin.finish()
+					guard !Task.isCancelled else { return .failed(.cancelled) }
+					do throws(NodeError) {
+						return try await .connected(StreamBox(self.openTCPStream(to: remote)))
+					} catch {
+						fail.finish()
+						return .failed(error)
+					}
+				}
+			}
+			var winner: StreamBox?
+			var losers: [StreamBox] = []
+			var firstError: NodeError?
+			for await attempt in group {
+				switch attempt {
+				case .connected(let box):
+					if winner == nil {
+						winner = box
+						group.cancelAll()
+					} else {
+						losers.append(box)
+					}
+				case .failed(let error):
+					if error != .cancelled { firstError = firstError ?? error }
+				}
+			}
+			return (winner, losers, firstError)
+		}
+		for loser in losers {
+			// A connection nobody uses; a failure to close it changes nothing.
+			if let stream = loser.take() { try? await stream.close() }
+		}
+		if let stream = winner?.take() { return stream }
+		throw firstError ?? (Task.isCancelled ? .cancelled : .connectionReset)
+	}
+
+	/// Returns once the previous attempt has started and then either failed or
+	/// run for `delay`.
+	private static func waitForTurn(
+		_ started: AsyncStream<Void>,
+		_ failed: AsyncStream<Void>,
+		delay: Duration,
+		sleep: @escaping @Sendable (Duration) async throws(CancellationError) -> Void
+	) async {
+		var begun = started.makeAsyncIterator()
+		_ = await begun.next()
+		await withTaskGroup(of: Void.self) { group in
+			// Cancellation ends the wait like the delay does.
+			group.addTask { try? await sleep(delay) }
+			group.addTask {
+				var failure = failed.makeAsyncIterator()
+				_ = await failure.next()
+			}
+			_ = await group.next()
+			group.cancelAll()
+		}
+	}
+
+	public func withUDPSocket<R: Sendable, E: Error>(
+		at local: SocketEndpoint,
+		body: @Sendable (borrowing UDPSocket) async throws(E) -> R
+	) async throws(SocketScopeError<E>) -> R {
+		let socket: UDPSocket
+		do {
+			let (stack, lifetime) = try await readyStack()
+			socket = try await UDPSocket(
+				stack.openUDPSocket(at: .init(address: local.address.raw, port: local.port)),
+				lifetime: lifetime
+			)
+		} catch {
+			throw .operation(.service(error, in: .stack))
+		}
+		return try await socket.withScope(body: body)
+	}
+
+	public func withTCPListener<R: Sendable, E: Error>(
+		at local: SocketEndpoint,
+		body: @Sendable (borrowing TCPListener) async throws(E) -> R
+	) async throws(SocketScopeError<E>) -> R {
+		let listener: TCPListener
+		do {
+			let (stack, lifetime) = try await readyStack()
+			listener = try await TCPListener(
+				stack.openTCPListener(at: .init(address: local.address.raw, port: local.port)),
+				lifetime: lifetime
+			)
+		} catch {
+			throw .operation(.service(error, in: .stack))
+		}
+		return try await listener.withScope(body: body)
+	}
+
+	/// Like ``withTCPListener(at:body:)``, but when a runtime restart (a node-key
+	/// regeneration or ``logout()``) closes the listener, opens it again at the
+	/// same endpoint and runs `body` with the new listener. Any other
+	/// failure, cancellation or a normal return ends it.
+	@_spi(AdapterSupport) public func withTCPListenerAcrossRestarts<E: Error>(
+		at local: SocketEndpoint,
+		body: @Sendable (borrowing TCPListener) async throws(E) -> Void
+	) async throws(SocketScopeError<E>) {
+		var restarts = state.restartCount
+		while true {
+			do throws(SocketScopeError<E>) {
+				try await withTCPListener(at: local, body: body)
+				return
+			} catch {
+				// The count rises before a restart closes the old stack's sockets.
+				guard state.restartCount > restarts, !Task.isCancelled, phase == .running else { throw error }
+				restarts = state.restartCount
+			}
+		}
+	}
+
+	public func withTCPConnection<R: Sendable, E: Error>(
+		to remote: SocketEndpoint,
+		body: @Sendable (borrowing TCPStream) async throws(E) -> R
+	) async throws(SocketScopeError<E>) -> R {
+		let stream: TCPStream
+		do {
+			stream = try await openTCPStream(to: remote)
+		} catch {
+			throw .operation(error)
+		}
+		return try await stream.withScope(body: body)
+	}
+
+	/// A connection to `remote`, not yet scoped.
+	private func openTCPStream(to remote: SocketEndpoint) async throws(NodeError) -> TCPStream {
+		do {
+			let (stack, lifetime) = try await readyStack()
+			// A tailnet without this family's address cannot dial it; that is not a
+			// malformed control response.
+			let local = try await selfNode()
+			guard let address = remote.address.isIPv4 ? local.ipv4Address : local.ipv6Address else {
+				throw NodeError.unaddressable
+			}
+			// An internet destination fails at once while the selected exit node
+			// is unusable, rather than waiting for dropped SYNs to time out.
+			try checkInternetRoute(to: remote.address)
+			// Rust's random dynamic range, skipping ports already in use; Rust
+			// leaves collision-aware allocation as an open TODO.
+			return try await TCPStream(
+				stack.openTCPConnection(
+					fromAddress: address.raw,
+					to: .init(address: remote.address.raw, port: remote.port)
+				),
+				lifetime: lifetime
+			)
+		} catch {
+			throw .service(error, in: .stack)
+		}
+	}
+
+	/// A UDP socket on a free dynamic port of `address`, for the node's own
+	/// forwarded lookups.
+	func withEphemeralUDPSocket<R: Sendable>(
+		on address: IPAddress,
+		body: @Sendable (borrowing UDPSocket) async throws(NodeError) -> R
+	) async throws(NodeError) -> R {
+		let socket: UDPSocket
+		do {
+			let (stack, lifetime) = try await readyStack()
+			socket = try await UDPSocket(stack.openUDPSocket(onAddress: address.raw), lifetime: lifetime)
+		} catch {
+			throw .service(error, in: .stack)
+		}
+		do {
+			return try await socket.withScope(body: body)
+		} catch {
+			switch error {
+			case .operation(let error), .body(let error), .bodyAndCleanup(let error, _): throw error
+			}
+		}
+	}
+
+	/// The stack and the lifetime its sockets share, read together.
+	private func readyStack() async throws(NodeError) -> (UserspaceStack, SocketLifetime) {
+		try await waitForMap()
+		guard let stack else { throw .stopped }
+		return (stack, socketLifetime)
+	}
+}
+
+/// One attempt of a raced connection.
+private enum ConnectionAttempt: Sendable {
+	case connected(StreamBox)
+	case failed(NodeError)
+}
+
+/// Carries a connected stream, which cannot be copied, out of its attempt.
+private final class StreamBox: Sendable {
+	private let stream: Mutex<TCPStream?>
+
+	init(_ stream: consuming TCPStream) {
+		self.stream = Mutex(stream)
+	}
+
+	func take() -> TCPStream? {
+		stream.withLock { $0.take() }
+	}
+}

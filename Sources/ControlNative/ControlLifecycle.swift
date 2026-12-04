@@ -1,0 +1,282 @@
+// Copyright (c) Tailscale Inc & AUTHORS
+// SPDX-License-Identifier: BSD-3-Clause
+
+package import Control
+package import Logging
+package import Metrics
+
+/// One structured runner owns the connection. Network awaits release the actor
+/// so local endpoint/DERP updates can proceed alongside map polling.
+/// Retry backoff, dial plans and downstream refresh: <doc:ReconnectLifecycle>.
+package actor ControlLifecycle {
+	private let logger: Logger
+	private let metrics: ConnectionMetrics?
+	private let retryDelay: @Sendable (_ failures: Int) -> Duration
+	private var started = false
+	private(set) var request: MapRequest
+	private var active: any ControlSessionTransport?
+	private var nextUpdate: UInt64 = 0
+	private var updateOwner: UInt64?
+	private var pendingUpdates: [UInt64: AsyncStream<Void>.Continuation] = [:]
+
+	var pendingUpdateCount: Int { pendingUpdates.count }
+
+	package func setCertificateDNS(
+		name: String,
+		value: String
+	) async throws(CertificateControlError) {
+		guard !Task.isCancelled else { throw .cancelled }
+		guard let active else { throw .unavailable }
+		try await active.setCertificateDNS(name: name, value: value)
+	}
+
+	/// `retryDelay` maps the count of consecutive failed sessions to the wait
+	/// before the next attempt; it defaults to Go's control backoff.
+	package init(
+		request: MapRequest,
+		logger: Logger = .current,
+		metrics: any MetricsFactory? = nil,
+		retryDelay: @escaping @Sendable (_ failures: Int) -> Duration = ControlBackoff.goSchedule
+	) {
+		self.logger = logger
+		self.retryDelay = retryDelay
+		self.metrics = metrics.map { ConnectionMetrics(component: "control", factory: $0) }
+		self.request = request
+		self.request.stream = true
+		self.request.keepAlive = true
+		self.request.omitPeers = false
+		self.request.compress = ""
+	}
+
+	/// The callback is synchronous because NIO can report a late DNS candidate's
+	/// close failure after its cancelled async connection scope has returned.
+	nonisolated func connectionAttempt(
+		onCleanupError: (@Sendable (any Error) -> Void)? = nil
+	) -> ControlConnectionAttempt {
+		ControlConnectionAttempt(logger: logger, onCleanupError: onCleanupError)
+	}
+
+	/// Retain local state while disconnected; send it on the active HTTP/2 session
+	/// when available. The next poll always includes the latest local state.
+	package func update(
+		endpoints: [Endpoint],
+		preferredDERP: Int = 0,
+		derpLatencies: [String: Double]? = nil
+	) async throws(MapPollingError) {
+		try await publish { request in
+			request.endpoints = endpoints
+			request.setDERP(preferred: preferredDERP, latencies: derpLatencies)
+		}
+	}
+
+	/// Direct endpoint publication must preserve independent DERP measurements.
+	package func updateEndpoints(_ endpoints: [Endpoint]) async throws(MapPollingError) {
+		try await publish { request in
+			request.endpoints = endpoints
+		}
+	}
+
+	/// A measurement changes only DERP fields; endpoint discovery owns endpoints.
+	package func updateDERP(
+		preferredDERP: Int,
+		latencies: [String: Double]
+	) async throws(MapPollingError) {
+		try await publish { request in
+			request.setDERP(preferred: preferredDERP, latencies: latencies)
+		}
+	}
+
+	/// Renames the node, as Go's SetHostinfo does: the next map request carries
+	/// the new hostname, sent now on the active session, and later registrations
+	/// use it too. Control then renames the node in the netmap.
+	package func updateHostname(_ hostname: String) async throws(MapPollingError) {
+		try await publish { request in
+			var host = request.hostInfo ?? HostInfo()
+			host.hostname = hostname
+			request.hostInfo = host
+		}
+	}
+
+	/// Reports the selected exit node, as Go's `applyPrefsToHostinfoLocked`
+	/// sets `Hostinfo.ExitNodeID`: sent now on the active session and kept for
+	/// later registrations. An empty ID reports none.
+	package func updateExitNode(_ stableID: String) async throws(MapPollingError) {
+		try await publish { request in
+			var host = request.hostInfo ?? HostInfo()
+			host.exitNodeId = stableID
+			request.hostInfo = host
+		}
+	}
+
+	/// Host information for the next registration, so a reconnect keeps a renamed
+	/// node's hostname and its latest network details.
+	var registrationHostInfo: HostInfo? { request.hostInfo }
+
+	/// Expires this node's key with control (Go's TryLogout), on the active
+	/// session. Control then forgets the node; it does not end this lifecycle.
+	package func logout() async throws(RegistrationError) {
+		guard !Task.isCancelled else { throw .cancelled }
+		guard let active else { throw .transport }
+		try await active.logout()
+	}
+
+	/// Apply one local change in update-turn order, then send it when connected.
+	private func publish(_ change: (inout MapRequest) -> Void) async throws(MapPollingError) {
+		let turn = try await acquireUpdate()
+		defer { releaseUpdate(turn) }
+		guard !Task.isCancelled else { throw .cancelled }
+		change(&request)
+		try await sendUpdate()
+	}
+
+	private func sendUpdate() async throws(MapPollingError) {
+		guard let active else { return }
+		var update = request
+		update.stream = false
+		update.keepAlive = false
+		update.omitPeers = true
+		do {
+			try await active.update(request: update)
+		} catch .cancelled where Task.isCancelled {
+			// The caller was cancelled; the shared session and its map poll stay up.
+			throw .cancelled
+		} catch {
+			// This local handle cannot close a newer connection after actor reentrancy.
+			await active.close()
+			throw error
+		}
+	}
+
+	/// Actor isolation alone does not serialize operations across an await.
+	/// Each waiter owns one stream; cancelling it cannot release another caller's
+	/// turn or allow a later update to overtake an in-flight HTTP/2 request.
+	private func acquireUpdate() async throws(MapPollingError) -> UInt64 {
+		guard !Task.isCancelled else { throw .cancelled }
+		let id = nextUpdate
+		nextUpdate += 1
+		if updateOwner == nil {
+			updateOwner = id
+			return id
+		}
+		let (stream, continuation) = AsyncStream<Void>.makeStream(bufferingPolicy: .bufferingOldest(1))
+		pendingUpdates[id] = continuation
+		defer { pendingUpdates.removeValue(forKey: id)?.finish() }
+		var iterator = stream.makeAsyncIterator()
+		let signal: Void? = await iterator.next()
+		guard signal != nil, !Task.isCancelled else {
+			// A grant may race cancellation; only its actual owner may pass it on.
+			if updateOwner == id { releaseUpdate(id) }
+			throw .cancelled
+		}
+		return id
+	}
+
+	private func releaseUpdate(_ id: UInt64) {
+		guard updateOwner == id else { return }
+		updateOwner = nil
+		while let next = pendingUpdates.keys.min() {
+			let continuation = pendingUpdates.removeValue(forKey: next)!
+			updateOwner = next
+			let result = continuation.yield(())
+			continuation.finish()
+			if case .terminated = result {
+				updateOwner = nil
+			} else {
+				return
+			}
+		}
+	}
+
+	/// Injectable connection boundary. The native adapter borrows private keys;
+	/// this actor never stores them.
+	func run<C: Clock<Duration>, Session: ControlSessionTransport>(
+		clock: C,
+		connect: @Sendable () async throws(RegistrationError) -> Session,
+		onAuthorization: @escaping @Sendable (AuthResponse) async -> Void = { _ in },
+		onUpdate: @escaping @Sendable (ControlLifecycleUpdate) async -> Bool
+	) async throws(ControlLifecycleError) {
+		guard !started else { throw .alreadyStarted }
+		started = true
+		var failures = 0
+		while true {
+			guard !Task.isCancelled else { throw .cancelled }
+			let attemptStart = metrics == nil ? nil : clock.now
+			metrics?.attempts.increment()
+			logger.debug("Connecting control session")
+			var connection: Session?
+			var receiver: ControlLifecycleReceiver?
+			var rateLimit: Duration?
+			// A clean EOF ends the long poll that should have stayed open.
+			var failure = MapPollingError.truncatedResponse
+			do {
+				let session = try await connect()
+				connection = session
+				guard !Task.isCancelled else { throw RegistrationError.cancelled }
+				let authorization = ControlAuthorization()
+				_ = try await authorization.run(
+					{ followup throws(RegistrationError) in
+						try await session.register(followup: followup)
+					},
+					onResponse: onAuthorization
+				)
+				guard !Task.isCancelled else { throw RegistrationError.cancelled }
+				active = session
+				metrics?.ready.increment()
+				if let attemptStart { metrics?.setup.record(duration: attemptStart.duration(to: clock.now)) }
+				logger.debug("Control session authorized")
+				let current = ControlLifecycleReceiver(onUpdate: onUpdate)
+				receiver = current
+				try await session.poll(request: request) { response, snapshot in
+					await current.receive(response, snapshot)
+				}
+				active = nil
+				await session.close()
+				connection = nil
+				guard !Task.isCancelled else { throw RegistrationError.cancelled }
+				if await current.stopped { return }
+				// A clean EOF still counts as a failure: the long poll should never end.
+			} catch {
+				active = nil
+				if let connection { await connection.close() }
+				if Task.isCancelled || error as? RegistrationError == .cancelled
+					|| error as? MapPollingError == .cancelled
+				{
+					throw .cancelled
+				}
+				// A rejected registration or expired node key repeats on every retry.
+				if let terminal = error as? RegistrationError,
+					terminal == .machineNotAuthorized(authURL: nil) || terminal == .nodeKeyExpired
+				{
+					metrics?.failures.increment()
+					logger.debug("Control registration rejected", metadata: ["failure": "\(terminal)"])
+					throw .registration(terminal)
+				}
+				failure = .wrapping(error)
+				rateLimit = Self.rateLimit(failure)
+			}
+			metrics?.failures.increment()
+			// A complete map resets the backoff, as Go's map routine does.
+			if let receiver, await receiver.delivered { failures = 0 }
+			// A rate limit waits the server's delay without advancing the backoff (CL3).
+			if rateLimit == nil { failures += 1 }
+			let delay = rateLimit ?? retryDelay(failures)
+			logger.debug(
+				"Control session ended; retrying",
+				metadata: ["failure": "\(failure)", "delay": "\(delay)"]
+			)
+			guard delay > .zero else { continue }
+			do {
+				try await clock.sleep(for: delay)
+			} catch {
+				throw .cancelled
+			}
+		}
+	}
+
+	private static func rateLimit(_ failure: MapPollingError) -> Duration? {
+		switch failure {
+		case .rateLimited(let delay), .connection(.rateLimited(let delay)): delay
+		default: nil
+		}
+	}
+}

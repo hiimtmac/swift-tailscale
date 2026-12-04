@@ -1,0 +1,13 @@
+# Weekly dependency update pull requests for SwiftPM and GitHub Actions.
+version: 2
+updates:
+  - package-ecosystem: swift
+    directories:
+      - "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 10
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly

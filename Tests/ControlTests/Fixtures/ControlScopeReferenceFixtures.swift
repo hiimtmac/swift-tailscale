@@ -1,0 +1,89 @@
+// Copyright (c) Tailscale Inc & AUTHORS
+// SPDX-License-Identifier: BSD-3-Clause
+
+// Source: pinned Go v1.104.1 and tailscale-rs 0d41a6ff725c.
+// Recorded reference outcomes; policy: `Sources/Control/Control.docc/ControlAddresses.md`.
+enum ControlScopeReferenceFixtures {
+	static let records = #"""
+		node|true|false|{"SelfNodeV4MasqAddrForThisPeer":"fe80::1%eth0"}
+		node|true|false|{"SelfNodeV6MasqAddrForThisPeer":"fe80::1%eth0"}
+		map|true|false|{"DNSConfig":{"Nameservers":["fe80::1%eth0"]}}
+		map|true|false|{"DNSConfig":{"Resolvers":[{"Addr":"https://dns.example/dns-query","BootstrapResolution":["fe80::1%eth0"]}]}}
+		map|true|false|{"PingRequest":{"IP":"fe80::1%eth0","URL":"https://example.com/ping","URLIsNoise":false,"Log":false,"Types":"disco"}}
+		node|false|false|{"AllowedIPs":["fe80::1%eth0/64"]}
+		node|false|false|{"AllowedIPs":["fe80::1%eth0/064"]}
+		node|true|false|{"Endpoints":["[fe80::1%eth0]:80"]}
+		request|true|false|{"Endpoints":["[fe80::1%eth0]:80"],"EndpointTypes":[0]}
+		map|true|false|{"PeersChangedPatch":[{"NodeID":1,"Endpoints":["[fe80::1%eth0]:80"]}]}
+		node|true|false|{"SelfNodeV4MasqAddrForThisPeer":"fe80::1%1"}
+		node|true|false|{"SelfNodeV6MasqAddrForThisPeer":"fe80::1%1"}
+		map|true|false|{"DNSConfig":{"Nameservers":["fe80::1%1"]}}
+		map|true|false|{"DNSConfig":{"Resolvers":[{"Addr":"https://dns.example/dns-query","BootstrapResolution":["fe80::1%1"]}]}}
+		map|true|false|{"PingRequest":{"IP":"fe80::1%1","URL":"https://example.com/ping","URLIsNoise":false,"Log":false,"Types":"disco"}}
+		node|false|false|{"AllowedIPs":["fe80::1%1/64"]}
+		node|false|false|{"AllowedIPs":["fe80::1%1/064"]}
+		node|true|true|{"Endpoints":["[fe80::1%1]:80"]}
+		request|true|true|{"Endpoints":["[fe80::1%1]:80"],"EndpointTypes":[0]}
+		map|true|true|{"PeersChangedPatch":[{"NodeID":1,"Endpoints":["[fe80::1%1]:80"]}]}
+		node|true|false|{"SelfNodeV4MasqAddrForThisPeer":"::%eth0"}
+		node|true|false|{"SelfNodeV6MasqAddrForThisPeer":"::%eth0"}
+		map|true|false|{"DNSConfig":{"Nameservers":["::%eth0"]}}
+		map|true|false|{"DNSConfig":{"Resolvers":[{"Addr":"https://dns.example/dns-query","BootstrapResolution":["::%eth0"]}]}}
+		map|true|false|{"PingRequest":{"IP":"::%eth0","URL":"https://example.com/ping","URLIsNoise":false,"Log":false,"Types":"disco"}}
+		node|false|false|{"AllowedIPs":["::%eth0/64"]}
+		node|false|false|{"AllowedIPs":["::%eth0/064"]}
+		node|true|false|{"Endpoints":["[::%eth0]:80"]}
+		request|true|false|{"Endpoints":["[::%eth0]:80"],"EndpointTypes":[0]}
+		map|true|false|{"PeersChangedPatch":[{"NodeID":1,"Endpoints":["[::%eth0]:80"]}]}
+		node|true|false|{"SelfNodeV4MasqAddrForThisPeer":"2001:db8::1%eth0"}
+		node|true|false|{"SelfNodeV6MasqAddrForThisPeer":"2001:db8::1%eth0"}
+		map|true|false|{"DNSConfig":{"Nameservers":["2001:db8::1%eth0"]}}
+		map|true|false|{"DNSConfig":{"Resolvers":[{"Addr":"https://dns.example/dns-query","BootstrapResolution":["2001:db8::1%eth0"]}]}}
+		map|true|false|{"PingRequest":{"IP":"2001:db8::1%eth0","URL":"https://example.com/ping","URLIsNoise":false,"Log":false,"Types":"disco"}}
+		node|false|false|{"AllowedIPs":["2001:db8::1%eth0/64"]}
+		node|false|false|{"AllowedIPs":["2001:db8::1%eth0/064"]}
+		node|true|false|{"Endpoints":["[2001:db8::1%eth0]:80"]}
+		request|true|false|{"Endpoints":["[2001:db8::1%eth0]:80"],"EndpointTypes":[0]}
+		map|true|false|{"PeersChangedPatch":[{"NodeID":1,"Endpoints":["[2001:db8::1%eth0]:80"]}]}
+		node|true|false|{"SelfNodeV4MasqAddrForThisPeer":"::ffff:192.0.2.1%eth0"}
+		node|true|false|{"SelfNodeV6MasqAddrForThisPeer":"::ffff:192.0.2.1%eth0"}
+		map|true|false|{"DNSConfig":{"Nameservers":["::ffff:192.0.2.1%eth0"]}}
+		map|true|false|{"DNSConfig":{"Resolvers":[{"Addr":"https://dns.example/dns-query","BootstrapResolution":["::ffff:192.0.2.1%eth0"]}]}}
+		map|true|false|{"PingRequest":{"IP":"::ffff:192.0.2.1%eth0","URL":"https://example.com/ping","URLIsNoise":false,"Log":false,"Types":"disco"}}
+		node|false|false|{"AllowedIPs":["::ffff:192.0.2.1%eth0/64"]}
+		node|false|false|{"AllowedIPs":["::ffff:192.0.2.1%eth0/064"]}
+		node|true|false|{"Endpoints":["[::ffff:192.0.2.1%eth0]:80"]}
+		request|true|false|{"Endpoints":["[::ffff:192.0.2.1%eth0]:80"],"EndpointTypes":[0]}
+		map|true|false|{"PeersChangedPatch":[{"NodeID":1,"Endpoints":["[::ffff:192.0.2.1%eth0]:80"]}]}
+		node|false|false|{"SelfNodeV4MasqAddrForThisPeer":"fe80::1%"}
+		node|false|false|{"SelfNodeV6MasqAddrForThisPeer":"fe80::1%"}
+		map|false|false|{"DNSConfig":{"Nameservers":["fe80::1%"]}}
+		map|false|false|{"DNSConfig":{"Resolvers":[{"Addr":"https://dns.example/dns-query","BootstrapResolution":["fe80::1%"]}]}}
+		map|false|false|{"PingRequest":{"IP":"fe80::1%","URL":"https://example.com/ping","URLIsNoise":false,"Log":false,"Types":"disco"}}
+		node|false|false|{"AllowedIPs":["fe80::1%/64"]}
+		node|false|false|{"AllowedIPs":["fe80::1%/064"]}
+		node|false|false|{"Endpoints":["[fe80::1%]:80"]}
+		request|false|false|{"Endpoints":["[fe80::1%]:80"],"EndpointTypes":[0]}
+		map|false|false|{"PeersChangedPatch":[{"NodeID":1,"Endpoints":["[fe80::1%]:80"]}]}
+		node|true|false|{"SelfNodeV4MasqAddrForThisPeer":"fe80::1%a%b"}
+		node|true|false|{"SelfNodeV6MasqAddrForThisPeer":"fe80::1%a%b"}
+		map|true|false|{"DNSConfig":{"Nameservers":["fe80::1%a%b"]}}
+		map|true|false|{"DNSConfig":{"Resolvers":[{"Addr":"https://dns.example/dns-query","BootstrapResolution":["fe80::1%a%b"]}]}}
+		map|true|false|{"PingRequest":{"IP":"fe80::1%a%b","URL":"https://example.com/ping","URLIsNoise":false,"Log":false,"Types":"disco"}}
+		node|false|false|{"AllowedIPs":["fe80::1%a%b/64"]}
+		node|false|false|{"AllowedIPs":["fe80::1%a%b/064"]}
+		node|true|false|{"Endpoints":["[fe80::1%a%b]:80"]}
+		request|true|false|{"Endpoints":["[fe80::1%a%b]:80"],"EndpointTypes":[0]}
+		map|true|false|{"PeersChangedPatch":[{"NodeID":1,"Endpoints":["[fe80::1%a%b]:80"]}]}
+		node|false|false|{"SelfNodeV4MasqAddrForThisPeer":"192.0.2.1%eth0"}
+		node|false|false|{"SelfNodeV6MasqAddrForThisPeer":"192.0.2.1%eth0"}
+		map|false|false|{"DNSConfig":{"Nameservers":["192.0.2.1%eth0"]}}
+		map|false|false|{"DNSConfig":{"Resolvers":[{"Addr":"https://dns.example/dns-query","BootstrapResolution":["192.0.2.1%eth0"]}]}}
+		map|false|false|{"PingRequest":{"IP":"192.0.2.1%eth0","URL":"https://example.com/ping","URLIsNoise":false,"Log":false,"Types":"disco"}}
+		node|false|false|{"AllowedIPs":["192.0.2.1%eth0/64"]}
+		node|false|false|{"AllowedIPs":["192.0.2.1%eth0/064"]}
+		node|false|false|{"Endpoints":["192.0.2.1%eth0:80"]}
+		request|false|false|{"Endpoints":["192.0.2.1%eth0:80"],"EndpointTypes":[0]}
+		map|false|false|{"PeersChangedPatch":[{"NodeID":1,"Endpoints":["192.0.2.1%eth0:80"]}]}
+		"""#
+}

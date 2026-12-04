@@ -1,0 +1,141 @@
+@Tutorial(time: 12) {
+    @Intro(title: "Follow one connection across the tailnet") {
+        This synthesis starts with a hostname and ends at the receiving
+        application's socket. Read <doc:NetworkArchitecture>, <doc:IPPackets>, <doc:ControlPlane>,
+        <doc:CryptographicBuildingBlocks>, <doc:TunnelSecurity>,
+        <doc:PeerConnectivity>, <doc:MagicDNS>, <doc:BART>,
+        <doc:PacketPolicy> and <doc:UserspaceNetworkStack> first. Complete the
+        quiz, then continue to <doc:SwiftOwnership>.
+        @Image(source: "packet-journey.svg", alt: "A connection moves through resolution, routing, encryption, policy and socket delivery.")
+    }
+    @Section(title: "From a name to a receiving socket") {
+        @ContentAndMedia {
+            Imagine an application on node A connecting to
+            `build.tailnet.example`, a name for a service on node B. The
+            authenticated control map gives both nodes peer configuration.
+            The network path still requires several distinct decisions: resolve
+            the name, select an overlay peer, encrypt for it, choose an
+            underlay, authenticate and authorize the received packet, then
+            deliver it to the local socket.
+        }
+        @Steps {
+            @Step {
+                The library's embedded MagicDNS resolver finds node B's tailnet
+                address in the current map. It returns the hostname as well as
+                the numeric address: the network stack needs the address, while
+                an application can still use the original name for TLS identity
+                and HTTP authority.
+                @Code(name: "connection-trace.txt", file: "packet-01.txt")
+            }
+            @Step {
+                The scoped socket gives that address to the userspace stack,
+                which completes TCP setup and creates a data packet. The
+                example follows its short message, "hello", with the underlying
+                WireGuard session already established. Resolution supplied the
+                destination; the stack supplies TCP state and packet bytes.
+                @Code(name: "connection-trace.txt", file: "packet-02.txt", previousFile: "packet-01.txt")
+            }
+            @Step {
+                Node A looks up the destination address in its overlay routes.
+                Longest-prefix matching chooses node B's peer route. This says
+                which peer should receive the packet; it does not yet say which
+                socket or network endpoint can reach B. See <doc:BART>.
+                @Code(name: "connection-trace.txt", file: "packet-03.txt", previousFile: "packet-02.txt")
+            }
+            @Step {
+                The tunnel encrypts and authenticates the inner IP packet using
+                the session for node B. The resulting ciphertext can travel
+                directly over UDP or through DERP. If discovery changes from
+                one path to the other, the peer identity and inner packet
+                remain the same. See <doc:PeerConnectivity>.
+                @Code(name: "connection-trace.txt", file: "packet-04.txt", previousFile: "packet-03.txt")
+            }
+            @Step {
+                Node B receives the ciphertext and WireGuard authenticates and
+                decrypts it. Before the cleartext packet moves on, the
+                dataplane checks that its source address belongs to the
+                authenticated peer. This identity-to-address check is separate
+                from the packet filter's rule match.
+                @Code(name: "connection-trace.txt", file: "packet-05.txt", previousFile: "packet-04.txt")
+            }
+            @Step {
+                The inbound packet filter checks the source, IP protocol,
+                destination prefix and destination port against a configured
+                grant. A route to node B did not create that grant. With no
+                matching grant the packet is dropped here, even though tunnel
+                authentication succeeded. See <doc:PacketPolicy>.
+                @Code(name: "connection-trace.txt", file: "packet-06.txt", previousFile: "packet-05.txt")
+            }
+            @Step {
+                An accepted packet reaches the inbound overlay route and the
+                userspace IP stack. The stack processes TCP or UDP and delivers
+                resulting bytes to the matching application socket. Finish the
+                quiz below, then continue to <doc:SwiftOwnership> to see how
+                Swift represents these data and service lifetimes.
+                @Code(name: "connection-trace.txt", file: "packet-07.txt", previousFile: "packet-06.txt")
+            }
+        }
+    }
+    @Assessments {
+        @MultipleChoice {
+            Node B has a valid WireGuard session for node A and an inbound route
+            to its local stack, but no packet-filter grant matches the incoming TCP
+            packet. What should the application observe?
+            @Choice(isCorrect: false) {
+                The packet is delivered because route selection grants access.
+                @Justification {
+                    A route selects a recipient. The receiver's filter is a
+                    separate grant check and runs before inbound overlay
+                    delivery. Without a matching grant, this packet is dropped.
+                    Continue to <doc:SwiftOwnership> after the quiz.
+                }
+            }
+            @Choice(isCorrect: true) {
+                The tunnel authenticates the peer, then the filter drops this packet.
+                @Justification {
+                    Authentication proves which peer sent the ciphertext, but
+                    policy separately checks source, protocol and destination.
+                    The route cannot substitute for a missing grant. Continue
+                    to <doc:SwiftOwnership> after the quiz.
+                }
+            }
+            @Choice(isCorrect: false) {
+                The filter automatically allows the packet because TCP has a session.
+                @Justification {
+                    This evaluator is grant-based and has no TCP connection
+                    tracking table that creates an implicit return grant.
+                    Continue to <doc:SwiftOwnership> after the quiz.
+                }
+            }
+        }
+        @MultipleChoice {
+            A direct UDP path stops working, but both nodes can reach a DERP
+            region. Which part of the packet journey changes?
+            @Choice(isCorrect: false) {
+                The route must select a different tailnet IP address.
+                @Justification {
+                    Routing still selects the peer for the same destination.
+                    The underlay transport changes; the overlay address does
+                    not. Continue to <doc:SwiftOwnership> after the quiz.
+                }
+            }
+            @Choice(isCorrect: true) {
+                The underlay gains a relay hop while the peer tunnel remains end to end.
+                @Justification {
+                    DERP forwards encrypted peer packets. It does not become
+                    the WireGuard endpoint or need the peer session key.
+                    Continue to <doc:SwiftOwnership> after the quiz.
+                }
+            }
+            @Choice(isCorrect: false) {
+                DERP decrypts the packet and creates a new tunnel to node B.
+                @Justification {
+                    DERP transports ciphertext. The receiving peer remains the
+                    WireGuard endpoint and performs authentication and
+                    decryption. Continue to <doc:SwiftOwnership> after the
+                    quiz.
+                }
+            }
+        }
+    }
+}

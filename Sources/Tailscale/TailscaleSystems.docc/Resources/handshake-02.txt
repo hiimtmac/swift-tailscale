@@ -1,0 +1,10 @@
+Illustrative Noise state trace (not executable code)
+Symbols describe roles, not secret values or wire bytes.
+The exact token order belongs to the chosen Noise pattern.
+
+Responder identity: trusted static public key S_r
+Ephemeral material: exchanged public keys
+Chaining key: HKDF mixes pattern-ordered X25519 outputs
+Transcript hash: tracks ordered handshake messages
+Authentication: handshake not complete
+Traffic keys: not available

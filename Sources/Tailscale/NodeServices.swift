@@ -1,0 +1,38 @@
+// Copyright (c) Tailscale Inc & AUTHORS
+// SPDX-License-Identifier: BSD-3-Clause
+
+import ControlNative
+import DataplaneNative
+import NIOCore
+import TransportNative
+
+/// Why a node runtime ended so its owner can start a replacement.
+enum NodeRestart: Sendable {
+	/// Control reported the node key expired; register a new key naming the old one.
+	case nodeKeyExpired
+	/// The application logged out; register a fresh identity interactively.
+	case loggedOut
+}
+
+/// What the running runtime measured, for a `NetworkReport`.
+struct NodeNetworkMeasurement: Sendable {
+	let regions: [RegionLatency]
+	let homeRegion: Int?
+	let publicAddress: SocketAddress?
+	let ipv6: Bool
+}
+
+/// The operations of the current runtime that `TailscaleNode` exposes. A
+/// restart replaces the runtime, so the node holds this only while it runs.
+protocol NodeServices: Actor {
+	nonisolated var control: ControlLifecycle { get }
+	func ping(controlID: Int64, timeout: Duration) async throws(NodeError) -> DiscoPingReply?
+	func currentPath(controlID: Int64) async throws(NodeError) -> DiscoPingPath?
+	/// Applies changed preferences that the runtime owns (routes, today).
+	/// Control-facing settings go through ``control``.
+	func apply(_ preferences: NodePreferences) async
+	func networkMeasurement() async throws(NodeError) -> NodeNetworkMeasurement
+	func restart(_ reason: NodeRestart)
+	/// Inbound packets the runtime's network stack dropped at its ingress limit.
+	func droppedInboundPackets() async -> UInt64
+}

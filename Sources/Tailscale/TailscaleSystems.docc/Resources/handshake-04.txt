@@ -1,0 +1,12 @@
+Illustrative Noise state trace (not executable code)
+Symbols describe roles, not secret values or wire bytes.
+The exact token order belongs to the chosen Noise pattern.
+
+Responder identity: authenticated by the completed pattern
+Ephemeral material: contributed to the key schedule
+Chaining key: input to the final key split
+Transcript hash: binds the completed handshake history
+Authentication: complete; application policy is still separate
+Traffic keys:
+  initiator.send    = responder.receive = K_i_to_r
+  initiator.receive = responder.send    = K_r_to_i

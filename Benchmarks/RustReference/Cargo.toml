@@ -1,0 +1,148 @@
+[package]
+name = "tailscale-rust-reference"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.92.0"
+license = "BSD-3-Clause"
+publish = false
+# Declare each standalone benchmark explicitly.
+autobenches = false
+
+# Standalone development tooling. Neither Swift package builds or links this crate.
+# Exact source pin: upstream.json; prepare with python3 scripts/rust_reference.py.
+[[bench]]
+name = "scaffold"
+harness = false
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[dependencies]
+# Formatter reference; existing local crate/alloc feature only.
+ts_util = { path = "../../.build/rust-reference/crates/utils/ts_util", default-features = false, features = ["alloc"] }
+# Direct reference access to the NaCl box implementation.
+crypto_box = "=0.9.1"
+# Standalone DERP reference tooling.
+ts_derp = { path = "../../.build/rust-reference/crates/net/underlay/ts_derp" }
+# Benchmark-only direct access.
+# Preserve the existing ts_derp transitive version.
+serde_json = "=1.0.154"
+tokio-util = { version = "=0.7.20", features = ["codec"] }
+# Reference-only tunnel endpoint tooling.
+ts_tunnel = { path = "../../.build/rust-reference/crates/net/protocol/ts_tunnel" }
+ts_packet = { path = "../../.build/rust-reference/crates/utils/ts_packet" }
+# Keep newly required registry crates at the reference release lockfile versions.
+bytes = "=1.12.1"
+yoke = { version = "=0.8.4", default-features = false }
+# Reference-only tooling dependencies.
+zerocopy = { version = "=0.8.63", features = ["derive"] }
+rand = "=0.10.3"
+# Standalone packet-filter reference tooling.
+ts_packetfilter = { path = "../../.build/rust-reference/crates/net/overlay/ts_packetfilter" }
+ts_bart_packetfilter = { path = "../../.build/rust-reference/crates/net/overlay/ts_bart_packetfilter" }
+# Standalone routing-table reference tooling.
+ts_bart = { path = "../../.build/rust-reference/crates/data_structures/ts_bart" }
+ipnet = "=2.12.2"
+# IPv4 reference tooling; release-lockfile pins.
+etherparse = "=0.19.0"
+arrayvec = "=0.7.8"
+# Benchmark-only crypto and handshake dependencies.
+ts_noise = { path = "../../.build/rust-reference/crates/net/protocol/ts_noise" }
+ts_keys = { path = "../../.build/rust-reference/crates/utils/ts_keys" }
+x25519-dalek = { version = "=3.0.0", features = ["static_secrets", "zeroize"] }
+chacha20poly1305 = "=0.10.1"
+aead = "=0.5.2"
+blake2 = "=0.10.6"
+hmac = "=0.12.1"
+hkdf = "=0.12.4"
+ts_array256 = { path = "../../.build/rust-reference/crates/data_structures/ts_array256" }
+ts_bitset = { path = "../../.build/rust-reference/crates/data_structures/ts_bitset" }
+ts_dynbitset = { path = "../../.build/rust-reference/crates/data_structures/ts_dynbitset" }
+
+[[bench]]
+name = "bitset"
+harness = false
+
+[[bench]]
+name = "dynbitset"
+harness = false
+
+[[bench]]
+name = "array256"
+harness = false
+
+[[bench]]
+name = "blake2s"
+harness = false
+
+[[bench]]
+name = "hkdf"
+harness = false
+
+[[bench]]
+name = "native_crypto"
+harness = false
+
+[[bench]]
+name = "noise"
+harness = false
+
+[[bench]]
+name = "handshake"
+harness = false
+
+[[bench]]
+name = "ipv4"
+harness = false
+
+[[bench]]
+name = "ipv6"
+harness = false
+
+[[bench]]
+name = "transport"
+harness = false
+
+[[bench]]
+name = "tcp_options"
+harness = false
+
+[[bench]]
+name = "transport_diagnostics"
+harness = false
+
+[[bench]]
+name = "icmp"
+harness = false
+
+[[bench]]
+name = "checksum"
+harness = false
+
+[[bench]]
+name = "packet_builder"
+harness = false
+
+[[bench]]
+name = "bart_bitmap"
+harness = false
+
+[[bench]]
+name = "bart_table"
+harness = false
+
+[[bench]]
+name = "filter"
+harness = false
+
+[[bench]]
+name = "messages"
+harness = false
+
+[[bench]]
+name = "tunnel_handshake"
+harness = false
+
+[[bench]]
+name = "hexdump"
+harness = false

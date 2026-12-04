@@ -1,0 +1,15 @@
+Illustrative connection trace (not packet bytes or executable code)
+Peers are enrolled and share an established WireGuard session.
+The payload shown is a small message after TCP setup completes.
+
+Resolve: build.tailnet.example -> 100.64.0.2
+Keep hostname: build.tailnet.example (for application TLS/HTTP)
+TCP setup: complete for this illustration
+Inner packet: 100.64.0.1:53000 -> 100.64.0.2:443, TCP, "hello"
+Overlay route: 100.64.0.2/32 -> peer-B
+Tunnel: encrypt and authenticate the inner packet for peer-B
+Underlay: direct UDP; DERP can carry the peer ciphertext instead
+Receiver: peer-B authenticates and decrypts the packet
+Source ownership: 100.64.0.1 belongs to the authenticated sender
+Inbound grant: source 100.64.0.1/32, TCP, destination port 443
+Policy result: allow this packet

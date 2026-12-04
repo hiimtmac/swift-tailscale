@@ -1,0 +1,379 @@
+# Store test coverage; selected b44db0da2dc2cc4becd58d1337e81267cf426e17; BSD-3-Clause.
+rust_path	swift_file	disposition
+ts_kv_store::raw::test::get_returns_none_when_absent	Tests/StoreTests/RawTests.swift	ported
+ts_kv_store::raw::test::get_returns_value_after_insert	Tests/StoreTests/RawTests.swift	ported
+ts_kv_store::raw::test::get_returns_none_after_remove	Tests/StoreTests/RawTests.swift	ported
+ts_kv_store::raw::test::get_ref_singleton	Tests/StoreTests/RawTests.swift	ported
+ts_kv_store::raw::test::with_returns_none_and_does_not_call_f_when_absent	Tests/StoreTests/RawTests.swift	ported
+ts_kv_store::raw::test::with_returns_result_of_f	Tests/StoreTests/RawTests.swift	ported
+ts_kv_store::raw::test::get_arc_singleton_shares_allocation	Tests/StoreTests/RawTests.swift	ported
+ts_kv_store::raw::test::with_mut_returns_none_and_does_not_call_f_when_absent	Tests/StoreTests/RawTests.swift	ported
+ts_kv_store::raw::test::with_mut_does_not_insert_when_absent	Tests/StoreTests/RawTests.swift	ported
+ts_kv_store::raw::test::with_mut_passes_current_value	Tests/StoreTests/RawTests.swift	ported
+ts_kv_store::raw::test::with_mut_returns_result_of_f	Tests/StoreTests/RawTests.swift	ported
+ts_kv_store::raw::test::with_mut_mutates_existing_value	Tests/StoreTests/RawTests.swift	ported
+ts_kv_store::raw::test::with_mut_sees_previous_with_mut	Tests/StoreTests/RawTests.swift	ported
+ts_kv_store::raw::test::with_mut_returns_none_after_remove	Tests/StoreTests/RawTests.swift	ported
+ts_kv_store::raw::test::with_mut_box_singleton	Tests/StoreTests/RawTests.swift	ported
+ts_kv_store::raw::test::with_mut_arc_singleton	Tests/StoreTests/RawTests.swift	ported
+ts_kv_store::raw::test::with_mut_ref_singleton	Tests/StoreTests/RawTests.swift	ported
+ts_kv_store::raw::test::with_mut_wrong_owner_panics	Tests/StoreTests/RawTests.swift	adapted: typed error replaces expected Rust panic
+ts_kv_store::raw::test::remove_makes_entry_absent	Tests/StoreTests/RawTests.swift	ported
+ts_kv_store::raw::test::singleton_insert_wrong_owner_panics	Tests/StoreTests/RawTests.swift	adapted: typed error replaces expected Rust panic
+ts_kv_store::raw::test::singleton_remove_wrong_owner_panics	Tests/StoreTests/RawTests.swift	adapted: typed error replaces expected Rust panic
+ts_kv_store::raw::test::table_get_returns_none_when_absent	Tests/StoreTests/RawTests.swift	ported
+ts_kv_store::raw::test::table_get_returns_value_after_insert	Tests/StoreTests/RawTests.swift	ported
+ts_kv_store::raw::test::table_get_with_borrow_type	Tests/StoreTests/RawTests.swift	ported
+ts_kv_store::raw::test::table_with_returns_none_and_does_not_call_f_when_absent	Tests/StoreTests/RawTests.swift	ported
+ts_kv_store::raw::test::table_with_returns_some_after_insert	Tests/StoreTests/RawTests.swift	ported
+ts_kv_store::raw::test::table_mutate_returns_none_when_absent	Tests/StoreTests/RawTests.swift	ported
+ts_kv_store::raw::test::table_mutate_modifies_value	Tests/StoreTests/RawTests.swift	ported
+ts_kv_store::raw::test::table_remove_makes_get_return_none	Tests/StoreTests/RawTests.swift	ported
+ts_kv_store::raw::test::table_clear_removes_all_rows	Tests/StoreTests/RawTests.swift	ported
+ts_kv_store::raw::test::table_clear_preserves_ownership	Tests/StoreTests/RawTests.swift	ported
+ts_kv_store::raw::test::table_is_empty_on_fresh_store	Tests/StoreTests/RawTests.swift	ported
+ts_kv_store::raw::test::table_len_zero_on_fresh_store	Tests/StoreTests/RawTests.swift	ported
+ts_kv_store::raw::test::table_len_increases_with_inserts	Tests/StoreTests/RawTests.swift	ported
+ts_kv_store::raw::test::table_len_decreases_after_remove	Tests/StoreTests/RawTests.swift	ported
+ts_kv_store::raw::test::table_is_empty_false_after_insert	Tests/StoreTests/RawTests.swift	ported
+ts_kv_store::raw::test::table_iter_empty_on_fresh_store	Tests/StoreTests/RawTests.swift	ported
+ts_kv_store::raw::test::table_iter_yields_all_rows	Tests/StoreTests/RawTests.swift	ported
+ts_kv_store::raw::test::table_iter_reflects_mutations	Tests/StoreTests/RawTests.swift	ported
+ts_kv_store::raw::test::table_for_each_empty_calls_closure_zero_times	Tests/StoreTests/RawTests.swift	ported
+ts_kv_store::raw::test::table_for_each_yields_all_rows	Tests/StoreTests/RawTests.swift	ported
+ts_kv_store::raw::test::table_with_iter_mut_modifies_values	Tests/StoreTests/RawTests.swift	ported
+ts_kv_store::raw::test::table_with_iter_mut_empty_yields_none	Tests/StoreTests/RawTests.swift	ported
+ts_kv_store::raw::test::table_with_iter_mut_visits_all_rows	Tests/StoreTests/RawTests.swift	ported
+ts_kv_store::raw::test::table_iter_keys_cloned_empty	Tests/StoreTests/RawTests.swift	ported
+ts_kv_store::raw::test::table_iter_keys_cloned_yields_all_keys	Tests/StoreTests/RawTests.swift	ported
+ts_kv_store::raw::test::table_iter_values_cloned_empty	Tests/StoreTests/RawTests.swift	ported
+ts_kv_store::raw::test::table_iter_values_cloned_yields_all_values	Tests/StoreTests/RawTests.swift	ported
+ts_kv_store::raw::test::table_insert_wrong_owner_panics	Tests/StoreTests/RawTests.swift	adapted: typed error replaces expected Rust panic
+ts_kv_store::raw::test::table_mutate_wrong_owner_panics	Tests/StoreTests/RawTests.swift	adapted: typed error replaces expected Rust panic
+ts_kv_store::raw::test::table_remove_wrong_owner_panics	Tests/StoreTests/RawTests.swift	adapted: typed error replaces expected Rust panic
+ts_kv_store::raw::test::table_clear_wrong_owner_panics	Tests/StoreTests/RawTests.swift	adapted: typed error replaces expected Rust panic
+ts_kv_store::raw::test::table_remove_used_in_statement_position	Tests/StoreTests/RawTests.swift	ported
+ts_kv_store::transactions::test::begin_transaction_works	Tests/StoreTests/TransactionTests.swift	ported
+ts_kv_store::transactions::test::try_begin_transaction_returns_some_when_unlocked	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::begin_ro_transaction_works	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::try_begin_ro_transaction_returns_some_when_unlocked	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::try_begin_transaction_after_commit_sees_committed	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::try_begin_transaction_after_rollback_sees_pre_txn	Tests/StoreTests/TransactionTests.swift	ported
+ts_kv_store::transactions::test::try_begin_ro_transaction_after_commit_sees_committed	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::try_begin_ro_transaction_after_rollback_sees_pre_txn	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_get_returns_none_when_absent	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_get_returns_value_inserted_in_same_txn	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_get_returns_value_inserted_before_txn	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_with_returns_none_and_does_not_call_f_when_absent	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_with_returns_result_of_f	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_remove_makes_get_return_none	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_with_mut_returns_none_and_does_not_call_f_when_absent	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_with_mut_does_not_insert_when_absent	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_with_mut_mutates_value_inserted_before_txn	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_with_mut_mutates_value_inserted_in_same_txn	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_with_mut_sees_previous_with_mut_in_same_txn	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_with_mut_returns_none_after_remove_in_same_txn	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_writes_visible_after_drop	Tests/StoreTests/TransactionTests.swift	ported
+ts_kv_store::transactions::test::txn_table_writes_visible_after_drop	Tests/StoreTests/TransactionTests.swift	ported
+ts_kv_store::transactions::test::txn_insert_wrong_owner_panics	Tests/StoreTests/TransactionPortTests.swift	adapted: typed error replaces expected Rust panic
+ts_kv_store::transactions::test::txn_with_mut_wrong_owner_panics	Tests/StoreTests/TransactionPortTests.swift	adapted: typed error replaces expected Rust panic
+ts_kv_store::transactions::test::txn_remove_wrong_owner_panics	Tests/StoreTests/TransactionPortTests.swift	adapted: typed error replaces expected Rust panic
+ts_kv_store::transactions::test::txn_table_get_returns_none_when_absent	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_table_get_returns_value_after_insert	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_table_with_returns_none_and_does_not_call_f_when_absent	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_table_with_returns_some_after_insert	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_table_mutate_returns_none_when_absent	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_table_mutate_modifies_value	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_table_remove_makes_get_return_none	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_table_clear_removes_all_rows	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_table_is_empty_on_fresh_store	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_table_len_reflects_inserts	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_table_iter_empty	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_table_iter_yields_inserted_rows	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_table_for_each_empty_calls_closure_zero_times	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_table_for_each_yields_all_rows	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_table_iter_mut_modifies_values	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_table_iter_mut_empty_yields_none	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_table_iter_mut_visits_all_rows	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_table_iter_mut_skips_removed_key	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_table_iter_mut_after_clear_visits_only_new_rows	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_iter_mut_rollback_discards_changes	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_no_op_with_mut_commit_leaves_value_unchanged	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_no_op_with_mut_then_rollback_preserves_value	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_no_op_iter_mut_then_rollback_preserves_value	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_table_iter_keys_cloned_empty	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_table_iter_keys_cloned_yields_all_keys	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_table_iter_values_cloned_empty	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_table_iter_values_cloned_yields_all_values	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_table_insert_wrong_owner_panics	Tests/StoreTests/TransactionPortTests.swift	adapted: typed error replaces expected Rust panic
+ts_kv_store::transactions::test::txn_table_mutate_wrong_owner_panics	Tests/StoreTests/TransactionPortTests.swift	adapted: typed error replaces expected Rust panic
+ts_kv_store::transactions::test::txn_table_remove_wrong_owner_panics	Tests/StoreTests/TransactionPortTests.swift	adapted: typed error replaces expected Rust panic
+ts_kv_store::transactions::test::ro_txn_get_returns_none_when_absent	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::ro_txn_get_returns_value_inserted_before_txn	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::ro_txn_with_returns_none_and_does_not_call_f_when_absent	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::ro_txn_with_returns_some_after_insert	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::ro_txn_table_get_returns_none_when_absent	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::ro_txn_table_get_returns_value_inserted_before_txn	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::ro_txn_table_with_returns_none_and_does_not_call_f_when_absent	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::ro_txn_table_with_returns_some	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::ro_txn_table_len_zero_when_empty	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::ro_txn_table_len_reflects_pre_txn_inserts	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::ro_txn_table_is_empty_true_when_no_rows	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::ro_txn_table_is_empty_false_after_inserts	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::ro_txn_table_iter_empty	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::ro_txn_table_iter_yields_pre_txn_rows	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::ro_txn_table_for_each_empty_calls_closure_zero_times	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::ro_txn_table_for_each_yields_pre_txn_rows	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::ro_txn_table_iter_keys_cloned_empty	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::ro_txn_table_iter_keys_cloned_yields_pre_txn_keys	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::ro_txn_table_iter_values_cloned_empty	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::ro_txn_table_iter_values_cloned_yields_pre_txn_values	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::commit_returns_ok	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_table_remove_then_commit_row_absent	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_table_clear_then_commit_empty	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_singleton_remove_then_commit_absent	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_singleton_with_mut_then_commit_visible	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_singleton_with_mut_commits_atomically_with_other_writes	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_singleton_with_mut_of_insert_in_same_txn_rolled_back_on_drop	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_singleton_with_mut_over_existing_rolled_back_on_drop	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_singleton_with_mut_explicitly_rolled_back	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_singleton_with_mut_after_rollback_sees_pre_txn_value	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_singleton_insert_rolled_back_on_drop	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_singleton_insert_over_existing_rolled_back_on_drop	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_singleton_remove_rolled_back_on_drop	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_table_insert_rolled_back_on_drop	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_table_insert_over_existing_rolled_back_on_drop	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_table_mutate_rolled_back_on_drop	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_table_remove_rolled_back_on_drop	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_table_clear_rolled_back_on_drop	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_multiple_writes_all_visible_after_commit	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_multiple_writes_none_visible_after_rollback	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_mixed_insert_and_remove_commit_consistent	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::store_usable_after_rollback	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::try_begin_transaction_succeeds_after_rollback	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::new_txn_after_rollback_sees_committed_value	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::panic_in_transaction_rolls_back	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::panic_in_with_mut_rolls_back	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::store_recovers_after_panicked_transaction	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::early_return_in_transaction_rolls_back	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::singleton_three_commits_same_key_latest_wins	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::table_three_commits_same_key_latest_wins	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::singleton_many_commits_same_key	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::singleton_rollback_after_two_commits_keeps_committed	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::table_rollback_after_two_commits_keeps_committed	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::raw_insert_then_txn_overwrite_commit_visible_raw	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::raw_insert_then_txn_overwrite_rollback_keeps_raw	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_commit_then_raw_overwrite_then_txn_read	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::raw_table_remove_then_txn_reinsert_commit	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::interleave_raw_and_txn_different_keys	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_len_unchanged_after_removing_absent_key	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_is_empty_false_after_removing_absent_key	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_len_after_removing_several_absent_keys	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_len_reflects_mixed_insert_remove	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_iter_reflects_committed_plus_pending_minus_removed	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_clear_then_insert_len_and_iter	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_is_empty_after_clear	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_mutate_committed_value_commit_persists	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::txn_iter_mut_committed_values_commit_persists	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::ro_txn_after_commit_sees_committed	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::ro_txn_after_rollback_sees_pre_txn	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::ro_txn_after_multiple_commits_sees_latest	Tests/StoreTests/TransactionPortTests.swift	ported
+ts_kv_store::transactions::test::try_begin_transaction_none_while_rw_txn_active	Tests/StoreTests/StoreConcurrencyTests.swift	adapted: actor serialization and owned snapshots replace try-lock
+ts_kv_store::transactions::test::try_begin_ro_transaction_none_while_rw_txn_active	Tests/StoreTests/StoreConcurrencyTests.swift	adapted: actor serialization and owned snapshots replace try-lock
+ts_kv_store::transactions::test::try_begin_transaction_none_while_ro_txn_active	Tests/StoreTests/StoreConcurrencyTests.swift	adapted: actor serialization and owned snapshots replace try-lock
+ts_kv_store::index::test::index_get_returns_none_when_absent	Tests/StoreTests/IndexTests.swift	ported
+ts_kv_store::index::test::index_get_returns_value_after_base_insert	Tests/StoreTests/IndexTests.swift	ported
+ts_kv_store::index::test::index_with_returns_none_and_does_not_call_f_when_absent	Tests/StoreTests/IndexTests.swift	ported
+ts_kv_store::index::test::index_with_returns_result_of_f	Tests/StoreTests/IndexTests.swift	ported
+ts_kv_store::index::test::base_insert_is_visible_via_index	Tests/StoreTests/IndexTests.swift	ported
+ts_kv_store::index::test::base_remove_makes_index_absent	Tests/StoreTests/IndexTests.swift	ported
+ts_kv_store::index::test::index_iter_empty_on_fresh_store	Tests/StoreTests/IndexTests.swift	ported
+ts_kv_store::index::test::index_iter_yields_index_key_and_base_value	Tests/StoreTests/IndexTests.swift	ported
+ts_kv_store::index::test::index_iter_yields_all_rows	Tests/StoreTests/IndexTests.swift	ported
+ts_kv_store::index::test::index_iter_keys_cloned_empty	Tests/StoreTests/IndexTests.swift	ported
+ts_kv_store::index::test::index_iter_keys_cloned_yields_index_keys	Tests/StoreTests/IndexTests.swift	ported
+ts_kv_store::index::test::index_iter_values_cloned_empty	Tests/StoreTests/IndexTests.swift	ported
+ts_kv_store::index::test::index_iter_values_cloned_yields_base_values	Tests/StoreTests/IndexTests.swift	ported
+ts_kv_store::index::test::index_for_each_empty_calls_closure_zero_times	Tests/StoreTests/IndexTests.swift	ported
+ts_kv_store::index::test::index_for_each_yields_index_key_and_base_value	Tests/StoreTests/IndexTests.swift	ported
+ts_kv_store::index::test::index_for_each_yields_all_rows	Tests/StoreTests/IndexTests.swift	ported
+ts_kv_store::index::test::table_with_iter_mut_updates_index	Tests/StoreTests/IndexTests.swift	ported
+ts_kv_store::index::test::index_table_used_directly_supports_with_mut	scripts/ownership/store/MutateIndex.swift	compiler-negative: base-table-only mutation policy
+ts_kv_store::index::test_two_indexes::both_indexes_queryable_after_base_insert	Tests/StoreTests/IndexTests.swift	ported
+ts_kv_store::index::test_two_indexes::each_index_returns_correct_value	Tests/StoreTests/IndexTests.swift	ported
+ts_kv_store::index::test_two_indexes::base_remove_clears_both_indexes	Tests/StoreTests/IndexTests.swift	ported
+ts_kv_store::index::test_two_indexes::base_clear_clears_both_indexes	Tests/StoreTests/IndexTests.swift	ported
+ts_kv_store::index::test_two_indexes::table_with_iter_mut_updates_both_indexes	Tests/StoreTests/IndexTests.swift	ported
+ts_kv_store::index::test_transactional_index::txn_index_get_returns_none_when_absent	Tests/StoreTests/IndexTests.swift	ported
+ts_kv_store::index::test_transactional_index::txn_base_insert_updates_index	Tests/StoreTests/IndexTests.swift	ported
+ts_kv_store::index::test_transactional_index::txn_base_mutate_updates_index_on_field_change	Tests/StoreTests/IndexTests.swift	ported
+ts_kv_store::index::test_transactional_index::txn_base_remove_updates_index	Tests/StoreTests/IndexTests.swift	ported
+ts_kv_store::index::test_transactional_index::txn_base_clear_updates_index	Tests/StoreTests/IndexTests.swift	ported
+ts_kv_store::index::test_transactional_index::txn_base_iter_mut_updates_index_on_field_change	Tests/StoreTests/IndexTests.swift	ported
+ts_kv_store::index::test_transactional_index::txn_base_iter_mut_after_clear_keeps_new_rows_indexed	Tests/StoreTests/IndexTests.swift	ported
+ts_kv_store::index::test_transactional_index::txn_base_iter_mut_after_clear_unmodified_stays_indexed	Tests/StoreTests/IndexTests.swift	ported
+ts_kv_store::index::test_transactional_index::txn_base_iter_mut_after_remove_keeps_index_consistent	Tests/StoreTests/IndexTests.swift	ported
+ts_kv_store::index::test_transactional_index::ro_txn_index_get_returns_none_when_absent	Tests/StoreTests/IndexTests.swift	ported
+ts_kv_store::index::test_transactional_index::ro_txn_index_get_returns_value_inserted_before_txn	Tests/StoreTests/IndexTests.swift	ported
+ts_kv_store::index::test_transactional_index::ro_txn_index_with_returns_some	Tests/StoreTests/IndexTests.swift	ported
+ts_kv_store::index::test_transactional_index::ro_txn_index_iter_cloned_yields_rows	Tests/StoreTests/IndexTests.swift	ported
+ts_kv_store::index::test_transactional_index::ro_txn_index_for_each_yields_rows	Tests/StoreTests/IndexTests.swift	ported
+ts_kv_store::index::test_poison::ops_return_error_when_poisoned	Tests/StoreTests/IndexTests.swift	ported
+ts_kv_store::index::test_poison::check_consistent_ok_when_unique	Tests/StoreTests/IndexTests.swift	ported
+ts_kv_store::index::test_poison::base_table_unaffected_when_index_poisoned	Tests/StoreTests/IndexTests.swift	ported
+ts_kv_store::index::test_poison::sibling_index_not_poisoned	Tests/StoreTests/IndexTests.swift	ported
+ts_kv_store::index::test_poison::txn_get_returns_error_when_poisoned	Tests/StoreTests/IndexTests.swift	ported
+ts_kv_store::index::test_poison::txn_check_consistent_errors_when_poisoned	Tests/StoreTests/IndexTests.swift	ported
+ts_kv_store::index::test_poison::txn_commit_fails_when_index_poisoned	Tests/StoreTests/IndexTests.swift	ported
+ts_kv_store::index::test_poison::txn_poison_rolled_back_on_drop	Tests/StoreTests/IndexTests.swift	ported
+ts_kv_store::index::test_poison::txn_poison_against_committed_rolled_back	Tests/StoreTests/IndexTests.swift	ported
+ts_kv_store::index::test_poison::assert_unique_distinct_keys_ok	Tests/StoreTests/IndexTests.swift	ported
+ts_kv_store::index::test_poison::assert_unique_duplicate_base_insert_panics	Tests/StoreTests/IndexTests.swift	adapted: typed error replaces expected Rust panic
+ts_kv_store::index::test_poison::raw_base_try_insert_duplicate_errors_and_rolls_back	Tests/StoreTests/IndexTests.swift	ported
+ts_kv_store::index::test_poison::raw_base_insert_duplicate_panics_and_rolls_back	Tests/StoreTests/IndexTests.swift	ported
+ts_kv_store::index::test_poison::raw_with_mut_collision_returns_error_and_rolls_back	Tests/StoreTests/IndexTests.swift	ported
+ts_kv_store::index::test_poison::raw_with_mut_panic_rolls_back	Tests/StoreTests/IndexTests.swift	ported
+ts_kv_store::pub_sub::collect::tests::push_transitions_none_one_many	Tests/StoreTests/SubscriptionTests.swift	adapted: production aggregation replaces private CollectEvents representation
+ts_kv_store::pub_sub::collect::tests::force_many_always_produces_many	Tests/StoreTests/SubscriptionTests.swift	adapted: production aggregation replaces private CollectEvents representation
+ts_kv_store::pub_sub::tests::process_events_empty	Tests/StoreTests/SubscriptionTests.swift	ported
+ts_kv_store::pub_sub::tests::process_events_single_upsert_is_key_upsert	Tests/StoreTests/SubscriptionTests.swift	ported
+ts_kv_store::pub_sub::tests::process_events_many_upserts_are_table_upsert	Tests/StoreTests/SubscriptionTests.swift	ported
+ts_kv_store::pub_sub::tests::process_events_single_remove_is_key_remove	Tests/StoreTests/SubscriptionTests.swift	ported
+ts_kv_store::pub_sub::tests::process_events_many_removes_are_table_remove	Tests/StoreTests/SubscriptionTests.swift	ported
+ts_kv_store::pub_sub::tests::process_events_single_init_is_table_upsert	Tests/StoreTests/SubscriptionTests.swift	ported
+ts_kv_store::pub_sub::tests::process_events_init_and_upsert_coalesce_to_table_upsert	Tests/StoreTests/SubscriptionTests.swift	ported
+ts_kv_store::pub_sub::tests::process_events_clear_is_table_clear	Tests/StoreTests/SubscriptionTests.swift	ported
+ts_kv_store::pub_sub::tests::process_events_filter_selects_only_matching_key	Tests/StoreTests/SubscriptionTests.swift	ported
+ts_kv_store::pub_sub::tests::notifications_default_is_empty	Tests/StoreTests/SubscriptionTests.swift	ported
+ts_kv_store::pub_sub::tests::notifications_append_accumulates_per_subscription	Tests/StoreTests/SubscriptionTests.swift	ported
+ts_kv_store::pub_sub::tests::register_subscriber_yields_distinct_ids	Tests/StoreTests/SubscriptionTests.swift	ported
+ts_kv_store::pub_sub::tests::register_subscription_rejects_unknown_subscriber	Tests/StoreTests/SubscriptionTests.swift	ported
+ts_kv_store::pub_sub::tests::register_subscription_carries_its_subscriber	Tests/StoreTests/SubscriptionTests.swift	ported
+ts_kv_store::pub_sub::tests::register_subscription_holds_the_subscribers_lock	Tests/StoreTests/SubscriptionTests.swift	adapted: synchronous actor-owned registration/removal
+ts_kv_store::pub_sub::tests::global_subscription_receives_table_events	Tests/StoreTests/SubscriptionTests.swift	ported
+ts_kv_store::pub_sub::tests::whole_table_subscription_receives_all_keys	Tests/StoreTests/SubscriptionTests.swift	ported
+ts_kv_store::pub_sub::tests::single_key_subscription_filters_other_keys	Tests/StoreTests/SubscriptionTests.swift	ported
+ts_kv_store::pub_sub::tests::removed_table_subscription_receives_nothing	Tests/StoreTests/SubscriptionTests.swift	ported
+ts_kv_store::pub_sub::tests::singleton_subscription_receives_upsert_and_remove	Tests/StoreTests/SubscriptionTests.swift	ported
+ts_kv_store::pub_sub::tests::global_subscription_receives_singleton_events	Tests/StoreTests/SubscriptionTests.swift	ported
+ts_kv_store::pub_sub::tests::removed_global_subscription_receives_nothing	Tests/StoreTests/SubscriptionTests.swift	ported
+ts_kv_store::pub_sub::tests::removed_singleton_subscription_receives_nothing	Tests/StoreTests/SubscriptionTests.swift	ported
+ts_kv_store::pub_sub::tests::key_subscription_with_no_matching_events_has_no_entry	Tests/StoreTests/SubscriptionTests.swift	ported
+ts_kv_store::pub_sub::tests::removed_subscriber_receives_nothing	Tests/StoreTests/SubscriptionTests.swift	ported
+ts_kv_store::pub_sub::tests::removed_subscriber_cannot_subscribe_again	Tests/StoreTests/SubscriptionTests.swift	ported
+ts_kv_store::pub_sub::tests::removing_an_unknown_subscriber_is_a_no_op	Tests/StoreTests/SubscriptionTests.swift	ported
+ts_kv_store::pub_sub::tests::has_subscribers_false_after_removing_subscriber	Tests/StoreTests/SubscriptionTests.swift	ported
+ts_kv_store::pub_sub::tests::has_subscribers_false_when_no_subscriptions	Tests/StoreTests/SubscriptionTests.swift	ported
+ts_kv_store::pub_sub::tests::has_subscribers_true_for_whole_table_subscription	Tests/StoreTests/SubscriptionTests.swift	ported
+ts_kv_store::pub_sub::tests::has_subscribers_true_for_key_subscription	Tests/StoreTests/SubscriptionTests.swift	ported
+ts_kv_store::pub_sub::tests::has_subscribers_true_for_global_subscription	Tests/StoreTests/SubscriptionTests.swift	ported
+ts_kv_store::pub_sub::tests::has_subscribers_false_after_removing_whole_table_subscription	Tests/StoreTests/SubscriptionTests.swift	ported
+ts_kv_store::pub_sub::tests::has_subscribers_over_approximates_after_removing_key_subscription	Tests/StoreTests/SubscriptionTests.swift	adapted: precise metadata cleanup satisfies no-false-negative contract
+ts_kv_store::pub_sub::tests::has_subscribers_false_after_removing_global_subscription	Tests/StoreTests/SubscriptionTests.swift	ported
+ts_kv_store::pub_sub::tests::has_singleton_subscribers_is_per_singleton	Tests/StoreTests/SubscriptionTests.swift	ported
+ts_kv_store::pub_sub::tests::has_singleton_subscribers_false_after_removal	Tests/StoreTests/SubscriptionTests.swift	ported
+ts_kv_store::pub_sub::tests::has_subscribers_true_while_any_subscription_remains	Tests/StoreTests/SubscriptionTests.swift	ported
+ts_kv_store::pub_sub::tests::notify_forwards_to_notifier	Tests/StoreTests/SubscriptionTests.swift	adapted: recorded transaction batch replaces notifier trait
+ts_kv_store::pub_sub::tests::e2e_single_key_subscription	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_whole_table_subscription	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_global_subscription_sees_all_tables	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_global_subscription_sees_singletons	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_first_insert_into_empty_table_is_table_upsert	Tests/StoreTests/NotificationTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_singleton_subscription	Tests/StoreTests/NotificationTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_valueless_singleton_subscription	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_arc_singleton_subscription	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_singleton_with_mut_notifies_with_new_value	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_singleton_with_mut_notifies_once_per_call	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_singleton_with_mut_to_same_value_does_not_notify	Tests/StoreTests/NotificationTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_singleton_insert_then_with_mut_to_same_value_notifies	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_singleton_with_mut_after_remove_does_not_notify	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_singleton_with_mut_after_remove_does_not_notify_on_a_committing_txn	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_commit_without_singleton_writes_does_not_renotify	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_singleton_with_mut_when_absent_does_not_notify	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_singleton_with_mut_coalesced_within_one_transaction	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_rolled_back_singleton_with_mut_notifies_nothing	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_arc_singleton_with_mut_notifies	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_singleton_with_mut_only_notifies_subscribers_of_that_singleton	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_no_singleton_subscribers_commits_mutated_value	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_global_subscription_sees_singleton_with_mut	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_notifications_grouped_by_subscription	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_unsubscribe_stops_notifications	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_unsubscribe_global_stops_notifications	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_remove_subscriber_stops_notifications	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_removed_subscriber_cannot_subscribe_again	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_iter_mut_notifies_visited_keys	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_iter_mut_notifies_key_subscription	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_partial_iter_mut_notifies_only_visited_keys	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_iter_mut_with_remove_in_same_txn	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_iter_mut_on_empty_table_notifies_nothing	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_rolled_back_transaction_notifies_nothing	Tests/StoreTests/NotificationTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_mutations_coalesced_within_one_transaction	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_insert_then_remove_in_one_txn_notifies_nothing	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_insert_then_remove_in_one_txn_still_reports_other_keys	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_insert_then_clear_in_one_txn_notifies_nothing	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_clear_of_populated_table_still_notifies	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_subscribe_and_notify_singleton_sends_current_value	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_subscribe_and_notify_valueless_singleton_sends_presence	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_subscribe_and_notify_valueless_singleton_without_value_sends_nothing	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_subscribe_and_notify_singleton_without_value_sends_nothing	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_subscribe_and_notify_singleton_then_receives_updates	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_subscribe_and_notify_arc_singleton_sends_current_value	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_subscribe_key_and_notify_sends_current_value	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_subscribe_key_and_notify_missing_key_sends_nothing	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_no_subscribers_commits_inserts_and_removes	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_no_subscribers_commits_mixed_mutations_in_one_txn	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_no_subscribers_commits_clear	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_unwatched_table_commits_while_watched_table_notifies	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_subscribing_after_unwatched_inserts_sees_per_key_upserts	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_subscribing_after_unwatched_clear_sees_table_upsert	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_no_singleton_subscribers_commits_value	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_unwatched_singleton_commits_while_watched_one_notifies	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_subscribing_after_unwatched_singleton_writes_sees_later_updates	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_with_mut_without_change_notifies_nothing	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_with_mut_writing_same_value_notifies_nothing	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_with_mut_changing_value_still_notifies	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_mutate_and_revert_in_one_txn_notifies_nothing	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_iter_mut_without_mutation_notifies_nothing	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_iter_mut_notifies_only_mutated_keys	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_values_mut_without_mutation_notifies_nothing	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_no_op_mutation_does_not_mask_other_keys	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_no_op_mutation_with_remove_notifies_only_remove	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_no_op_mutation_of_removed_key_notifies_only_remove	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_no_op_mutation_of_watched_key_notifies_nothing	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_insert_of_identical_value_still_notifies	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::pub_sub::tests::e2e_no_op_mutation_after_clear_still_notifies	Tests/StoreTests/NotificationPortTests.swift	ported
+ts_kv_store::storage::test::get_returns_none_when_empty	Tests/StoreTests/StorageTests.swift	adapted: snapshot visibility replaces two-slot storage
+ts_kv_store::storage::test::get_returns_value_from_slot_a	Tests/StoreTests/StorageTests.swift	adapted: snapshot visibility replaces two-slot storage
+ts_kv_store::storage::test::get_returns_value_from_slot_b	Tests/StoreTests/StorageTests.swift	adapted: snapshot visibility replaces two-slot storage
+ts_kv_store::storage::test::get_returns_none_when_id_less_than_slot_id	Tests/StoreTests/StorageTests.swift	adapted: snapshot visibility replaces two-slot storage
+ts_kv_store::storage::test::get_returns_most_recent_when_both_slots_visible	Tests/StoreTests/StorageTests.swift	adapted: snapshot visibility replaces two-slot storage
+ts_kv_store::storage::test::get_returns_value_when_id_exceeds_slot_id	Tests/StoreTests/StorageTests.swift	adapted: snapshot visibility replaces two-slot storage
+ts_kv_store::storage::test::get_returns_visible_value_when_one_slot_is_not_visible	Tests/StoreTests/StorageTests.swift	adapted: snapshot visibility replaces two-slot storage
+ts_kv_store::storage::test::take_returns_none_when_empty	Tests/StoreTests/StorageTests.swift	adapted: snapshot visibility replaces two-slot storage
+ts_kv_store::storage::test::take_returns_and_clears_slot_a	Tests/StoreTests/StorageTests.swift	adapted: snapshot visibility replaces two-slot storage
+ts_kv_store::storage::test::take_returns_and_clears_slot_b	Tests/StoreTests/StorageTests.swift	adapted: snapshot visibility replaces two-slot storage
+ts_kv_store::storage::test::take_returns_most_recent_and_clears_its_slot	Tests/StoreTests/StorageTests.swift	adapted: snapshot visibility replaces two-slot storage
+ts_kv_store::storage::test::take_returns_none_when_id_less_than_slot_id	Tests/StoreTests/StorageTests.swift	adapted: snapshot visibility replaces two-slot storage
+ts_kv_store::storage::test::take_returns_visible_value_when_one_slot_is_not_visible	Tests/StoreTests/StorageTests.swift	adapted: snapshot visibility replaces two-slot storage
+ts_kv_store::storage::test::internal_clone_returns_none_when_empty	Tests/StoreTests/StorageTests.swift	adapted: snapshot visibility replaces two-slot storage
+ts_kv_store::storage::test::internal_clone_copies_committed_value_into_free_slot	Tests/StoreTests/StorageTests.swift	adapted: snapshot visibility replaces two-slot storage
+ts_kv_store::storage::test::internal_clone_reuses_slot_from_same_txn	Tests/StoreTests/StorageTests.swift	adapted: snapshot visibility replaces two-slot storage
+ts_kv_store::storage::test::internal_clone_overwrites_older_of_two_committed_slots	Tests/StoreTests/StorageTests.swift	adapted: snapshot visibility replaces two-slot storage
+ts_kv_store::storage::test::set_into_empty_writes_to_slot_a	Tests/StoreTests/StorageTests.swift	adapted: snapshot visibility replaces two-slot storage
+ts_kv_store::storage::test::set_overwrites_same_txn_id_in_slot_a	Tests/StoreTests/StorageTests.swift	adapted: snapshot visibility replaces two-slot storage
+ts_kv_store::storage::test::set_overwrites_same_txn_id_in_slot_b	Tests/StoreTests/StorageTests.swift	adapted: snapshot visibility replaces two-slot storage
+ts_kv_store::storage::test::set_overwrites_older_slot_when_both_valid	Tests/StoreTests/StorageTests.swift	adapted: snapshot visibility replaces two-slot storage
+ts_kv_store::storage::test::set_writes_to_empty_slot_a_when_slot_b_populated	Tests/StoreTests/StorageTests.swift	adapted: snapshot visibility replaces two-slot storage
+ts_kv_store::storage::test::set_writes_to_slot_b_when_slot_a_populated	Tests/StoreTests/StorageTests.swift	adapted: snapshot visibility replaces two-slot storage
+ts_kv_store::storage::txn_test::commit_with_mismatched_id_fails	Tests/StoreTests/StorageTests.swift	adapted: snapshot visibility replaces two-slot storage
+ts_kv_store::storage::txn_test::commit_then_recommit_fails	Tests/StoreTests/StorageTests.swift	adapted: snapshot visibility replaces two-slot storage
+ts_kv_store::storage::txn_test::clear_transaction_rolls_back_and_frees_singleton_entry	Tests/StoreTests/StorageTests.swift	adapted: snapshot visibility replaces two-slot storage
+ts_kv_store::storage::txn_test::with_mut_singleton_on_a_removed_value_records_no_mutation	Tests/StoreTests/StorageTests.swift	adapted: snapshot visibility replaces two-slot storage
+ts_kv_store::storage::txn_test::with_mut_singleton_without_a_change_records_no_mutation	Tests/StoreTests/StorageTests.swift	adapted: snapshot visibility replaces two-slot storage
+ts_kv_store::storage::txn_test::with_mut_singleton_keeps_a_mutation_from_earlier_in_the_txn	Tests/StoreTests/StorageTests.swift	adapted: snapshot visibility replaces two-slot storage
+ts_kv_store::schema::test::single	Tests/StoreTests/SchemaTests.swift	ported
+ts_kv_store::schema::test::table	Tests/StoreTests/SchemaTests.swift	ported
+ts_kv_store::schema::test::table_with_indexes	Tests/StoreTests/SchemaTests.swift	ported
+ts_kv_store::rustdoc::lib.rs:7	Tests/StoreTests/DocumentationTests.swift	rustdoc: runnable or compile-only example
+ts_kv_store::rustdoc::schema.rs:186	Tests/StoreTests/DocumentationTests.swift	rustdoc: runnable or compile-only example
+ts_kv_store::rustdoc::schema.rs:213	Tests/StoreTests/DocumentationTests.swift	rustdoc: runnable or compile-only example
