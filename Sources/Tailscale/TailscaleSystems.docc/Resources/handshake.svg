@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="diagram" viewBox="0 0 760 230" role="img" aria-labelledby="title description">
+  <title id="title">Authenticated key establishment</title>
+  <desc id="description">Peers authenticate static identities, mix fresh key agreement into a transcript, then derive distinct traffic keys for each direction.</desc>
+  <defs>
+    <style>
+      .box { fill: #f4f7fb; stroke: #315b85; stroke-width: 2; }
+      .key { fill: #e0f2e8; stroke: #26734d; stroke-width: 2; }
+      .line { stroke: #526579; stroke-width: 3; fill: none; }
+      .label { font: 18px sans-serif; fill: #17212b; }
+      .small { font: 15px sans-serif; fill: #263747; }
+    </style>
+  </defs>
+  <text class="label" x="22" y="30">Initiator</text>
+  <text class="label" x="650" y="30">Responder</text>
+  <rect class="box" x="22" y="54" width="188" height="60" rx="8" />
+  <text class="label" x="43" y="80">Trusted static</text>
+  <text class="small" x="60" y="101">identities</text>
+  <rect class="box" x="286" y="54" width="188" height="60" rx="8" />
+  <text class="label" x="307" y="80">Fresh X25519</text>
+  <text class="small" x="337" y="101">key agreement</text>
+  <rect class="box" x="550" y="54" width="188" height="60" rx="8" />
+  <text class="label" x="570" y="80">Transcript hash</text>
+  <text class="small" x="579" y="101">and AEAD tags</text>
+  <path class="line" d="M210 84 H274 M474 84 H538" />
+  <rect class="key" x="226" y="151" width="308" height="58" rx="8" />
+  <text class="label" x="247" y="177">HKDF derives traffic keys</text>
+  <text class="small" x="275" y="198">separate send and receive keys</text>
+  <path class="line" d="M380 114 V140" />
+</svg>

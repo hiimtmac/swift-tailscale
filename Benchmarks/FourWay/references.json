@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "rust": "850e4b73deeaff22d18c438ae6df59b71c592541",
+  "libtailscale": "defe88d139010a19550f4c2edd6184ec38c231fb",
+  "libtailscale_upstream": "ac7ed43af14e19e1c1810ee9f8319872c6beb412",
+  "go_module": "tailscale.com v1.106.3",
+  "go_toolchain": "ee691292343f9e120054d09de48b27f42af2af6c",
+  "payload_byte": 90,
+  "chunk_bytes": 16384,
+  "connection_counts": [
+    1,
+    8
+  ],
+  "samples": 4,
+  "bytes_per_connection": 4194304,
+  "idle_seconds": 2,
+  "timeout_seconds": 120
+}

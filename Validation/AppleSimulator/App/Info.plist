@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!--
+	Numeric tailnet URLs (http://100.x.y.z) need arbitrary loads: ATS exception
+	domains cannot name IP addresses, and iOS rejects cleartext HTTP to them
+	with NSURLErrorDomain -1022. Certificate trust and hostname evaluation for
+	HTTPS remain the URLSession defaults. See docs/APPLE-SIMULATOR-VALIDATION.md.
+	-->
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsArbitraryLoads</key>
+		<true/>
+	</dict>
+</dict>
+</plist>

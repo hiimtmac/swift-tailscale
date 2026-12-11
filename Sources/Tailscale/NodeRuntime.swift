@@ -1,0 +1,480 @@
+// Copyright (c) Tailscale Inc & AUTHORS
+// SPDX-License-Identifier: BSD-3-Clause
+
+import AsyncAlgorithms
+import BART
+import Control
+import ControlNative
+import Dataplane
+import DataplaneNative
+import Keys
+import Netstack
+import NIOCore
+import NIOSSL
+import PlatformFoundation
+import Transport
+import TransportNative
+import TunnelIO
+
+extension TailscaleNode {
+	func runNative<C: Clock<Duration>>(
+		clock: C,
+		trustRoots: NIOSSLTrustRoots = .default,
+		controlAddress: SocketAddress? = nil
+	) async throws(NodeError) {
+		guard var current = identity.take() else { throw .stopped }
+		var oldNodeKey: NodePublicKey?
+		while true {
+			let retained = current.clone()
+			let runtime = NodeRuntime(
+				configuration: configuration,
+				identity: current,
+				authKey: authKey,
+				oldNodeKey: oldNodeKey,
+				clock: clock,
+				trustRoots: trustRoots,
+				controlAddress: controlAddress
+			)
+			services = runtime
+			endRestart()
+			do {
+				try await runtime.run(node: self)
+			} catch {
+				await retire(runtime)
+				throw error
+			}
+			await retire(runtime)
+			guard let reason = await runtime.restartReason, phase == .running, !Task.isCancelled else { return }
+			let replacement: NodeIdentity
+			switch reason {
+			case .nodeKeyExpired:
+				// Regenerate, as Go does; a replacement rejected before it ever
+				// registered ends the node (`NodeRuntime.mayRegenerate`).
+				replacement = retained.replacingNodeKey()
+				oldNodeKey = retained.nodeKey
+			case .loggedOut:
+				// Go clears the whole persisted login; the machine key stays.
+				replacement = retained.loginReplacement()
+				oldNodeKey = nil
+				authKey = nil
+				forgetLogin()
+			}
+			try await persist(replacement)
+			current = replacement
+		}
+	}
+
+	/// Saves a regenerated identity before it is used, so a crash cannot leave
+	/// the registered key unsaved.
+	private func persist(_ rotated: borrowing NodeIdentity) async throws(NodeError) {
+		if let path = rotated.keyFile {
+			do { try await KeyFile.save(rotated.state, at: path) } catch {
+				throw error == .cancelled ? .cancelled : .identityWrite
+			}
+		}
+		await onIdentityChange?(rotated)
+	}
+}
+
+/// Thrown by the control service when control reports an expired node key and
+/// this runtime may regenerate it; ends the runtime without failing the node.
+struct NodeKeyRegeneration: Error {}
+
+/// Owns all native services within one joined task tree. Generic clock plumbing
+/// stays internal; the application shares the non-generic TailscaleNode actor.
+actor NodeRuntime<C: Clock<Duration>>: NodeServices {
+	private let configuration: NodeConfiguration
+	private let keys: Keys::NodeState
+	private let authKey: String?
+	private let clock: C
+	private let trustRoots: NIOSSLTrustRoots
+	private let controlAddress: SocketAddress?
+	let peers: PeerRuntime<C, DiscoAddress>
+	/// Matches ts_runtime's public netstack configuration (64 KiB TCP buffers),
+	/// which overrides the smoltcp crate's 16 KiB default.
+	let stack = UserspaceStack(configuration: .nodeRuntime)
+	let control: ControlLifecycle
+	private let home = DERPHomeSelection()
+	private let relays: MultiDERP<C>
+	private let stun: STUNRuntime<C>
+	private let checks: NetworkCheckRuntime<C>
+	private let unixTime: @Sendable () -> Duration
+	private let oldNodeKey: NodePublicKey?
+	/// Why this runtime ended early so its owner can start a replacement.
+	private(set) var restartReason: NodeRestart?
+	private let restartSignal: AsyncStream<Void>
+	private let requestRestart: AsyncStream<Void>.Continuation
+	private var io: NodePacketIO<C>?
+	/// Control's UDP offload switches (U6), kept across socket generations.
+	private let offload = UDPOffloadControl()
+	private var hasIPv6 = false
+	/// Control accepted this runtime's node key. A later expiry is a new one, so
+	/// the key is regenerated again; only an immediate repeat is terminal.
+	private var registered = false
+
+	init(
+		configuration: NodeConfiguration,
+		identity: consuming NodeIdentity,
+		authKey: String?,
+		oldNodeKey: NodePublicKey? = nil,
+		clock: C,
+		trustRoots: NIOSSLTrustRoots,
+		controlAddress: SocketAddress?
+	) {
+		self.configuration = configuration
+		self.authKey = authKey
+		self.oldNodeKey = oldNodeKey
+		self.clock = clock
+		self.trustRoots = trustRoots
+		self.controlAddress = controlAddress
+		let keys = Keys::NodeState(persisted: identity.state)
+		var request = ControlMapPolling.request(
+			configuration: configuration.registration,
+			nodeKey: keys.nodeKeys.publicKey,
+			discoKey: keys.discoKeys.publicKey
+		)
+		// Go reports a selected exit node in Hostinfo from the first request.
+		request.hostInfo?.exitNodeId = configuration.preferences.selectedExitNodeID ?? ""
+		let control = ControlLifecycle(request: request)
+		self.control = control
+		peers = PeerRuntime(
+			key: keys.nodeKeys.privateKey.clone(),
+			clock: clock,
+			overlay: .init(1),
+			relayEndpoint: { .relay($0) },
+			routePolicy: configuration.preferences.routePolicy,
+			hybridHandshakes: .advertising(.current),
+			advertisesDiscoKeys: true
+		)
+		relays = MultiDERP(clock: clock, firstTransportID: 2)
+		stun = STUNRuntime(clock: clock, control: control, transport: .init(1))
+		let proxies = configuration.proxyConfiguration
+		checks = NetworkCheckRuntime(
+			clock: clock,
+			control: control,
+			relay: home,
+			probe: { server, configuration in
+				await HTTPSProbe.measure(
+					server: server,
+					configuration: configuration,
+					clock: clock,
+					trustRoots: trustRoots,
+					proxies: proxies
+				)
+			}
+		)
+		self.keys = consume keys
+		(restartSignal, requestRestart) = AsyncStream<Void>.makeStream()
+		let epoch = Duration.seconds(Date().timeIntervalSince1970)
+		let start = clock.now
+		unixTime = { epoch + start.duration(to: clock.now) }
+	}
+
+	func run(node: TailscaleNode) async throws(NodeError) {
+		let socket4: UDPDriver.Socket
+		do {
+			try await peers.configureDisco(key: keys.discoKeys.clone())
+			socket4 = try await UDPDriver.bind(host: "0.0.0.0", port: 0)
+		} catch {
+			throw .service(error, in: .direct)
+		}
+		// IPv4 is required; Rust tolerates a host without IPv6. Publish the
+		// failed optional bind so applications can observe that limitation.
+		let socket6: UDPDriver.Socket?
+		do {
+			socket6 = try await UDPDriver.bind(host: "::", port: 0)
+		} catch {
+			socket6 = nil
+			await node.recordNetworkIssue(.service(error, in: .direct))
+		}
+		let direct = NodeDirectTransport(
+			socket4: socket4,
+			socket6: socket6,
+			clock: clock,
+			peers: peers,
+			stun: stun,
+			offload: offload,
+			unixTime: unixTime
+		)
+		let io = NodePacketIO(peers: peers, stack: stack, relays: relays, direct: direct, unixTime: unixTime)
+		self.io = io
+		hasIPv6 = socket6 != nil
+		defer { self.io = nil }
+		// Go's node uses environment proxies for relays but never its WebSocket
+		// fallback, which only Tailcat links (TC12).
+		let connector = NativeDERPConnector(
+			key: keys.nodeKeys.clone(),
+			trustRoots: trustRoots,
+			proxies: configuration.proxyConfiguration
+		)
+		await withTaskGroup(of: Void.self) { group in
+			defer { group.cancelAll() }
+			group.addTask {
+				await node.runService(.stack) { try await self.stack.run(clock: self.clock) }
+			}
+			group.addTask {
+				await node.runService(.direct) {
+					try await direct.run(
+						node: node,
+						receive: { result throws(NodeError) in
+							try await io.receive(result)
+						}
+					)
+				}
+			}
+			group.addTask {
+				await node.runService(.relay) {
+					try await self.relays.run(
+						home: self.home,
+						connect: { work throws(MultiDERPError) in try await connector.connect(work) },
+						onTransports: { await self.peers.updateDERPTransports($0) },
+						onPacket: { transport, packets in
+							await io.receiveRelay(packets, transport: transport) {
+								await node.packetFailed($0, in: .forwarding)
+							}
+						},
+						onFailure: { region, error in
+							// Region retries and fresh-control recovery remain owned by
+							// MultiDERP; report loss without terminating other regions.
+							await node.recordNetworkIssue(.relayRegion(region, failure: .relay(error)))
+						}
+					)
+				}
+			}
+			group.addTask {
+				await node.runService(.networkCheck) {
+					try await self.checks.run(onControlError: { error in
+						// Control reconnects and replays the retained measurement.
+						await node.recordNetworkIssue(.service(error, in: .control))
+					})
+				}
+			}
+			// tailscale-rs has no Android monitor (`ts_netmon::platform_mon()` is
+			// None there) and its runtime starts none. Android denies apps the
+			// rtnetlink group bind and link dump since API 30, so the node runs
+			// without host network updates, as Rust does (see
+			// HostNetworkMonitoring.md#android).
+			#if !os(Android)
+				group.addTask {
+					await node.runService(.networkMonitor) {
+						try await HostNetworkMonitor.run(clock: self.clock) { state in
+							await direct.networkChanged(state)
+							await self.checks.networkChanged(state)
+							await self.relays.networkChanged(
+								localAddresses: Set(state.addresses.values.flatMap { $0.map(\.address) })
+							)
+						}
+					}
+				}
+			#endif
+			group.addTask {
+				await node.runService(.discovery) {
+					try await self.peers.runPathDiscovery(
+						transport: .init(1),
+						send: {
+							do throws(NodeError) {
+								try await io.send($0)
+							} catch {
+								await node.packetFailed(error)
+							}
+						}
+					)
+				}
+			}
+			group.addTask {
+				await node.runService(.peers) {
+					try await self.peers.run(
+						unixTime: self.unixTime,
+						send: {
+							do throws(NodeError) {
+								try await io.send($0)
+							} catch {
+								await node.packetFailed(error)
+							}
+						}
+					)
+				}
+			}
+			group.addTask {
+				await node.runService(.forwarding) {
+					while let packets = try await self.stack.receive() {
+						var result = try await self.peers.processOutbound(packets, unixTime: self.unixTime())
+						try await io.deliver(exchange(&result.loopback, with: .init()))
+						do throws(NodeError) { try await io.send(result.toPeers) } catch {
+							await node.packetFailed(error)
+						}
+					}
+				}
+			}
+			group.addTask {
+				await node.runService(.control) {
+					do {
+						try await self.runControl(node: node)
+					} catch NodeError.nodeKeyExpired {
+						guard await self.mayRegenerate else { throw NodeError.nodeKeyExpired }
+						await node.beginRestart()
+						await self.restart(.nodeKeyExpired)
+						throw NodeKeyRegeneration()
+					}
+				}
+			}
+			group.addTask {
+				// A logout or node-key expiry ends this runtime; its owner replaces it.
+				for await _ in self.restartSignal {}
+			}
+			group.addTask {
+				// The node reports an exit node active only with this runtime's routes.
+				await self.peers.observeExitRoute { await node.exitRouteChanged($0, from: self) }
+				// The subscription ends only at shutdown; never end the node group early.
+				let (forever, keepAlive) = AsyncStream<Void>.makeStream()
+				for await _ in forever {}
+				keepAlive.finish()
+			}
+			group.addTask {
+				// Reset TCP congestion state and resize offered receive windows when a
+				// peer moves between relay and direct.
+				await self.peers.observePathChanges { changes in
+					let direct = changes.filter(\.value).map(\.key)
+					let relayed = changes.filter { !$0.value }.map(\.key)
+					if !direct.isEmpty { await self.stack.pathChanged(direct: true, toward: direct) }
+					if !relayed.isEmpty { await self.stack.pathChanged(direct: false, toward: relayed) }
+				}
+				// The subscription ends only at shutdown; never end the node group early.
+				let (forever, keepAlive) = AsyncStream<Void>.makeStream()
+				for await _ in forever {}
+				keepAlive.finish()
+			}
+			_ = await group.next()
+		}
+		// NIO Channel.close() awaits its close future with get(), which joins
+		// completion regardless of task cancellation. Shielding is redundant.
+		var cleanup: [NodeError] = []
+		for socket in [socket4, socket6].compactMap(\.self) {
+			do {
+				try await socket.channel.close()
+			} catch ChannelError.alreadyClosed {
+				// The recovery runner normally closes its channel before joining.
+			} catch {
+				cleanup.append(.service(error, in: .direct))
+			}
+		}
+		if !cleanup.isEmpty { await node.cleanupFailed(cleanup) }
+	}
+
+	func restart(_ reason: NodeRestart) {
+		guard restartReason == nil else { return }
+		restartReason = reason
+		requestRestart.finish()
+	}
+
+	func droppedInboundPackets() async -> UInt64 {
+		await stack.droppedIngressPackets
+	}
+
+	func ping(controlID: Int64, timeout: Duration) async throws(NodeError) -> DiscoPingReply? {
+		guard let io else { throw .stopped }
+		guard let peer = await peers.peerID(.controlID(controlID)) else { throw .nameNotFound }
+		do {
+			return try await peers.ping(peer, transport: .init(1), timeout: timeout) { datagram in
+				// A failed path is one unanswered ping; others may still reply.
+				try? await io.send(datagram)
+			}
+		} catch {
+			throw .service(error, in: .peers)
+		}
+	}
+
+	func apply(_ preferences: NodePreferences) async {
+		await peers.updateRoutePolicy(preferences.routePolicy)
+	}
+
+	func currentPath(controlID: Int64) async throws(NodeError) -> DiscoPingPath? {
+		guard let peer = await peers.peerID(.controlID(controlID)) else { throw .nameNotFound }
+		return await peers.currentPath(peer)
+	}
+
+	func networkMeasurement() async throws(NodeError) -> NodeNetworkMeasurement {
+		guard let regions = await checks.measurement() else {
+			throw Task.isCancelled ? .cancelled : .stopped
+		}
+		return await NodeNetworkMeasurement(
+			regions: regions,
+			homeRegion: home.homeRegion,
+			publicAddress: stun.mappedAddress,
+			ipv6: hasIPv6
+		)
+	}
+
+	/// Go's `doLoginOrRegen` regenerates on every expiry and gives up only when
+	/// the replacement key is itself rejected before any successful login.
+	private var mayRegenerate: Bool { oldNodeKey == nil || registered }
+
+	private func noteRegistered() { registered = true }
+
+	private func runControl(node: TailscaleNode) async throws(NodeError) {
+		let controlURL = configuration.registration.controlURL
+		do {
+			try await control.run(
+				to: controlAddress,
+				configuration: configuration.registration,
+				machineKey: keys.machineKeys.privateKey,
+				networkLockKey: keys.networkLockKeys.publicKey,
+				authKey: authKey,
+				oldNodeKey: oldNodeKey,
+				trustRoots: trustRoots,
+				proxies: configuration.proxyConfiguration,
+				clock: clock,
+				onAuthorization: { response in
+					switch response {
+					case .authorized:
+						await self.noteRegistered()
+						await node.publishAuthorization(.authorized)
+					case .machineApprovalRequired:
+						await self.noteRegistered()
+						await node.publishAuthorization(.machineApprovalRequired)
+					case .interactiveAuthRequired(let url):
+						// Go never asks a client to open a URL that fails this check (CR7);
+						// registration still follows it up, and the node keeps waiting.
+						if AuthURLPolicy.allows(url, controlURL: controlURL) {
+							await node.publishAuthorization(.interactiveRequired(url: url))
+						}
+					case .keyRejected: await node.rejectAuthorization()
+					}
+				},
+				onUpdate: { update in await self.apply(update, node: node) }
+			)
+		} catch {
+			throw .control(error)
+		}
+	}
+
+	private func apply(
+		_ update: ControlLifecycleUpdate,
+		node: TailscaleNode
+	) async -> Bool {
+		guard !Task.isCancelled else { return false }
+		// A keepalive leaves the netmap unchanged; control sends one
+		// about every minute. Re-applying it re-sorted and re-upserted every
+		// peer, rebuilt routes and the public node's indexes. The session already
+		// re-armed its watchdog and applied any dial plan it carried.
+		guard !update.response.keepAlive || update.replacesPrevious else { return true }
+		await peers.apply(update)
+		await relays.apply(update)
+		await stun.apply(update)
+		await checks.apply(update)
+		if let local = update.snapshot.node {
+			// Go's controlknobs follow every map that carries the self node.
+			if offload.update(UDPOffloadSwitches(node: local)) { await io?.direct.applyReceiveAggregation() }
+			// An administrator approved the device: Go reads this from the self node.
+			if local.machineAuthorized { await node.approveMachine() }
+			do {
+				try await stack.setAddresses(local.addresses.map(\.prefix.address))
+			} catch {
+				await node.fail(.socket(error))
+				return false
+			}
+		}
+		await node.receive(update, stack: stack, observedAt: unixTime())
+		return !Task.isCancelled
+	}
+}

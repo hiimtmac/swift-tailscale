@@ -1,0 +1,10 @@
+{
+  "repository": "https://github.com/hiimtmac/swift-serialization",
+  "branch": "integration",
+  "upstream": {
+    "repository": "https://github.com/swiftlang/swift-serialization",
+    "branch": "main",
+    "base": "43b614994116c26dcc421cf077147c4bea8e6189",
+    "release": "0.0.1"
+  }
+}

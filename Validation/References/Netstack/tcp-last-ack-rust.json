@@ -1,0 +1,115 @@
+{
+  "command": "python3 scripts/references/build-netstack-reference.py --native-std --last-ack-window",
+  "input": "last-ack-window|192.168.1.1|192.168.1.2|64|1520|listen|i:45000028000000004006f77cc0a80102c0a80101c15c0050000003e8000000005002004066ba0000;i:45000028000000004006f77cc0a80102c0a80101c15c0050000003e9fdecf8a350100000705a0000;i:45000028000000004006f77cc0a80102c0a80101c15c0050000003e9fdecf8a35011000070590000;s:7461696c;c;p:1;i:45000028000000004006f77cc0a80102c0a80101c15c0050000003eafdecf8a35010004070190000;p:2;p:1000;i:45000028000000004006f77cc0a80102c0a80101c15c0050000003eafdecf8a45010004070180000",
+  "output": "last-ack-window|SynReceived,0,0,,4500002c000040004006b778c0a80101c0a801020050c15cfdecf8a2000003e96012004058490000020405c8;Established,0,0,,;CloseWait,0,0,,45000028000040004006b77cc0a80101c0a801020050c15cfdecf8a3000003ea5010004070190000;CloseWait,4,0,send=4,;LastAck,4,0,,;LastAck,4,0,,;LastAck,4,0,,45000028000040004006b77cc0a80101c0a801020050c15cfdecf8a3000003ea5010004070190000;LastAck,4,0,,;LastAck,4,0,,45000029000040004006b77bc0a80101c0a801020050c15cfdecf8a3000003ea50100040fc17000074;LastAck,3,0,,4500002b000040004006b779c0a80101c0a801020050c15cfdecf8a4000003ea50110040a2aa000061696c",
+  "actions": [
+    {
+      "operation": "i",
+      "state": "SynReceived",
+      "send_queue": 0,
+      "packets": [
+        {
+          "seq": 4260165794,
+          "ack": 1001,
+          "flags": 18,
+          "window": 64,
+          "payload_bytes": 0
+        }
+      ]
+    },
+    {
+      "operation": "i",
+      "state": "Established",
+      "send_queue": 0,
+      "packets": []
+    },
+    {
+      "operation": "i",
+      "state": "CloseWait",
+      "send_queue": 0,
+      "packets": [
+        {
+          "seq": 4260165795,
+          "ack": 1002,
+          "flags": 16,
+          "window": 64,
+          "payload_bytes": 0
+        }
+      ]
+    },
+    {
+      "operation": "s",
+      "state": "CloseWait",
+      "send_queue": 4,
+      "packets": []
+    },
+    {
+      "operation": "c",
+      "state": "LastAck",
+      "send_queue": 4,
+      "packets": []
+    },
+    {
+      "operation": "p",
+      "state": "LastAck",
+      "send_queue": 4,
+      "packets": []
+    },
+    {
+      "operation": "i",
+      "state": "LastAck",
+      "send_queue": 4,
+      "packets": [
+        {
+          "seq": 4260165795,
+          "ack": 1002,
+          "flags": 16,
+          "window": 64,
+          "payload_bytes": 0
+        }
+      ]
+    },
+    {
+      "operation": "p",
+      "state": "LastAck",
+      "send_queue": 4,
+      "packets": []
+    },
+    {
+      "operation": "p",
+      "state": "LastAck",
+      "send_queue": 4,
+      "packets": [
+        {
+          "seq": 4260165795,
+          "ack": 1002,
+          "flags": 16,
+          "window": 64,
+          "payload_bytes": 1
+        }
+      ]
+    },
+    {
+      "operation": "i",
+      "state": "LastAck",
+      "send_queue": 3,
+      "packets": [
+        {
+          "seq": 4260165796,
+          "ack": 1002,
+          "flags": 17,
+          "window": 64,
+          "payload_bytes": 3
+        }
+      ]
+    }
+  ],
+  "reference": {
+    "tailscale_rs_revision": "0d48666ef2ada452cb06cd59c868f0c97978a36e",
+    "smoltcp_version": "0.14.0",
+    "driver": "Benchmarks/RustReference/standalone/tcp_reference.rs",
+    "driver_sha256": "f2ce6ac2d9418bf6547bc3dc671656e7ec80890f2d36bb380e599c2a67023f64",
+    "observed": "2026-10-29",
+    "expected_result": "Pinned reference stalls until the one-second zero-window probe; Swift intentionally corrects this bounded LAST_ACK case."
+  }
+}

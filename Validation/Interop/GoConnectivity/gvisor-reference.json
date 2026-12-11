@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "module": "gvisor.dev/gvisor",
+  "version": "v0.0.0-20261117040555-0303b2605d5e",
+  "source_revision": "0303b2605d5ed91f4c17daee9992ba0dd1b8c48c",
+  "sum": "h1:C8oki8tmVQV5lF7v9bLrdxu4q5Q1tpybmOtQNUmRiHQ=",
+  "patch": "Validation/References/Go/gvisor-rto-candidate-0303b2605d5e.patch",
+  "patch_sha256": "9235bf90365b237f7ff68be9afe1dd1f14d8feb410301a3659cdca7db4d1302f",
+  "files": {
+    "pkg/tcpip/transport/tcp/snd.go": {
+      "original": "6703958bbb70992d6b020a27607a3c60d2d968bf7ea8049aad60dc66562a09db",
+      "candidate": "9990c093b4a2fbc41cfd62e0401eab14abd164c369d6672a0f64022b24c2d084"
+    },
+    "pkg/tcpip/transport/tcp/rack.go": {
+      "original": "3d0ac8f4de505e34a67f3396a00ba8ccfed9337d566a9cdaee8aa1b061c8e5a5",
+      "candidate": "e8c8201273c8cceebdd58b97562ebf5cbf401f28599b89a5a12ce6157fc13978"
+    }
+  },
+  "purpose": "Project-maintained recovery reference; never report as stock upstream benchmark performance."
+}

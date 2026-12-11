@@ -1,0 +1,10 @@
+Illustrative Noise state trace (not executable code)
+Symbols describe roles, not secret values or wire bytes.
+The exact token order belongs to the chosen Noise pattern.
+
+Responder identity: trusted static public key S_r
+Ephemeral material: fresh for this handshake
+Chaining key: protocol initial state
+Transcript hash: protocol initial state
+Authentication: handshake not complete
+Traffic keys: not available

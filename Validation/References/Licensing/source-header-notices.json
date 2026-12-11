@@ -1,0 +1,2712 @@
+[
+  {
+    "notices": [
+      "// (0BSD; LICENSE.smoltcp). Outputs: tailscale-rs 0d41a6ff725c with smoltcp/std."
+    ],
+    "files": [
+      "Tests/NetstackTests/Fixtures/UDPPackets.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Adapted from RustCrypto poly1305 0.8.0 src/backend/soft.rs (MIT; LICENSE.RustCrypto),"
+    ],
+    "files": [
+      "Sources/CryptoPrimitives/Poly1305.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Adapted from RustCrypto poly1305 0.8.0 tests (MIT; see LICENSE.RustCrypto)."
+    ],
+    "files": [
+      "Tests/CryptoPrimitivesTests/Poly1305Tests.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Adapted from smoltcp 0.14.0 socket/tcp.rs tests (0BSD; LICENSE.smoltcp)."
+    ],
+    "files": [
+      "Tests/NetstackTests/TCPStateTests.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Adapted from smoltcp 0.14.0 socket/tcp.rs tests. 0BSD; LICENSE.smoltcp."
+    ],
+    "files": [
+      "Tests/NetstackTests/TCPCongestionSocketTests.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Adapted from smoltcp 0.14.0 storage/packet_buffer.rs (0BSD; see LICENSE.smoltcp)."
+    ],
+    "files": [
+      "Sources/Netstack/RawPacketBuffer.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Adapted from smoltcp 0.14.0 wire/tcp.rs (0BSD; LICENSE.smoltcp)."
+    ],
+    "files": [
+      "Sources/Netstack/TCPSegment.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Adapted from tailscale-rs/src/config.rs at b44db0da; SPDX-License-Identifier: BSD-3-Clause",
+      "// Copyright (c) Tailscale Inc. and contributors."
+    ],
+    "files": [
+      "Sources/Control/BadFormatBehavior.swift",
+      "Sources/ControlNative/ConfigurationURL.swift",
+      "Sources/ControlNative/KeyFile.swift",
+      "Sources/ControlNative/NodeConfiguration.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Adapted from tailscale-rs/src/error.rs at b44db0da; SPDX-License-Identifier: BSD-3-Clause",
+      "// Copyright (c) Tailscale Inc. and contributors."
+    ],
+    "files": [
+      "Sources/ControlNative/KeyFileError.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Adapted from ts_control/src/config.rs at b44db0da; SPDX-License-Identifier: BSD-3-Clause",
+      "// Copyright (c) Tailscale Inc. and contributors."
+    ],
+    "files": [
+      "Sources/Control/RegistrationConfiguration.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// BSD-3-Clause, Copyright (c) Tailscale Inc. and AUTHORS.",
+      "// See LICENSE.tailscale-rs. Static text decoded only at runtime."
+    ],
+    "files": [
+      "Tests/PacketFilterTests/Fixtures/FilterRegressions.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Behavior checks for tailscale-rs v0.6.1 ts_packetfilter rule values (BSD-3-Clause).",
+      "// Copyright (c) Tailscale Inc. and AUTHORS.",
+      "// Swift adaptation Copyright (c) 2026 Swift Tailscale contributors.",
+      "// See LICENSE.tailscale-rs."
+    ],
+    "files": [
+      "Tests/PacketFilterTests/RuleTests.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Behavior: smoltcp 0.14.0 iface/interface::{mod,ipv4}.rs (0BSD; see LICENSE.smoltcp)."
+    ],
+    "files": [
+      "Sources/Netstack/StackInterface+Transmit.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Behavior: smoltcp 0.14.0 wire IP address extensions (0BSD; see LICENSE.smoltcp)."
+    ],
+    "files": [
+      "Sources/Netstack/StackAddress.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Behavior: smoltcp 0.14.0 wire::{Ipv4Repr,Ipv6Repr} (0BSD; see LICENSE.smoltcp)."
+    ],
+    "files": [
+      "Sources/Netstack/StackIPHeader.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (C) 2017-2023 WireGuard LLC. All Rights Reserved.",
+      "// SPDX-License-Identifier: MIT; see LICENSE.wireguard-go."
+    ],
+    "files": [
+      "Tests/TunnelTests/Fixtures/GoReplayVectors.swift",
+      "Tests/TunnelTests/GoReplayTests.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (C) smoltcp contributors. 0BSD; see LICENSE.smoltcp."
+    ],
+    "files": [
+      "Sources/Netstack/FragmentAssembler.swift",
+      "Sources/Netstack/TCPByteBuffer.swift",
+      "Sources/Netstack/TCPConnection+Receive.swift",
+      "Sources/Netstack/TCPConnection+Transmit.swift",
+      "Sources/Netstack/TCPConnection.swift",
+      "Sources/Netstack/TCPCubic.swift",
+      "Sources/Netstack/TCPRTTEstimator.swift",
+      "Sources/Netstack/TCPReceiveBuffer.swift",
+      "Sources/Netstack/TCPState.swift",
+      "Tests/NetstackTests/Fixtures/TCPCongestionTranscripts.swift",
+      "Tests/NetstackTests/Fixtures/TCPTranscripts.swift",
+      "Tests/NetstackTests/TCPBufferTests.swift",
+      "Tests/NetstackTests/TCPCubicTests.swift",
+      "Tests/NetstackTests/TCPTimingTests.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2016 IETF Trust and the persons identified as the document authors.",
+      "// Code components: Simplified BSD License under the IETF Trust Legal Provisions.",
+      "// https://trustee.ietf.org/license-info/"
+    ],
+    "files": [
+      "Tests/KeysTests/Fixtures/RFC7748.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2017 IETF Trust and the persons identified as the document authors.",
+      "// Code components: Simplified BSD License under the IETF Trust Legal Provisions.",
+      "// https://trustee.ietf.org/license-info/"
+    ],
+    "files": [
+      "Tests/KeysTests/Fixtures/RFC8032.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2018 IETF Trust and the persons identified as the document authors.",
+      "// Code components: Simplified BSD License under the IETF Trust Legal Provisions.",
+      "// https://trustee.ietf.org/license-info/"
+    ],
+    "files": [
+      "Tests/CryptoPrimitivesTests/Fixtures/RFC8439.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Benchmarks/TailscaleBenchmarks/BARTBitmapBenchmarks.swift",
+      "Benchmarks/TailscaleBenchmarks/BARTScaleBenchmarks.swift",
+      "Benchmarks/TailscaleBenchmarks/BARTTableBenchmarks.swift",
+      "Benchmarks/TailscaleBenchmarks/Blake2sBenchmarks.swift",
+      "Benchmarks/TailscaleBenchmarks/ChecksumBenchmarks.swift",
+      "Benchmarks/TailscaleBenchmarks/DERPBenchmarks.swift",
+      "Benchmarks/TailscaleBenchmarks/DERPHandshakeBenchmarks.swift",
+      "Benchmarks/TailscaleBenchmarks/FilterBenchmarks.swift",
+      "Benchmarks/TailscaleBenchmarks/FilterScaleBenchmarks.swift",
+      "Benchmarks/TailscaleBenchmarks/HKDFBenchmarks.swift",
+      "Benchmarks/TailscaleBenchmarks/HandshakeBenchmarks.swift",
+      "Benchmarks/TailscaleBenchmarks/ICMPBenchmarks.swift",
+      "Benchmarks/TailscaleBenchmarks/IPv4Benchmarks.swift",
+      "Benchmarks/TailscaleBenchmarks/IPv6Benchmarks.swift",
+      "Benchmarks/TailscaleBenchmarks/MessageBenchmarks.swift",
+      "Benchmarks/TailscaleBenchmarks/NativeCryptoBenchmarks.swift",
+      "Benchmarks/TailscaleBenchmarks/NewCodableBenchmarks.swift",
+      "Benchmarks/TailscaleBenchmarks/NoiseBenchmarks.swift",
+      "Benchmarks/TailscaleBenchmarks/PacketBuilderBenchmarks.swift",
+      "Benchmarks/TailscaleBenchmarks/RuntimeBenchmarks.swift",
+      "Benchmarks/TailscaleBenchmarks/TransportDiagnosticBenchmarks.swift",
+      "Benchmarks/TailscaleBenchmarks/TransportHeaderBenchmarks.swift",
+      "Benchmarks/TailscaleBenchmarks/WireArithmeticBenchmarks.swift",
+      "Validation/Fuzzing/WireViews/WireViews.swift",
+      "Sources/BART/BART.swift",
+      "Sources/BART/IPAddress.swift",
+      "Sources/BART/IPPrefix.swift",
+      "Sources/CryptoPrimitives/AEADError.swift",
+      "Sources/CryptoPrimitives/Blake2s128MAC.swift",
+      "Sources/CryptoPrimitives/Blake2s256.swift",
+      "Sources/CryptoPrimitives/ChaCha20Poly1305.swift",
+      "Sources/CryptoPrimitives/HKDFBlake2s256.swift",
+      "Sources/CryptoPrimitives/HKDFError.swift",
+      "Sources/CryptoPrimitives/HMACBlake2s256.swift",
+      "Sources/CryptoPrimitives/XChaCha20Poly1305.swift",
+      "Sources/DERP/HandshakeError.swift",
+      "Sources/Keys/KeyAgreementError.swift",
+      "Sources/Keys/PairedPrivateKey.swift",
+      "Sources/Keys/SharedSecret.swift",
+      "Sources/Noise/HandshakeCrypto.swift",
+      "Sources/Noise/HandshakeError.swift",
+      "Sources/Noise/StateBytes.swift",
+      "Sources/PacketFilter/FilterCheckMismatch.swift",
+      "Sources/Tunnel/HandshakeSession.swift",
+      "Sources/Tunnel/MessageError.swift",
+      "Sources/Tunnel/TunnelHandshakeError.swift",
+      "Sources/Wire/ChecksumError.swift",
+      "Sources/Wire/ChecksumLayer.swift",
+      "Sources/Wire/ICMPEchoHeader.swift",
+      "Sources/Wire/ICMPv4Error.swift",
+      "Sources/Wire/ICMPv4Timestamp.swift",
+      "Sources/Wire/ICMPv4Type.swift",
+      "Sources/Wire/ICMPv4View+Checksum.swift",
+      "Sources/Wire/ICMPv4View.swift",
+      "Sources/Wire/ICMPv6Error.swift",
+      "Sources/Wire/ICMPv6Type.swift",
+      "Sources/Wire/ICMPv6View.swift",
+      "Sources/Wire/IPv4Header.swift",
+      "Sources/Wire/IPv4HeaderError.swift",
+      "Sources/Wire/IPv4HeaderView+Checksum.swift",
+      "Sources/Wire/IPv4HeaderView.swift",
+      "Sources/Wire/IPv6Header.swift",
+      "Sources/Wire/IPv6HeaderError.swift",
+      "Sources/Wire/IPv6HeaderView.swift",
+      "Sources/Wire/PacketBuildError.swift",
+      "Sources/Wire/PacketIPHeader.swift",
+      "Sources/Wire/PacketTransportHeader.swift",
+      "Sources/Wire/TCPAcknowledgmentBlock.swift",
+      "Sources/Wire/TCPHeader.swift",
+      "Sources/Wire/TCPHeaderError.swift",
+      "Sources/Wire/TCPHeaderView.swift",
+      "Sources/Wire/TCPSelectiveAcknowledgment.swift",
+      "Sources/Wire/UDPHeaderError.swift",
+      "Sources/Wire/UDPHeaderView.swift",
+      "Tests/BARTTests/BitmapSwiftTests.swift",
+      "Tests/BARTTests/MutationSwiftTests.swift",
+      "Tests/BARTTests/ReferenceTests.swift",
+      "Tests/BARTTests/TableSwiftTests.swift",
+      "Tests/BARTTests/TraversalSwiftTests.swift",
+      "Tests/CryptoPrimitivesTests/Blake2sTests.swift",
+      "Tests/CryptoPrimitivesTests/ChaCha20Poly1305Tests.swift",
+      "Tests/CryptoPrimitivesTests/CryptoTestSupport.swift",
+      "Tests/CryptoPrimitivesTests/HKDFBlake2sTests.swift",
+      "Tests/CryptoPrimitivesTests/HMACBlake2sTests.swift",
+      "Tests/DERPTests/CodecFuzzTests.swift",
+      "Tests/DERPTests/CodecTests.swift",
+      "Tests/DERPTests/CompatibilityTests.swift",
+      "Tests/DERPTests/HandshakeFuzzTests.swift",
+      "Tests/DERPTests/HandshakeTests.swift",
+      "Tests/DERPTests/InfoCompatibilityTests.swift",
+      "Tests/DERPTests/InfoEncodingTests.swift",
+      "Tests/DERPTests/InfoPayloadTests.swift",
+      "Tests/DERPTests/NaClBoxTests.swift",
+      "Tests/DERPTests/ReferenceTests.swift",
+      "Tests/KeysTests/KeyAgreementTests.swift",
+      "Tests/KeysTests/KeyStateTests.swift",
+      "Tests/JSONSupportTests/SerializationConsumerTests.swift",
+      "Tests/JSONSupportTests/SerializationFuzzReplayTests.swift",
+      "Tests/NoiseTests/HandshakeSafetyTests.swift",
+      "Tests/NoiseTests/PublishedHandshakeTests.swift",
+      "Tests/NoiseTests/StateDifferentialTests.swift",
+      "Tests/NoiseTests/StateSafetyTests.swift",
+      "Tests/PacketFilterTests/CheckingFilterTests.swift",
+      "Tests/PacketFilterTests/FilterReferenceTests.swift",
+      "Tests/StoreTests/IteratorCleanupTests.swift",
+      "Tests/StoreTests/NotificationLifetimeTests.swift",
+      "Tests/StoreTests/SnapshotLifetimeTests.swift",
+      "Tests/TunnelTests/MessageDifferentialTests.swift",
+      "Tests/TunnelTests/MessageFuzzTests.swift",
+      "Tests/TunnelTests/MessageTests.swift",
+      "Tests/WireTests/ChecksumSwiftTests.swift",
+      "Tests/WireTests/ICMPReferenceSupport.swift",
+      "Tests/WireTests/IPv4HeaderDifferentialTests.swift",
+      "Tests/WireTests/IPv4HeaderSwiftTests.swift",
+      "Tests/WireTests/IPv6HeaderDifferentialTests.swift",
+      "Tests/WireTests/IPv6HeaderSwiftTests.swift",
+      "Tests/WireTests/PacketBuilderSwiftTests.swift",
+      "Tests/WireTests/ParserFuzzTests.swift",
+      "Tests/WireTests/TCPOptionDifferentialTests.swift",
+      "Tests/WireTests/TCPOptionSwiftTests.swift",
+      "Tests/WireTests/TransportHeaderDifferentialTests.swift",
+      "Tests/WireTests/TransportHeaderSwiftTests.swift",
+      "Validation/FuzzSupport/ParserFuzz+DERP.swift",
+      "Validation/FuzzSupport/ParserFuzz+DERPHandshake.swift",
+      "Validation/FuzzSupport/ParserFuzz+ICMP.swift",
+      "Validation/FuzzSupport/ParserFuzz+IP.swift",
+      "Validation/FuzzSupport/ParserFuzz+JSON.swift",
+      "Validation/FuzzSupport/ParserFuzz+TCPOptions.swift",
+      "Validation/FuzzSupport/ParserFuzz+Transport.swift",
+      "Validation/FuzzSupport/ParserFuzz+Tunnel.swift",
+      "Validation/FuzzSupport/ParserFuzz.swift",
+      "scripts/runtime/ContinuationPublicationProbe.swift",
+      "scripts/runtime/MutexContentionProbe.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause",
+      "// Behavior: etherparse 0.19.0 TcpOptionElement (MIT OR Apache-2.0)."
+    ],
+    "files": [
+      "Sources/Wire/TCPOption.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause",
+      "// Behavior: etherparse 0.19.0 TcpOptionReadError (MIT OR Apache-2.0)."
+    ],
+    "files": [
+      "Sources/Wire/TCPOptionReadError.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause",
+      "// Behavior: etherparse 0.19.0 TcpOptionsIterator (MIT OR Apache-2.0)."
+    ],
+    "files": [
+      "Sources/Wire/TCPOptionsIterator.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause",
+      "// Oracle: tailscale-rs v0.6.1 d34658bbb2eb4593ae6df959aa93e9ee1e0457c6, ts_bart (BSD-3-Clause)."
+    ],
+    "files": [
+      "Tests/BARTTests/Fixtures/BARTReferenceCases.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause",
+      "// Reference commit d34658bbb2eb4593ae6df959aa93e9ee1e0457c6; BSD-3-Clause.",
+      "// See LICENSE.tailscale-rs. Deterministic test secrets only."
+    ],
+    "files": [
+      "Tests/NoiseTests/Fixtures/NoiseStateVectors.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause",
+      "// RustCrypto blake2 0.10.6, hmac 0.12.1, hkdf 0.12.4 (MIT OR Apache-2.0),",
+      "// commit cfe25410979a87391bb9ac8d4d4bef64e9f268c6 (MIT, Rhys Weatherley)."
+    ],
+    "files": [
+      "Tests/CryptoPrimitivesTests/Fixtures/HKDFVectors.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause",
+      "// Upstream licenses: MIT/Apache-2.0 and BSD-3-Clause respectively."
+    ],
+    "files": [
+      "Tests/DERPTests/Fixtures/HandshakeVectors.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors. SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Benchmarks/TailscaleBenchmarks/ControlBenchmarks.swift",
+      "Benchmarks/TailscaleBenchmarks/ControlNoiseBenchmarks.swift",
+      "Benchmarks/TailscaleBenchmarks/DERPPacketBenchmarks.swift",
+      "Benchmarks/TailscaleBenchmarks/DiscoBenchmarks.swift",
+      "Benchmarks/TailscaleBenchmarks/DiscoCryptoBenchmarks.swift",
+      "Benchmarks/TailscaleBenchmarks/JSONIntegerBenchmarks.swift",
+      "Benchmarks/TailscaleBenchmarks/NaClComponentBenchmarks.swift",
+      "Benchmarks/TailscaleBenchmarks/NetstackBenchmarks.swift",
+      "Benchmarks/TailscaleBenchmarks/NetstackTCPBenchmarks.swift",
+      "Benchmarks/TailscaleBenchmarks/PacketBufferBenchmarks.swift",
+      "Benchmarks/TailscaleBenchmarks/PeerBenchmarks.swift",
+      "Benchmarks/TailscaleBenchmarks/RoutingBenchmarks.swift",
+      "Benchmarks/TailscaleBenchmarks/STUNBenchmarks.swift",
+      "Benchmarks/TailscaleBenchmarks/StoreBenchmarks.swift",
+      "Benchmarks/TailscaleBenchmarks/StoreSnapshotBenchmarks.swift",
+      "Benchmarks/TailscaleBenchmarks/TCPOptionBenchmarks.swift",
+      "Benchmarks/TailscaleBenchmarks/TunnelHandshakeBenchmarks.swift",
+      "Benchmarks/TailscaleBenchmarks/TunnelTimerBenchmarks.swift",
+      "Benchmarks/TailscaleBenchmarks/TunnelTransportBenchmarks.swift",
+      "Validation/Interop/ControlMapInterop/ControlMapInterop.swift",
+      "Validation/Interop/ControlMapInterop/MapArguments.swift",
+      "Validation/Interop/ControlNoiseInterop/ControlNoiseInterop.swift",
+      "Validation/Interop/ControlNoiseInterop/NoiseArguments.swift",
+      "Validation/Interop/ControlRegistrationInterop/ControlRegistrationInterop.swift",
+      "Validation/Interop/ControlRegistrationInterop/RegistrationArguments.swift",
+      "Validation/Interop/DERPInterop/DERPArguments.swift",
+      "Validation/Interop/DERPInterop/DERPInterop.swift",
+      "Validation/Interop/DiscoCryptoInterop/DiscoArguments.swift",
+      "Validation/Interop/DiscoCryptoInterop/DiscoCryptoInterop.swift",
+      "Validation/Interop/NetstackDeviceInterop/DeviceArguments.swift",
+      "Validation/Interop/NetstackDeviceInterop/NetstackDeviceInterop.swift",
+      "Validation/Interop/TunnelInterop/TunnelArguments.swift",
+      "Validation/Interop/TunnelInterop/TunnelInterop.swift",
+      "Sources/CNetworkMonitor/NetworkMonitor.c",
+      "Sources/CNetworkMonitor/include/CNetworkMonitor.h",
+      "Sources/ControlNative/ConnectionMetrics.swift",
+      "Sources/ControlNative/ControlConnectionAttempt.swift",
+      "Sources/ControlNative/ControlDeadline.swift",
+      "Sources/Control/ControlDictionary.swift",
+      "Sources/Control/ControlDouble.swift",
+      "Sources/Control/ControlEndpoint.swift",
+      "Sources/Control/ControlFieldEncoding.swift",
+      "Sources/Control/ControlFieldIndex.swift",
+      "Sources/ControlNative/ControlHTTP2.swift",
+      "Sources/ControlNative/ControlHTTPResponse.swift",
+      "Sources/ControlNative/ControlHandshakeGate.swift",
+      "Sources/Control/ControlHandshakeHeader.swift",
+      "Sources/Control/ControlInteger.swift",
+      "Sources/Control/ControlJSON.swift",
+      "Sources/Control/ControlJSONFragments.swift",
+      "Sources/ControlNative/ControlLifecycleConnection.swift",
+      "Sources/ControlNative/ControlLifecycleError.swift",
+      "Sources/ControlNative/ControlLifecycleReceiver.swift",
+      "Sources/ControlNative/ControlLifecycleUpdate.swift",
+      "Sources/ControlNative/ControlMapHTTP2.swift",
+      "Sources/ControlNative/ControlMapStream.swift",
+      "Sources/Control/ControlNoiseHandler.swift",
+      "Sources/Control/ControlPrimitive.swift",
+      "Sources/ControlNative/ControlRestartPolicy.swift",
+      "Sources/ControlNative/ControlSessionTransport.swift",
+      "Sources/ControlNative/ControlSocket.swift",
+      "Sources/Control/ControlTimestamp.swift",
+      "Sources/ControlNative/ControlUpgradeDecoder.swift",
+      "Sources/Control/ControlValue.swift",
+      "Sources/Control/HardwareAttestationPublicKey.swift",
+      "Sources/ControlNative/IPAddressText+SocketAddress.swift",
+      "Sources/Control/IPAddressText.swift",
+      "Sources/Control/IPPrefixText.swift",
+      "Sources/Control/JSONBytes.swift",
+      "Sources/Control/KeyCodable.swift",
+      "Sources/Control/MapPollingError.swift",
+      "Sources/Control/NetmapSnapshot.swift",
+      "Sources/Control/NodeIDMap.swift",
+      "Sources/Control/RawJSON.swift",
+      "Sources/Control/RegistrationError.swift",
+      "Sources/Control/SocketAddressText.swift",
+      "Sources/CryptoPrimitives/NaClScratch.swift",
+      "Sources/CryptoPrimitives/Salsa20.swift",
+      "Sources/CryptoPrimitives/SalsaBox.swift",
+      "Sources/CryptoPrimitives/XSalsa20Poly1305.swift",
+      "Sources/DERP/ClientError.swift",
+      "Sources/DERPNative/ConnectionAttempt.swift",
+      "Sources/DERPNative/ConnectionError.swift",
+      "Sources/DERP/NaClBox.swift",
+      "Sources/DERPNative/UpgradeResponseDecoder.swift",
+      "Sources/Dataplane/DiscoAddress.swift",
+      "Sources/DataplaneNative/DiscoEndpoint+SocketAddress.swift",
+      "Sources/DataplaneNative/DiscoExchangeError.swift",
+      "Sources/DataplaneNative/DiscoExchangeResult.swift",
+      "Sources/DataplaneNative/DiscoObservation.swift",
+      "Sources/DataplaneNative/DiscoTransaction.swift",
+      "Sources/DataplaneNative/MultiDERPError.swift",
+      "Sources/DataplaneNative/NetworkCheckRuntimeError.swift",
+      "Sources/DataplaneNative/PathDiscoveryDatagram.swift",
+      "Sources/DataplaneNative/PathDiscoveryStep.swift",
+      "Sources/DataplaneNative/PeerIndexKey.swift",
+      "Sources/DataplaneNative/PeerRuntimeError.swift",
+      "Sources/DataplaneNative/PeerRuntimeTasks.swift",
+      "Sources/DataplaneNative/PeerWorkToken.swift",
+      "Sources/Disco/CryptoError.swift",
+      "Sources/JSONSupport/CheckedJSONInteger.swift",
+      "Sources/JSONSupport/CheckedJSONIntegerStrategy.swift",
+      "Sources/JSONSupport/GoJSONField.swift",
+      "Sources/JSONSupport/GoJSONSyntax.swift",
+      "Sources/JSONSupport/JSONIgnoredValue.swift",
+      "Sources/JSONSupport/JSONNumberSyntax.swift",
+      "Sources/Netstack/FragmentError.swift",
+      "Sources/Netstack/IPv4FragmentKey.swift",
+      "Sources/Netstack/NetstackError.swift",
+      "Sources/Netstack/PacketPipeQueue.swift",
+      "Sources/Netstack/RawPacketEntry.swift",
+      "Sources/Netstack/RawSocketState.swift",
+      "Sources/Netstack/SocketWaitCondition.swift",
+      "Sources/Netstack/TCPAcceptor.swift",
+      "Sources/Netstack/TCPEndpoint.swift",
+      "Sources/Netstack/TCPHandle.swift",
+      "Sources/Netstack/TCPRead.swift",
+      "Sources/Netstack/TCPSocketSlot.swift",
+      "Sources/Netstack/TCPStreamSender.swift",
+      "Sources/Netstack/UDPDatagram.swift",
+      "Sources/Netstack/UDPEndpoint.swift",
+      "Sources/Netstack/UDPSocketHandle.swift",
+      "Sources/Netstack/UDPSocketSender.swift",
+      "Sources/Noise/ControlNoiseConnection.swift",
+      "Sources/Noise/ControlNoiseError.swift",
+      "Sources/PacketFilter/RuleBitset.swift",
+      "Sources/PacketFilter/RuleSetBits.swift",
+      "Sources/TransportNative/HostNetworkMonitor.swift",
+      "Sources/TransportNative/LatencyCertificateIdentity.swift",
+      "Sources/TransportNative/LatencyConnectionAttempt.swift",
+      "Sources/TransportNative/LatencyHTTPConnection.swift",
+      "Sources/TransportNative/LatencyTLSHandshake.swift",
+      "Sources/TransportNative/NativeNetworkSocket.swift",
+      "Sources/TransportNative/NativeNetworkSocketPair.swift",
+      "Sources/TransportNative/NetworkMonitorError.swift",
+      "Sources/TransportNative/NetworkSnapshotSource.swift",
+      "Sources/TransportNative/STUNError.swift",
+      "Sources/TransportNative/STUNResponse.swift",
+      "Sources/TransportNative/STUNTransactionID.swift",
+      "Sources/Tunnel/TransportError.swift",
+      "Tests/BARTTests/AddressPrefixTests.swift",
+      "Tests/ControlTests/ControlAddressParsingTests.swift",
+      "Tests/ControlTests/ControlCompositeFieldRegressionTests.swift",
+      "Tests/ControlTests/ControlFieldLookupTests.swift",
+      "Tests/ControlTests/ControlHTTPResponseTests.swift",
+      "Tests/ControlTests/ControlKeyParsingTests.swift",
+      "Tests/ControlTests/ControlManualClock.swift",
+      "Tests/ControlTests/ControlNoiseHandlerTests.swift",
+      "Tests/ControlTests/ControlNumericRegressionTests.swift",
+      "Tests/ControlTests/ControlObservabilityTests.swift",
+      "Tests/ControlTests/ControlRawJSONRegressionTests.swift",
+      "Tests/ControlTests/ControlRestartPolicyTests.swift",
+      "Tests/ControlTests/ControlSocketAddressTests.swift",
+      "Tests/ControlTests/ControlSocketLifecycleTests.swift",
+      "Tests/ControlTests/ControlTimestampParsingTests.swift",
+      "Tests/ControlTests/ControlWireTests.swift",
+      "Tests/ControlTests/Fixtures/ControlPrefixReferenceFixtures.swift",
+      "Tests/ControlTests/Fixtures/ControlScopeReferenceFixtures.swift",
+      "Tests/ControlTests/Fixtures/ControlTimestampReferenceFixtures.swift",
+      "Tests/ControlTests/MapPollingLifecycleTests.swift",
+      "Tests/ControlTests/MapPollingTests.swift",
+      "Tests/ControlTests/MapStreamTests.swift",
+      "Tests/ControlTests/RegistrationLifecycleTests.swift",
+      "Tests/ControlTests/UpstreamControlTests.swift",
+      "Tests/CryptoPrimitivesTests/Salsa20Tests.swift",
+      "Tests/DERPTests/ClientTests.swift",
+      "Tests/DERPTests/Fixtures/NaClParityVectors.swift",
+      "Tests/DERPTests/Fixtures/TLSFixtures.swift",
+      "Tests/DERPTests/HTTPTransportTests.swift",
+      "Tests/DERPTests/HTTPUpgradeFuzzTests.swift",
+      "Tests/DERPTests/HTTPUpgradeTests.swift",
+      "Tests/DERPTests/InfoSyntaxRegressionTests.swift",
+      "Tests/DERPTests/NaClParityTests.swift",
+      "Tests/DERPTests/PacketTests.swift",
+      "Tests/DERPTests/TLSVerificationTests.swift",
+      "Tests/DataplaneTests/ConnectivityIO.swift",
+      "Tests/DataplaneTests/ConnectivityLiveTests.swift",
+      "Tests/DataplaneTests/ConnectivityObservations.swift",
+      "Tests/DataplaneTests/ConnectivityTCPApplications.swift",
+      "Tests/DataplaneTests/DERPObservabilityTests.swift",
+      "Tests/DataplaneTests/DiscoExchangeLiveTests.swift",
+      "Tests/DataplaneTests/HostedPingLiveTests.swift",
+      "Tests/DataplaneTests/MultiDERPIntegrationTests.swift",
+      "Tests/DataplaneTests/MultiDERPTests.swift",
+      "Tests/DataplaneTests/NaClAdmissionTests.swift",
+      "Tests/DataplaneTests/NetworkCheckIntegrationTests.swift",
+      "Tests/DataplaneTests/NetworkCheckRuntimeTests.swift",
+      "Tests/DataplaneTests/PathDiscoveryLiveTests.swift",
+      "Tests/DataplaneTests/PathDiscoveryTaskTests.swift",
+      "Tests/DataplaneTests/PeerManualClock.swift",
+      "Tests/DataplaneTests/PeerRuntimeFailureTests.swift",
+      "Tests/DataplaneTests/PeerRuntimeTaskTests.swift",
+      "Tests/DataplaneTests/RelayPingTests.swift",
+      "Tests/DataplaneTests/RouterBehaviorTests.swift",
+      "Tests/DataplaneTests/RouterReferenceTests.swift",
+      "Tests/DataplaneTests/STUNLiveTests.swift",
+      "Tests/DataplaneTests/STUNRuntimeTests.swift",
+      "Tests/DataplaneTests/ScopedEndpointTests.swift",
+      "Tests/DiscoTests/BoundaryTests.swift",
+      "Tests/DiscoTests/CryptoTests.swift",
+      "Tests/DiscoTests/CryptoVectorTests.swift",
+      "Tests/DiscoTests/DifferentialTests.swift",
+      "Tests/DiscoTests/Fixtures/CryptoVectors.swift",
+      "Tests/DiscoTests/Fixtures/LowOrderReference.swift",
+      "Tests/DiscoTests/FuzzTests.swift",
+      "Tests/JSONSupportTests/GoJSONPolicyTests.swift",
+      "Tests/JSONSupportTests/JSONIgnoredValueTests.swift",
+      "Tests/JSONSupportTests/JSONIntegerFuzzTests.swift",
+      "Tests/JSONSupportTests/JSONIntegerIntegrationTests.swift",
+      "Tests/JSONSupportTests/JSONIntegerTests.swift",
+      "Tests/KeysTests/NaClAgreementTests.swift",
+      "Tests/NetstackTests/HostilePacketTests.swift",
+      "Tests/NetstackTests/InterfaceConfigurationTests.swift",
+      "Tests/NetstackTests/NetstackManualClock.swift",
+      "Tests/NetstackTests/PacketPipeTests.swift",
+      "Tests/NetstackTests/ProtocolTests.swift",
+      "Tests/NetstackTests/SocketWaitConditionTests.swift",
+      "Tests/NetstackTests/TCPAsyncTests.swift",
+      "Tests/NetstackTests/TCPHostileTests.swift",
+      "Tests/NetstackTests/TCPOwnershipTests.swift",
+      "Tests/NetstackTests/UDPAsyncTests.swift",
+      "Tests/NetstackTests/UDPBufferTests.swift",
+      "Tests/NetstackTests/UDPDifferentialTests.swift",
+      "Tests/NetstackTests/UserspaceStackTests.swift",
+      "Tests/NoiseTests/ControlNoiseReferenceTests.swift",
+      "Tests/NoiseTests/ControlNoiseSafetyTests.swift",
+      "Tests/PacketFilterTests/RuleBitsetTests.swift",
+      "Tests/TransportTests/BSDNetworkSnapshotTests.swift",
+      "Tests/TransportTests/DERPRegionTransportTests.swift",
+      "Tests/TransportTests/Fixtures/LatencyIPTLSFixtures.swift",
+      "Tests/TransportTests/Fixtures/NetlinkFixtures.swift",
+      "Tests/TransportTests/HTTPSProbeIPIdentityTests.swift",
+      "Tests/TransportTests/HTTPSProbePolicyTests.swift",
+      "Tests/TransportTests/HTTPSProbeTests.swift",
+      "Tests/TransportTests/HostNetworkMonitorTests.swift",
+      "Tests/TransportTests/LatencyCertificateIdentityTests.swift",
+      "Tests/TransportTests/LatencyTLSSetupTests.swift",
+      "Tests/TransportTests/NativeNetworkSocketTests.swift",
+      "Tests/TransportTests/NetlinkMessageTests.swift",
+      "Tests/TransportTests/NetlinkSnapshotTests.swift",
+      "Tests/TransportTests/NetworkManualClock.swift",
+      "Tests/TransportTests/NetworkMonitorLiveTests.swift",
+      "Tests/TransportTests/STUNServersTests.swift",
+      "Tests/TunnelTests/Fixtures/CookieVectors.swift",
+      "Tests/TunnelTests/HandshakeSafetyTests.swift",
+      "Tests/TunnelTests/MACTests.swift",
+      "Tests/TunnelTests/PacketBufferSafetyTests.swift",
+      "Tests/TunnelTests/PacketResizeTests.swift",
+      "Tests/TunnelTests/TransportSafetyTests.swift",
+      "Validation/FuzzSupport/FuzzingSupport.swift",
+      "Validation/FuzzSupport/ParserFuzz+Control.swift",
+      "Validation/FuzzSupport/ParserFuzz+ControlNoise.swift",
+      "Validation/FuzzSupport/ParserFuzz+DERPHTTP.swift",
+      "Validation/FuzzSupport/ParserFuzz+Dataplane.swift",
+      "Validation/FuzzSupport/ParserFuzz+Disco.swift",
+      "Validation/FuzzSupport/ParserFuzz+DiscoCrypto.swift",
+      "Validation/FuzzSupport/ParserFuzz+JSONInteger.swift",
+      "Validation/FuzzSupport/ParserFuzz+Routing.swift",
+      "Validation/FuzzSupport/ParserFuzz+STUN.swift",
+      "Validation/InteropSupport/ControlMapInterop.swift",
+      "Validation/InteropSupport/ControlNoiseInterop.swift",
+      "Validation/InteropSupport/ControlRegistrationInterop.swift",
+      "Validation/InteropSupport/DERPInterop.swift",
+      "Validation/InteropSupport/DiscoCryptoInterop.swift",
+      "Validation/InteropSupport/HostedRegistrationProbe.swift",
+      "Validation/InteropSupport/InteropFailure.swift",
+      "Validation/InteropSupport/InteropProbe.swift",
+      "Validation/InteropSupport/MultiDERPInterop.swift",
+      "Validation/InteropSupport/NetstackDeviceInterop.swift",
+      "Validation/InteropSupport/TCPApplicationForwarder.swift",
+      "scripts/serialization/OverflowProbe.swift",
+      "scripts/serialization/RegressionTests.swift",
+      "scripts/runtime/ControlEndpointCaptureProbe.swift",
+      "scripts/runtime/STUNCaptureProbe.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors. SPDX-License-Identifier: BSD-3-Clause",
+      "// Behavior: smoltcp 0.14.0 storage/packet_buffer.rs (0BSD; see LICENSE.smoltcp)."
+    ],
+    "files": [
+      "Sources/Netstack/UDPBuffer.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors. SPDX-License-Identifier: BSD-3-Clause",
+      "// Copied from Tests/DERPTests/Fixtures/TLSFixtures.swift (BSD-3-Clause)."
+    ],
+    "files": [
+      "Tests/TransportTests/Fixtures/LatencyTLSFixtures.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors. SPDX-License-Identifier: BSD-3-Clause",
+      "// Reference provenance and license: Fixtures/TCPCongestionTranscripts.swift."
+    ],
+    "files": [
+      "Tests/NetstackTests/TCPCongestionDifferentialTests.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors. SPDX-License-Identifier: BSD-3-Clause",
+      "// Reference provenance and license: Fixtures/TCPTranscripts.swift."
+    ],
+    "files": [
+      "Tests/NetstackTests/TCPDifferentialTests.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors. SPDX-License-Identifier: BSD-3-Clause",
+      "// Swift-authored regressions for Go v1.104.1 disco.parsePing (BSD-3-Clause),"
+    ],
+    "files": [
+      "Tests/DiscoTests/UpstreamPingTests.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors. SPDX-License-Identifier: BSD-3-Clause",
+      "// tests for issue #70. Upstream license: MIT OR Apache-2.0."
+    ],
+    "files": [
+      "Tests/ControlTests/UpstreamIPRangeTests.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Tailscale Inc & contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Benchmarks/TailscaleBenchmarks/KeyTextBenchmarks.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Tailscale Inc & contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause",
+      "// Adapted from tailscale-rs v0.6.1 ts_bart/src. See LICENSE.tailscale-rs."
+    ],
+    "files": [
+      "Sources/BART/NodeMutation.swift",
+      "Sources/BART/NodeTraversal.swift",
+      "Sources/BART/Path.swift",
+      "Sources/BART/RouteModification.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Tailscale Inc & contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause",
+      "// Adapted from tailscale-rs v0.6.1 ts_bart/src/table/simple.rs. See LICENSE.tailscale-rs."
+    ],
+    "files": [
+      "Sources/BART/SimpleTable.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Tailscale Inc & contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause",
+      "// Adapted from tailscale-rs v0.6.1 ts_bart/src/table/split_stack.rs. See LICENSE.tailscale-rs."
+    ],
+    "files": [
+      "Sources/BART/Table.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Tailscale Inc & contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause",
+      "// Adapted from tailscale-rs v0.6.1 ts_noise/src/core.rs; see LICENSE.tailscale-rs."
+    ],
+    "files": [
+      "Sources/Noise/Role.swift",
+      "Sources/Noise/Session.swift",
+      "Sources/Noise/State.swift",
+      "Sources/Noise/StateWithAead.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Tailscale Inc & contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause",
+      "// Adapted from tailscale-rs v0.6.1 ts_noise/src/{ik,ikpsk2}.rs; see LICENSE.tailscale-rs."
+    ],
+    "files": [
+      "Sources/Noise/PendingHandshake.swift",
+      "Sources/Noise/ReceivedHandshake.swift",
+      "Sources/Noise/SentHandshake.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Tailscale Inc & contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause",
+      "// Adapted from tailscale-rs v0.6.1 ts_runtime/src/task.rs. See LICENSE.tailscale-rs."
+    ],
+    "files": [
+      "Tests/RuntimeSupportTests/TaskLifetimeTests.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Tailscale Inc & contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause",
+      "// Adapted from tailscale-rs v0.6.1 ts_time/src/lib.rs. See LICENSE.tailscale-rs."
+    ],
+    "files": [
+      "Sources/RuntimeSupport/ScheduledHandle.swift",
+      "Sources/RuntimeSupport/ScheduledStorage.swift",
+      "Sources/RuntimeSupport/Scheduler.swift",
+      "Sources/RuntimeSupport/TimeRange.swift",
+      "Tests/RuntimeSupportTests/SchedulerTests.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Tailscale Inc & contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause",
+      "// Adapted from tailscale-rs v0.6.1, ts_keys/src/macros.rs. See LICENSE.tailscale-rs."
+    ],
+    "files": [
+      "Sources/Keys/KeyPair.swift",
+      "Sources/Keys/PrivateKey.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Tailscale Inc & contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause",
+      "// Adapted from ts_keys/src/util.rs. See LICENSE.tailscale-rs."
+    ],
+    "files": [
+      "Sources/Keys/KeyParseError.swift",
+      "Sources/Keys/KeyText.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Tailscale Inc & contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause",
+      "// Adapted from ts_packetfilter/src/checking_filter.rs. See LICENSE.tailscale-rs."
+    ],
+    "files": [
+      "Sources/PacketFilter/CheckingFilter.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Tailscale Inc & contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause",
+      "// Additional coverage for the ts_hexdump port. See LICENSE.tailscale-rs."
+    ],
+    "files": [
+      "Tests/BitsTests/HexdumpSwiftTests.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Tailscale Inc & contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause",
+      "// Additional coverage for ts_hexdump::IterFmt. See LICENSE.tailscale-rs."
+    ],
+    "files": [
+      "Tests/BitsTests/IterFmtTests.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Tailscale Inc & contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause",
+      "// Behavior from ts_keys/src/{macros,util,lib}.rs (v0.6.1); see LICENSE.tailscale-rs."
+    ],
+    "files": [
+      "Tests/KeysTests/KeyTextTests.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Tailscale Inc & contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause",
+      "// Behavioral checks for Array256 performance changes. See LICENSE.tailscale-rs."
+    ],
+    "files": [
+      "Tests/BitsTests/Array256PerformanceTests.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Tailscale Inc & contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause",
+      "// Behavioral checks for the ts_array256 port. See LICENSE.tailscale-rs."
+    ],
+    "files": [
+      "Tests/BitsTests/Array256SwiftTests.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Tailscale Inc & contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause",
+      "// Behavioral coverage of ts_keys/src/macros.rs; see LICENSE.tailscale-rs."
+    ],
+    "files": [
+      "Tests/KeysTests/PublicKeyTests.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Tailscale Inc & contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause",
+      "// Commit d34658bbb2eb4593ae6df959aa93e9ee1e0457c6; see LICENSE.tailscale-rs."
+    ],
+    "files": [
+      "Tests/NoiseTests/Fixtures/HandshakeVectors.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Tailscale Inc & contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause",
+      "// Deferred cases from tailscale-rs v0.6.1 ts_bart/src. See LICENSE.tailscale-rs."
+    ],
+    "files": [
+      "Tests/BARTTests/TableDeferredTests.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Tailscale Inc & contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause",
+      "// Input for each case: (0..<byteCount).map(UInt8.init). See LICENSE.tailscale-rs."
+    ],
+    "files": [
+      "Tests/BitsTests/Fixtures/HexdumpCases.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Tailscale Inc & contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause",
+      "// Ported from tailscale-rs v0.6.1 ts_bart/src. See LICENSE.tailscale-rs."
+    ],
+    "files": [
+      "Tests/BARTTests/ModificationTests.swift",
+      "Tests/BARTTests/RemovalTests.swift",
+      "Tests/BARTTests/TraversalTests.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Tailscale Inc & contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause",
+      "// Ported from tailscale-rs v0.6.1 ts_bart/src/iptrie/util.rs. See LICENSE.tailscale-rs."
+    ],
+    "files": [
+      "Tests/BARTTests/Fixtures/PathCases.swift",
+      "Tests/BARTTests/PathTests.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Tailscale Inc & contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause",
+      "// Ported from tailscale-rs v0.6.1, ts_keys/src/keystate.rs. See LICENSE.tailscale-rs."
+    ],
+    "files": [
+      "Sources/Keys/NodeState.swift",
+      "Sources/Keys/PersistState.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Tailscale Inc & contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause",
+      "// Ported from tailscale-rs v0.6.1, ts_keys/src/lib.rs. See LICENSE.tailscale-rs."
+    ],
+    "files": [
+      "Sources/Keys/Export.swift",
+      "Sources/Keys/ExportableKey.swift",
+      "Sources/Keys/KeyPurpose.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Tailscale Inc & contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause",
+      "// Ported from tailscale-rs v0.6.1, ts_keys/src/macros.rs. See LICENSE.tailscale-rs."
+    ],
+    "files": [
+      "Sources/Keys/PublicKey.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Tailscale Inc & contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause",
+      "// See LICENSE.tailscale-rs."
+    ],
+    "files": [
+      "Sources/BART/Allot.swift",
+      "Sources/BART/BaseIndex.swift",
+      "Sources/BART/Child.swift",
+      "Sources/BART/LPM.swift",
+      "Sources/BART/Node.swift",
+      "Sources/Bits/Array256.swift",
+      "Sources/Bits/Bitset.swift",
+      "Sources/Bits/HexCase.swift",
+      "Sources/Bits/HexIter.swift",
+      "Sources/Bits/Hexdump.swift",
+      "Sources/Bits/HexdumpIter.swift",
+      "Sources/Bits/HexdumpLine.swift",
+      "Sources/Bits/IterFmt.swift",
+      "Sources/Bits/SetBits+BorrowingIterator.swift",
+      "Sources/Bits/SetBits.swift",
+      "Sources/Noise/HandshakePattern.swift",
+      "Sources/PacketFilter/BartFilter.swift",
+      "Sources/PacketFilter/CapLookup.swift",
+      "Sources/PacketFilter/DropAllFilter.swift",
+      "Sources/PacketFilter/DstMatch.swift",
+      "Sources/PacketFilter/DstMatchLookup.swift",
+      "Sources/PacketFilter/Filter.swift",
+      "Sources/PacketFilter/FilterState.swift",
+      "Sources/PacketFilter/FilterString.swift",
+      "Sources/PacketFilter/IndexedStorage.swift",
+      "Sources/PacketFilter/IpProto.swift",
+      "Sources/PacketFilter/MapFilter.swift",
+      "Sources/PacketFilter/PacketInfo.swift",
+      "Sources/PacketFilter/PortPrefix.swift",
+      "Sources/PacketFilter/PortRange.swift",
+      "Sources/PacketFilter/PortTrie.swift",
+      "Sources/PacketFilter/Rule.swift",
+      "Sources/PacketFilter/SrcMatch.swift",
+      "Tests/BARTTests/BaseIndexTests.swift",
+      "Tests/BARTTests/BitmapTests.swift",
+      "Tests/BARTTests/InsertionTests.swift",
+      "Tests/BARTTests/NodeBitmapTests.swift",
+      "Tests/BARTTests/TableTests.swift",
+      "Tests/BARTTests/TestUtilTests.swift",
+      "Tests/BitsTests/Array256Tests.swift",
+      "Tests/BitsTests/HexdumpDocumentationTests.swift",
+      "Tests/KeysTests/PrivateKeyTests.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Tailscale Inc & contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause",
+      "// See LICENSE.tailscale-rs. Exercises the production IK/IKpsk2 handshake APIs."
+    ],
+    "files": [
+      "Tests/NoiseTests/StateTests.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Tailscale Inc & contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause",
+      "// See LICENSE.tailscale-rs. Keep aligned with RustReference/benches/bitset.rs."
+    ],
+    "files": [
+      "Benchmarks/TailscaleBenchmarks/BitsetBenchmarks.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Tailscale Inc & contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause",
+      "// See LICENSE.tailscale-rs. Property tests use the deterministic fixture corpus."
+    ],
+    "files": [
+      "Tests/BitsTests/BitsetDocumentationTests.swift",
+      "Tests/BitsTests/BitsetRankTests.swift",
+      "Tests/BitsTests/BitsetSwiftTests.swift",
+      "Tests/BitsTests/BitsetTestSupport.swift",
+      "Tests/BitsTests/BitsetTests.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Tailscale Inc & contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause",
+      "// See LICENSE.tailscale-rs. Same generated domains/invariants; fixed seeds for replay."
+    ],
+    "files": [
+      "Tests/RuntimeSupportTests/SchedulerPropertyTests.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Tailscale Inc & contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause",
+      "// See LICENSE.tailscale-rs. Static text is decoded at test runtime."
+    ],
+    "files": [
+      "Tests/BARTTests/Fixtures/InsertionCases.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Tailscale Inc & contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause",
+      "// See LICENSE.tailscale-rs. Swift uses mutation instead of Rust's builder sugar."
+    ],
+    "files": [
+      "Tests/BARTTests/NodeExamplesTests.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Tailscale Inc & contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause",
+      "// ts_array256 v0.6.1 workloads; see LICENSE.tailscale-rs."
+    ],
+    "files": [
+      "Benchmarks/TailscaleBenchmarks/Array256Benchmarks.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Tailscale Inc & contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause",
+      "// ts_bitset/proptest-regressions/lib.txt. See LICENSE.tailscale-rs."
+    ],
+    "files": [
+      "Tests/BitsTests/Fixtures/BitsetCases.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Tailscale Inc & contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause",
+      "// ts_dynbitset v0.6.1 workloads; see LICENSE.tailscale-rs."
+    ],
+    "files": [
+      "Benchmarks/TailscaleBenchmarks/CollectionBitsetBenchmarks.swift",
+      "Benchmarks/TailscaleBenchmarks/DynBitsetBenchmarks.swift",
+      "Benchmarks/TailscaleBenchmarks/HybridBitsetBenchmarks.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Tailscale Inc & contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause",
+      "// ts_hexdump v0.6.1 workloads; see LICENSE.tailscale-rs."
+    ],
+    "files": [
+      "Benchmarks/TailscaleBenchmarks/HexdumpBenchmarks.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Tailscale Inc & contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause",
+      "// ts_keys v0.6.1 workloads; see LICENSE.tailscale-rs."
+    ],
+    "files": [
+      "Benchmarks/TailscaleBenchmarks/KeyBenchmarks.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Tailscale Inc & contributors. SPDX-License-Identifier: BSD-3-Clause",
+      "// Adapted from b44db0da ts_control_noise/src/codec.rs; see LICENSE.tailscale-rs."
+    ],
+    "files": [
+      "Sources/Noise/ControlRecordCodec.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Tailscale Inc & contributors. SPDX-License-Identifier: BSD-3-Clause",
+      "// Adapted from b44db0da ts_control_noise/src/framed_io.rs; see LICENSE.tailscale-rs."
+    ],
+    "files": [
+      "Sources/Noise/ControlNoiseReader.swift",
+      "Sources/Noise/ControlNoiseWriter.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Tailscale Inc & contributors. SPDX-License-Identifier: BSD-3-Clause",
+      "// Adapted from b44db0da ts_control_noise/src/{handshake,messages}.rs; see LICENSE.tailscale-rs."
+    ],
+    "files": [
+      "Sources/Noise/ControlNoiseHandshake.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Tailscale Inc & contributors. SPDX-License-Identifier: BSD-3-Clause",
+      "// Exact saved ts_control_noise/codec.rs proptest inputs at b44db0da; see LICENSE.tailscale-rs."
+    ],
+    "files": [
+      "Tests/NoiseTests/Fixtures/ControlNoiseRegressions.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Tailscale Inc & contributors. SPDX-License-Identifier: BSD-3-Clause",
+      "// Generated from b44db0da ts_control_noise; see LICENSE.tailscale-rs."
+    ],
+    "files": [
+      "Tests/NoiseTests/Fixtures/ControlNoiseRustRecords.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Tailscale Inc & contributors. SPDX-License-Identifier: BSD-3-Clause",
+      "// Ported from b44db0da ts_control_noise/src/codec.rs; see LICENSE.tailscale-rs."
+    ],
+    "files": [
+      "Tests/NoiseTests/ControlRecordTests.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026, Swift Tailscale contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Sources/Keys/KeyImportError.swift",
+      "Tests/KeysTests/CryptoKeyTests.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026, Swift Tailscale contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause",
+      "// Go wire authority: tailscale v1.90.0, types/key/nl.go (BSD-3-Clause)."
+    ],
+    "files": [
+      "Sources/Keys/NetworkLockPrivateKey.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) Tailscale Inc & AUTHORS",
+      "// SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Sources/Store/Descriptors.swift",
+      "Sources/Store/IndexStorage.swift",
+      "Sources/Store/KVStore.swift",
+      "Sources/Store/NotificationChannel.swift",
+      "Sources/Store/StoreChanges.swift",
+      "Sources/Store/StoreDatabase.swift",
+      "Sources/Store/StoreError.swift",
+      "Sources/Store/StoreNotification.swift",
+      "Sources/Store/StoreOperations.swift",
+      "Sources/Store/StoreSnapshot.swift",
+      "Sources/Store/StoreSubscriptions.swift",
+      "Sources/Store/StoreTransaction.swift",
+      "Sources/Store/TableStorage.swift",
+      "Tests/StoreTests/DocumentationTests.swift",
+      "Tests/StoreTests/IndexSchemas.swift",
+      "Tests/StoreTests/IndexTests.swift",
+      "Tests/StoreTests/NotificationPortTests.swift",
+      "Tests/StoreTests/NotificationSupport.swift",
+      "Tests/StoreTests/NotificationTests.swift",
+      "Tests/StoreTests/RawTests.swift",
+      "Tests/StoreTests/SchemaTests.swift",
+      "Tests/StoreTests/StorageTests.swift",
+      "Tests/StoreTests/StoreConcurrencyTests.swift",
+      "Tests/StoreTests/SubscriptionTests.swift",
+      "Tests/StoreTests/TestSchemas.swift",
+      "Tests/StoreTests/TransactionPortTests.swift",
+      "Tests/StoreTests/TransactionTests.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) Tailscale Inc & AUTHORS. SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Tests/ControlTests/Fixtures/MapPollingGoFixtures.swift",
+      "Tests/ControlTests/MapDERPTests.swift",
+      "Tests/DiscoTests/Fixtures/GoGoldenCases.swift",
+      "Tests/DiscoTests/GoldenTests.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) Tailscale Inc. and contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Sources/DERP/ClientHandshake.swift",
+      "Sources/DERP/ClientInfoPayload.swift",
+      "Sources/DERP/Codec.swift",
+      "Sources/DERP/FrameError.swift",
+      "Sources/DERP/FrameType.swift",
+      "Sources/DERP/Header.swift",
+      "Sources/DERP/RawFrame.swift",
+      "Sources/DERP/ServerInfoPayload.swift",
+      "Sources/Tunnel/CookieReply.swift",
+      "Sources/Tunnel/Handshake.swift",
+      "Sources/Tunnel/HandshakeInitiation.swift",
+      "Sources/Tunnel/HandshakeResponse.swift",
+      "Sources/Tunnel/MACReceiver.swift",
+      "Sources/Tunnel/MACSender.swift",
+      "Sources/Tunnel/Message.swift",
+      "Sources/Tunnel/MessageType.swift",
+      "Sources/Tunnel/ReceivedHandshake.swift",
+      "Sources/Tunnel/SessionID.swift",
+      "Sources/Tunnel/TAI64N.swift",
+      "Sources/Tunnel/TAI64NClock.swift",
+      "Sources/Tunnel/TransportDataHeader.swift",
+      "Tests/TunnelTests/HandshakeTests.swift",
+      "Tests/TunnelTests/KeepaliveTests.swift",
+      "Tests/TunnelTests/TimestampTests.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) Tailscale Inc. and contributors. SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Benchmarks/TailscaleBenchmarks/DataplaneBenchmarks.swift",
+      "Benchmarks/TailscaleBenchmarks/TunnelEndpointBenchmarks.swift",
+      "Sources/ControlNative/AuthResponse.swift",
+      "Sources/Control/CapGrant.swift",
+      "Sources/Control/ClientVersion.swift",
+      "Sources/ControlNative/ControlAuthorization.swift",
+      "Sources/ControlNative/ControlConnection.swift",
+      "Sources/Control/ControlDebug.swift",
+      "Sources/Control/ControlDialPlan.swift",
+      "Sources/ControlNative/ControlDialer.swift",
+      "Sources/Control/ControlEarlyNoise.swift",
+      "Sources/Control/ControlEarlyPayload.swift",
+      "Sources/ControlNative/ControlHTTPUpgrade.swift",
+      "Sources/Control/ControlIPCandidate.swift",
+      "Sources/ControlNative/ControlKeyFetch.swift",
+      "Sources/ControlNative/ControlLifecycle.swift",
+      "Sources/ControlNative/ControlMapPolling.swift",
+      "Sources/ControlNative/ControlNativeSession.swift",
+      "Sources/Control/ControlRegistration.swift",
+      "Sources/ControlNative/ControlRegistrationConnection.swift",
+      "Sources/Control/DNSConfig.swift",
+      "Sources/Control/DNSRecord.swift",
+      "Sources/Control/DNSResolver.swift",
+      "Sources/Control/DNSResolverAddress.swift",
+      "Sources/Control/DerpHomeParams.swift",
+      "Sources/Control/DerpIPUsage.swift",
+      "Sources/Control/DerpMap.swift",
+      "Sources/Control/DerpRegion.swift",
+      "Sources/Control/DerpServer.swift",
+      "Sources/Control/DstPort.swift",
+      "Sources/Control/Endpoint.swift",
+      "Sources/Control/FilterRule.swift",
+      "Sources/Control/HostInfo.swift",
+      "Sources/Control/IPRange.swift",
+      "Sources/Control/Location.swift",
+      "Sources/Control/Login.swift",
+      "Sources/Control/MapFrameDecoder.swift",
+      "Sources/Control/MapRequest.swift",
+      "Sources/Control/MapResponse.swift",
+      "Sources/Control/NetInfo.swift",
+      "Sources/Control/NetmapState.swift",
+      "Sources/Control/Node.swift",
+      "Sources/Control/PeerCapability.swift",
+      "Sources/Control/PeerChange.swift",
+      "Sources/Control/PingRequest.swift",
+      "Sources/Control/PingResponse.swift",
+      "Sources/Control/RegisterAuth.swift",
+      "Sources/Control/RegisterRequest.swift",
+      "Sources/Control/RegisterResponse.swift",
+      "Sources/Control/Service.swift",
+      "Sources/Control/ServiceProtocol.swift",
+      "Sources/Control/SignatureType.swift",
+      "Sources/Control/SrcIP.swift",
+      "Sources/Control/StunPort.swift",
+      "Sources/Control/TKAInfo.swift",
+      "Sources/Control/TPMInfo.swift",
+      "Sources/Control/User.swift",
+      "Sources/Control/UserProfile.swift",
+      "Sources/DERPNative/Client.swift",
+      "Sources/DERPNative/HTTPTransport.swift",
+      "Sources/DERPNative/HTTPUpgrade.swift",
+      "Sources/DERP/PacketCodec.swift",
+      "Sources/DERP/PacketSender.swift",
+      "Sources/DERP/ReceivedPacket.swift",
+      "Sources/Dataplane/ClassifiedPacket.swift",
+      "Sources/DataplaneNative/DERPAdapter.swift",
+      "Sources/DataplaneNative/DERPAdapterError.swift",
+      "Sources/DataplaneNative/DERPDatagram.swift",
+      "Sources/DataplaneNative/DERPHomeSelection.swift",
+      "Sources/DataplaneNative/DERPRegionConfiguration.swift",
+      "Sources/DataplaneNative/DERPRegionWork.swift",
+      "Sources/Dataplane/DataPlane.swift",
+      "Sources/DataplaneNative/DirectUDP.swift",
+      "Sources/DataplaneNative/DiscoPong.swift",
+      "Sources/Dataplane/GeneveHeader.swift",
+      "Sources/Dataplane/InboundResult.swift",
+      "Sources/DataplaneNative/MultiDERP+Packets.swift",
+      "Sources/DataplaneNative/MultiDERP+Region.swift",
+      "Sources/DataplaneNative/MultiDERP.swift",
+      "Sources/DataplaneNative/NativeDERPConnector.swift",
+      "Sources/DataplaneNative/NetworkCheckRuntime.swift",
+      "Sources/Dataplane/OutboundResult.swift",
+      "Sources/Dataplane/PacketIdent.swift",
+      "Sources/Dataplane/PacketInspection.swift",
+      "Sources/Dataplane/PeerActivity.swift",
+      "Sources/DataplaneNative/PeerDatabase.swift",
+      "Sources/DataplaneNative/PeerIndex.swift",
+      "Sources/DataplaneNative/PeerNode.swift",
+      "Sources/DataplaneNative/PeerPath.swift",
+      "Sources/DataplaneNative/PeerRuntime+Disco.swift",
+      "Sources/DataplaneNative/PeerRuntime+PathDiscovery.swift",
+      "Sources/DataplaneNative/PeerRuntime.swift",
+      "Sources/Dataplane/ProtocolBatch.swift",
+      "Sources/DataplaneNative/STUNRuntime.swift",
+      "Sources/Netstack/NetstackConfiguration.swift",
+      "Sources/Netstack/PacketPipe.swift",
+      "Sources/Netstack/StackInterface.swift",
+      "Sources/Netstack/TCPListener.swift",
+      "Sources/Netstack/TCPListenerState.swift",
+      "Sources/Netstack/TCPStream.swift",
+      "Sources/Netstack/UDPSocket.swift",
+      "Sources/Netstack/UDPSocketState.swift",
+      "Sources/Netstack/UserspaceStack+TCP.swift",
+      "Sources/Netstack/UserspaceStack.swift",
+      "Sources/TransportNative/BSDAddress.swift",
+      "Sources/TransportNative/BSDMessage+Event.swift",
+      "Sources/TransportNative/BSDMessage.swift",
+      "Sources/TransportNative/BSDMessageHeader.swift",
+      "Sources/TransportNative/BSDNetworkSnapshot.swift",
+      "Sources/TransportNative/DERPLatency.swift",
+      "Sources/TransportNative/DERPLatencyConfiguration.swift",
+      "Sources/TransportNative/DERPRegionTransport.swift",
+      "Sources/TransportNative/EndpointCandidate.swift",
+      "Sources/TransportNative/HTTPSLatency.swift",
+      "Sources/TransportNative/HTTPSLatencyConfiguration.swift",
+      "Sources/TransportNative/HTTPSProbe.swift",
+      "Sources/TransportNative/InterfaceAddress.swift",
+      "Sources/TransportNative/InterfaceID.swift",
+      "Sources/TransportNative/NativeNetworkSource.swift",
+      "Sources/TransportNative/NetlinkMessage.swift",
+      "Sources/TransportNative/NetlinkSnapshot.swift",
+      "Sources/TransportNative/NetworkCheckError.swift",
+      "Sources/TransportNative/NetworkEvent.swift",
+      "Sources/TransportNative/NetworkInterface.swift",
+      "Sources/TransportNative/NetworkRoute.swift",
+      "Sources/TransportNative/NetworkState.swift",
+      "Sources/TransportNative/RegionLatency.swift",
+      "Sources/TransportNative/STUN.swift",
+      "Sources/TransportNative/STUNServers.swift",
+      "Sources/TransportNative/ServerLatency.swift",
+      "Sources/Tunnel/BidiSession.swift",
+      "Sources/Tunnel/Endpoint.swift",
+      "Sources/Tunnel/EndpointError.swift",
+      "Sources/Tunnel/EndpointOutput.swift",
+      "Sources/Tunnel/EndpointState.swift",
+      "Sources/Tunnel/Keepalive.swift",
+      "Sources/Tunnel/NonceGenerator.swift",
+      "Sources/Tunnel/Packet.swift",
+      "Sources/Tunnel/PacketGroup.swift",
+      "Sources/Tunnel/PacketQueue.swift",
+      "Sources/Tunnel/Peer.swift",
+      "Sources/Tunnel/PeerConfig.swift",
+      "Sources/Tunnel/ReceiveSession.swift",
+      "Sources/Tunnel/ReplayWindow.swift",
+      "Sources/Tunnel/Session.swift",
+      "Sources/TunnelIO/ByteBuffer+Packet.swift",
+      "Sources/TunnelIO/LocalPacket.swift",
+      "Sources/TunnelIO/UDPCommand.swift",
+      "Sources/TunnelIO/UDPDriver.swift",
+      "Sources/TunnelIO/UDPDriverError.swift",
+      "Tests/ControlTests/AuthorizationTests.swift",
+      "Tests/ControlTests/ControlDialerTests.swift",
+      "Tests/ControlTests/ControlEarlyPayloadTests.swift",
+      "Tests/ControlTests/ControlLifecycleTests.swift",
+      "Tests/ControlTests/ControlLifecycleUpdateTests.swift",
+      "Tests/ControlTests/FilterReferenceTests.swift",
+      "Tests/ControlTests/RegistrationTests.swift",
+      "Tests/DataplaneTests/DERPAdapterTests.swift",
+      "Tests/DataplaneTests/DERPAssemblyTests.swift",
+      "Tests/DataplaneTests/DataPlaneTests.swift",
+      "Tests/DataplaneTests/DataplaneReferenceTests.swift",
+      "Tests/DataplaneTests/DiscoExchangeTests.swift",
+      "Tests/DataplaneTests/Fixtures/DataplaneInspectionFixtures.swift",
+      "Tests/DataplaneTests/Fixtures/PeerIndexFixtures.swift",
+      "Tests/DataplaneTests/GoPacketIdentTests.swift",
+      "Tests/DataplaneTests/PacketIdentTests.swift",
+      "Tests/DataplaneTests/PacketInspectionTests.swift",
+      "Tests/DataplaneTests/PathDiscoveryTests.swift",
+      "Tests/DataplaneTests/PeerActivityTests.swift",
+      "Tests/DataplaneTests/PeerDatabaseReferenceTests.swift",
+      "Tests/DataplaneTests/PeerDatabaseTests.swift",
+      "Tests/DataplaneTests/PeerRuntimeIntegrationTests.swift",
+      "Tests/DataplaneTests/PeerRuntimeTests.swift",
+      "Tests/TransportTests/BSDAddressTests.swift",
+      "Tests/TransportTests/BSDMessageTests.swift",
+      "Tests/TransportTests/DERPLatencyTests.swift",
+      "Tests/TransportTests/Fixtures/BSDAddressFixtures.swift",
+      "Tests/TransportTests/Fixtures/BSDDumpFixtures.swift",
+      "Tests/TransportTests/HTTPSLatencyTests.swift",
+      "Tests/TransportTests/NetcheckLiveTests.swift",
+      "Tests/TransportTests/NetworkStateTests.swift",
+      "Tests/TransportTests/STUNCodecTests.swift",
+      "Tests/TunnelTests/EndpointSafetyTests.swift",
+      "Tests/TunnelTests/EndpointTests.swift",
+      "Tests/TunnelTests/Fixtures/TransportVectors.swift",
+      "Tests/TunnelTests/HandshakeTimerTests.swift",
+      "Tests/TunnelTests/PacketBufferDocumentationTests.swift",
+      "Tests/TunnelTests/PacketBufferTests.swift",
+      "Tests/TunnelTests/ReplayWindowTests.swift",
+      "Tests/TunnelTests/SessionLifetimeTests.swift",
+      "Tests/TunnelTests/SessionTests.swift",
+      "Tests/TunnelTests/UDPDriverTests.swift",
+      "Validation/InteropSupport/TunnelInterop.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) Tailscale Inc. and contributors. SPDX-License-Identifier: BSD-3-Clause",
+      "// (0BSD; see LICENSE.smoltcp). Tests exercise our integration, not dependency suites."
+    ],
+    "files": [
+      "Tests/NetstackTests/UDPSocketTests.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) Tailscale Inc. and contributors. SPDX-License-Identifier: BSD-3-Clause",
+      "// Adapted from tailscale-rs b44db0da2dc2. See LICENSE.tailscale-rs."
+    ],
+    "files": [
+      "Sources/Dataplane/InboundOverlayRouter.swift",
+      "Sources/Dataplane/OutboundOverlayRouter.swift",
+      "Sources/Dataplane/OutboundUnderlayRouter.swift",
+      "Sources/Dataplane/PacketBatch.swift",
+      "Sources/Dataplane/PacketBatches.swift",
+      "Sources/Dataplane/PacketDestination.swift",
+      "Sources/Transport/OverlayTransportID.swift",
+      "Sources/Transport/PeerID.swift",
+      "Sources/Transport/UnderlayDestination.swift",
+      "Sources/Transport/UnderlayTransportID.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) Tailscale Inc. and contributors. SPDX-License-Identifier: BSD-3-Clause",
+      "// Adapted from ts_disco_protocol at b44db0da2dc2. See LICENSE.tailscale-rs."
+    ],
+    "files": [
+      "Sources/Disco/CallMeMaybe.swift",
+      "Sources/Disco/CryptoBox.swift",
+      "Sources/Disco/Endpoint.swift",
+      "Sources/Disco/Header.swift",
+      "Sources/Disco/MessageType.swift",
+      "Sources/Disco/Packet.swift",
+      "Sources/Disco/Ping.swift",
+      "Sources/Disco/Plaintext.swift",
+      "Sources/Disco/Pong.swift",
+      "Sources/Disco/WireError.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) Tailscale Inc. and contributors. SPDX-License-Identifier: BSD-3-Clause",
+      "// Adapted from ts_netstack_smoltcp at b44db0da2dc2. See LICENSE.tailscale-rs."
+    ],
+    "files": [
+      "Sources/Netstack/Netstack.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) Tailscale Inc. and contributors. SPDX-License-Identifier: BSD-3-Clause",
+      "// Adapted from ts_transport::OverlayTransport at b44db0da2dc2. See LICENSE.tailscale-rs."
+    ],
+    "files": [
+      "Sources/Transport/PacketTransport.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) Tailscale Inc. and contributors. SPDX-License-Identifier: BSD-3-Clause",
+      "// Generated by scripts/generate-disco-fixtures.py. See LICENSE.tailscale-rs."
+    ],
+    "files": [
+      "Tests/DiscoTests/Fixtures/ReferenceCases.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) Tailscale Inc. and contributors. SPDX-License-Identifier: BSD-3-Clause",
+      "// Generated by scripts/generate-stun-fixtures.py. See LICENSE.tailscale-rs."
+    ],
+    "files": [
+      "Tests/TransportTests/Fixtures/STUNReferenceCases.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) Tailscale Inc. and contributors. SPDX-License-Identifier: BSD-3-Clause",
+      "// Packet dispatch follows smoltcp 0.14.0 (0BSD; LICENSE.smoltcp)."
+    ],
+    "files": [
+      "Sources/Netstack/StackInterface+TCP.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) Tailscale Inc. and contributors. SPDX-License-Identifier: BSD-3-Clause",
+      "// Ported from tailscale-rs b44db0da2dc2cc4becd58d1337e81267cf426e17; see LICENSE.tailscale-rs."
+    ],
+    "files": [
+      "Tests/ControlTests/ControlReferenceTests.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) Tailscale Inc. and contributors. SPDX-License-Identifier: BSD-3-Clause",
+      "// Ported from ts_disco_protocol at b44db0da2dc2. See LICENSE.tailscale-rs."
+    ],
+    "files": [
+      "Tests/DiscoTests/WireTests.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) Tailscale Inc. and contributors. SPDX-License-Identifier: BSD-3-Clause",
+      "// See LICENSE.tailscale-rs."
+    ],
+    "files": [
+      "Tests/DataplaneTests/OverlayRouterTests.swift",
+      "Tests/DataplaneTests/RouterTestSupport.swift",
+      "Tests/DataplaneTests/UnderlayRouterTests.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) Tailscale Inc. and contributors. SPDX-License-Identifier: BSD-3-Clause",
+      "// See LICENSE.tailscale-rs. Constants describe vocabulary, not implemented features."
+    ],
+    "files": [
+      "Sources/Control/CapabilityVersion.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) Tailscale Inc. and contributors. SPDX-License-Identifier: BSD-3-Clause",
+      "// See LICENSE.tailscale-rs. Reproduce with scripts/generate-routing-fixtures.py."
+    ],
+    "files": [
+      "Tests/DataplaneTests/Fixtures/RouterDestinationFixtures.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) Tailscale Inc. and contributors. SPDX-License-Identifier: BSD-3-Clause",
+      "// See LICENSE.tailscale-rs. The peer actor owns this state; no I/O or hidden tasks."
+    ],
+    "files": [
+      "Sources/DataplaneNative/DiscoExchange.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) Tailscale Inc. and contributors. SPDX-License-Identifier: BSD-3-Clause",
+      "// Wrapper behavior at 0d41a6ff725c; smoltcp 0.14.0 UDP (0BSD; LICENSE.smoltcp)."
+    ],
+    "files": [
+      "Sources/Netstack/StackInterface+UDP.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) Tailscale Inc. and contributors. SPDX-License-Identifier: BSD-3-Clause",
+      "// ts_control_serde and ts_packetfilter_serde; see LICENSE.tailscale-rs."
+    ],
+    "files": [
+      "Tests/ControlTests/Fixtures/ControlFixtures.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) Tailscale Inc. and contributors. SPDX-License-Identifier: BSD-3-Clause",
+      "// ts_nodecapability at b44db0da2dc2cc4becd58d1337e81267cf426e17; see LICENSE.tailscale-rs."
+    ],
+    "files": [
+      "Sources/Control/CapabilityMap.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright 2019 The Go Authors. BSD-3-Clause."
+    ],
+    "files": [
+      "Tests/DiscoTests/Fixtures/LowOrderPoints.swift",
+      "Tests/KeysTests/Fixtures/GoLowOrderPoints.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright Julian Schmid. MIT OR Apache-2.0; see LICENSE.etherparse.",
+      "// Swift adaptation Copyright (c) 2026 Swift Tailscale contributors."
+    ],
+    "files": [
+      "Tests/WireTests/Checksum32ReferenceTests.swift",
+      "Tests/WireTests/ChecksumDifferentialTests.swift",
+      "Tests/WireTests/ChecksumTests.swift",
+      "Tests/WireTests/Fixtures/TCPChecksumCases.swift",
+      "Tests/WireTests/ICMPv4Tests.swift",
+      "Tests/WireTests/ICMPv6Tests.swift",
+      "Tests/WireTests/IPv4HeaderTests.swift",
+      "Tests/WireTests/IPv6HeaderTests.swift",
+      "Tests/WireTests/PacketBuilderReferenceTests.swift",
+      "Tests/WireTests/PacketBuilderTests.swift",
+      "Tests/WireTests/TCPChecksumTests.swift",
+      "Tests/WireTests/TCPHeaderDeferredTests.swift",
+      "Tests/WireTests/TCPHeaderTests.swift",
+      "Tests/WireTests/TCPOptionValueTests.swift",
+      "Tests/WireTests/TCPOptionsIteratorTests.swift",
+      "Tests/WireTests/UDPHeaderTests.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright Julian Schmid. MIT OR Apache-2.0; see LICENSE.etherparse.",
+      "// Swift adaptation Copyright (c) 2026 Swift Tailscale contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Sources/Wire/ICMPv4Type+Write.swift",
+      "Sources/Wire/ICMPv6Type+Write.swift",
+      "Sources/Wire/ICMPv6View+Checksum.swift",
+      "Sources/Wire/PacketBuilder.swift",
+      "Sources/Wire/Sum16BitWords.swift",
+      "Sources/Wire/TCPHeaderView+Checksum.swift",
+      "Sources/Wire/UDPHeaderView+Checksum.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Generated by Validation/Interop/GoDERP/control with tailscale.com v1.104.1. BSD-3-Clause."
+    ],
+    "files": [
+      "Tests/ControlTests/Fixtures/CurrentControlGoFixtures.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Generated by Validation/Interop/GoDERP/control with tailscale.com v1.90.0. BSD-3-Clause."
+    ],
+    "files": [
+      "Tests/ControlTests/Fixtures/ControlGoFixtures.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Generated from etherparse 0.19.0 src/packet_builder.rs; MIT OR Apache-2.0."
+    ],
+    "files": [
+      "Tests/WireTests/Fixtures/PacketBuilderReferenceCases.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Generated from unmodified tailscale-rs v0.6.1, BSD-3-Clause.",
+      "// Copyright (c) Tailscale Inc. and AUTHORS. See LICENSE.tailscale-rs."
+    ],
+    "files": [
+      "Tests/PacketFilterTests/Fixtures/FilterReferenceCases.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Generator: BSD-3-Clause; dependency: Apache-2.0 OR MIT."
+    ],
+    "files": [
+      "Tests/CryptoPrimitivesTests/Fixtures/NativeAEADVectors.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Inputs and names: smoltcp 0.14.0 interface tests (0BSD; see LICENSE.smoltcp)."
+    ],
+    "files": [
+      "Tests/NetstackTests/InterfacePacketTests.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Inputs: smoltcp 0.14.0 (0BSD; see LICENSE.smoltcp) and project regressions."
+    ],
+    "files": [
+      "Tests/NetstackTests/Fixtures/InterfacePackets.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Ported from smoltcp 0.14.0 iface/interface/tests/ipv6.rs (0BSD; LICENSE.smoltcp)."
+    ],
+    "files": [
+      "Tests/NetstackTests/IPv6SourceAddressTests.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Ported from smoltcp 0.14.0 src/iface/fragmentation.rs (0BSD).",
+      "// See LICENSE.smoltcp and docs/NETSTACK-DEVICE.md."
+    ],
+    "files": [
+      "Tests/NetstackTests/FragmentAssemblerTests.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Ported from smoltcp 0.14.0 storage/packet_buffer.rs (0BSD; see LICENSE.smoltcp)."
+    ],
+    "files": [
+      "Tests/NetstackTests/RawPacketBufferTests.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Ported from tailscale-rs v0.6.1 (BSD-3-Clause).",
+      "// Copyright (c) Tailscale Inc. and AUTHORS.",
+      "// Swift adaptation Copyright (c) 2026 Swift Tailscale contributors.",
+      "// See LICENSE.tailscale-rs."
+    ],
+    "files": [
+      "Tests/PacketFilterTests/BartFilterTests.swift",
+      "Tests/PacketFilterTests/FilterStateTests.swift",
+      "Tests/PacketFilterTests/Fixtures/FilterTestSupport.swift",
+      "Tests/PacketFilterTests/LookupTests.swift",
+      "Tests/PacketFilterTests/PortTrieTests.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Ported from tailscale-rs v0.6.1 ts_packetfilter (BSD-3-Clause).",
+      "// Copyright (c) Tailscale Inc. and AUTHORS.",
+      "// Swift adaptation Copyright (c) 2026 Swift Tailscale contributors.",
+      "// See LICENSE.tailscale-rs."
+    ],
+    "files": [
+      "Tests/PacketFilterTests/Fixtures/MapFilterCases.swift",
+      "Tests/PacketFilterTests/MapFilterDeferredTests.swift",
+      "Tests/PacketFilterTests/MapFilterTests.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Published Cacophony vectors distributed by snow, MIT license.",
+      "// Copyright (c) 2021 Jake McGinty. License follows below."
+    ],
+    "files": [
+      "Tests/NoiseTests/Fixtures/CacophonyVectors.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Reference: etherparse 0.19.0 (Julian Schmid, MIT OR Apache-2.0). See LICENSE.etherparse.",
+      "// Generator: Copyright (c) 2026 Swift Tailscale contributors. BSD-3-Clause."
+    ],
+    "files": [
+      "Tests/WireTests/Fixtures/IPv4ReferenceCases.swift",
+      "Tests/WireTests/Fixtures/IPv6ReferenceCases.swift",
+      "Tests/WireTests/Fixtures/TransportReferenceCases.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Reference: etherparse 0.19.0, Julian Schmid, MIT OR Apache-2.0; LICENSE.etherparse.",
+      "// Generator: Swift Tailscale contributors, BSD-3-Clause."
+    ],
+    "files": [
+      "Tests/WireTests/Fixtures/ChecksumReferenceCases.swift",
+      "Tests/WireTests/Fixtures/ICMPReferenceCases.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Reference: etherparse 0.19.0, Julian Schmid, MIT OR Apache-2.0; LICENSE.etherparse.",
+      "// Swift fixture adaptation: Copyright (c) 2026 Swift Tailscale contributors, BSD-3-Clause."
+    ],
+    "files": [
+      "Tests/WireTests/Fixtures/TCPOptionReferenceCases.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// RustCrypto crypto_secretbox 0.1.1 tests (MIT; see LICENSE.RustCrypto), plus regressions."
+    ],
+    "files": [
+      "Tests/CryptoPrimitivesTests/XSalsa20Poly1305Tests.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// RustCrypto salsa20 0.10.2 / crypto_secretbox 0.1.1 tests; MIT (LICENSE.RustCrypto)."
+    ],
+    "files": [
+      "Tests/CryptoPrimitivesTests/Fixtures/SalsaVectors.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// SPDX-License-Identifier: BSD-3-Clause (fixture generator/output)."
+    ],
+    "files": [
+      "Tests/CryptoPrimitivesTests/Fixtures/Blake2sVectors.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Source: Julian Schmid, MIT OR Apache-2.0; see LICENSE.etherparse.",
+      "// Generator: Swift Tailscale contributors, BSD-3-Clause."
+    ],
+    "files": [
+      "Tests/WireTests/Fixtures/ICMPInputs.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Source: tailscale-rs v0.6.1 d34658b ts_derp/src/frame; Tailscale Inc., BSD-3-Clause.",
+      "// Generator: Copyright (c) 2026 Swift Tailscale contributors. BSD-3-Clause."
+    ],
+    "files": [
+      "Tests/DERPTests/Fixtures/DERPReferenceCases.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Source: tailscale-rs v0.6.1 d34658b ts_tunnel/src/messages.rs; Tailscale Inc., BSD-3-Clause.",
+      "// Generator: Copyright (c) 2026 Swift Tailscale contributors. BSD-3-Clause."
+    ],
+    "files": [
+      "Tests/TunnelTests/Fixtures/MessageReferenceCases.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Source: types/key (Tailscale Inc & AUTHORS), BSD-3-Clause."
+    ],
+    "files": [
+      "Tests/KeysTests/Fixtures/GoKeyText.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Source: types/key/nl.go (Tailscale Inc & AUTHORS), BSD-3-Clause."
+    ],
+    "files": [
+      "Tests/KeysTests/Fixtures/GoNetworkLock.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// That file has no upstream unit tests. SPDX-License-Identifier: BSD-3-Clause",
+      "// Copyright (c) Tailscale Inc. and contributors."
+    ],
+    "files": [
+      "Tests/ControlTests/ConfigurationTests.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Upstream: Julian Schmid, MIT OR Apache-2.0 (LICENSE.etherparse).",
+      "// Local fixture construction: Copyright (c) 2026 Swift Tailscale contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Tests/WireTests/Fixtures/IPv4Headers.swift",
+      "Tests/WireTests/Fixtures/IPv6Headers.swift",
+      "Tests/WireTests/Fixtures/TCPHeaders.swift",
+      "Tests/WireTests/Fixtures/UDPHeaders.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// at b44db0da; neither file has upstream unit tests. SPDX-License-Identifier: BSD-3-Clause",
+      "// Copyright (c) Tailscale Inc. and contributors."
+    ],
+    "files": [
+      "Tests/ControlTests/KeyFileTests.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// crates/utils/ts_packet/src/lib.rs. See LICENSE.tailscale-rs.",
+      "// Copyright (c) Tailscale Inc. and contributors. SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Tests/TunnelTests/Fixtures/PacketBufferCases.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// ts_netstack_smoltcp::netcore::socket_impl::raw receive/close regressions (BSD-3-Clause)."
+    ],
+    "files": [
+      "Tests/NetstackTests/RawSocketTests.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// ts_netstack_smoltcp::netcore::socket_impl::tcp::listener (BSD-3-Clause)."
+    ],
+    "files": [
+      "Tests/NetstackTests/TCPListenerTests.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors. SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Tests/ControlTests/ControlHTTPUpgradeTests.swift"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Benchmarks/RuntimeReference/main.rs"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Tailscale Inc & contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause",
+      "// ts_array256 v0.6.1 workloads; see LICENSE.tailscale-rs."
+    ],
+    "files": [
+      "Benchmarks/RustReference/benches/array256.rs"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Benchmarks/RustReference/benches/bart_bitmap.rs"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Benchmarks/RustReference/benches/bart_scale.rs"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Benchmarks/RustReference/benches/bart_table.rs"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Tailscale Inc & contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause",
+      "// See LICENSE.tailscale-rs. Keep aligned with TailscaleBenchmarks/BitsetBenchmarks.swift."
+    ],
+    "files": [
+      "Benchmarks/RustReference/benches/bitset.rs"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Benchmarks/RustReference/benches/blake2s.rs"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause",
+      "// Reference: etherparse 0.19.0 (Julian Schmid, MIT OR Apache-2.0)."
+    ],
+    "files": [
+      "Benchmarks/RustReference/benches/checksum.rs"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Tailscale Inc & contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause",
+      "// ts_dynbitset v0.6.1 workloads; see LICENSE.tailscale-rs."
+    ],
+    "files": [
+      "Benchmarks/RustReference/benches/dynbitset.rs"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Benchmarks/RustReference/benches/filter.rs"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Benchmarks/RustReference/benches/filter_scale.rs"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Benchmarks/RustReference/benches/handshake.rs"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Tailscale Inc & contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause",
+      "// ts_util::fmt, pinned by ../upstream.json; see LICENSE.tailscale-rs."
+    ],
+    "files": [
+      "Benchmarks/RustReference/benches/hexdump.rs"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Benchmarks/RustReference/benches/hkdf.rs"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Benchmarks/RustReference/benches/icmp.rs"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Benchmarks/RustReference/benches/ipv4.rs"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Benchmarks/RustReference/benches/ipv6.rs"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Benchmarks/RustReference/benches/messages.rs"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Benchmarks/RustReference/benches/native_crypto.rs"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Benchmarks/RustReference/benches/noise.rs"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause",
+      "// Reference: etherparse 0.19.0, MIT OR Apache-2.0; see LICENSE.etherparse."
+    ],
+    "files": [
+      "Benchmarks/RustReference/benches/packet_builder.rs"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026, Swift Tailscale contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Benchmarks/RustReference/benches/scaffold.rs"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Benchmarks/RustReference/benches/support/mod.rs"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors. SPDX-License-Identifier: BSD-3-Clause",
+      "// Calls unchanged etherparse 0.19.0 (MIT OR Apache-2.0; LICENSE.etherparse)."
+    ],
+    "files": [
+      "Benchmarks/RustReference/benches/tcp_options.rs"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Benchmarks/RustReference/benches/transport.rs"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Benchmarks/RustReference/benches/transport_diagnostics.rs"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors. SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Benchmarks/RustReference/benches/tunnel_handshake.rs"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Benchmarks/RustReference/examples/bart_fixtures.rs"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors. SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Benchmarks/RustReference/examples/cookie_fixtures.rs"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors. SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Benchmarks/RustReference/examples/derp_handshake_reference.rs"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors. SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Benchmarks/RustReference/examples/derp_packet_reference.rs"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors. SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Benchmarks/RustReference/examples/derp_reference.rs"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) Tailscale Inc. and contributors. SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Benchmarks/RustReference/examples/endpoint_reference.rs"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Benchmarks/RustReference/examples/filter_fixtures.rs"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors. SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Benchmarks/RustReference/examples/nacl_components.rs"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors. SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Benchmarks/RustReference/examples/newcodable_reference.rs"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors. SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Benchmarks/RustReference/examples/timers_reference.rs"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors. SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Benchmarks/RustReference/examples/transport_reference.rs"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors. SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Benchmarks/RustReference/standalone/control_models_reference.rs"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors. SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Benchmarks/RustReference/standalone/control_noise_reference.rs"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors. SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Benchmarks/RustReference/standalone/dataplane_reference.rs"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors. SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Benchmarks/RustReference/standalone/disco_benchmark.rs"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors. SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Benchmarks/RustReference/standalone/disco_crypto_benchmark.rs"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors. SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Benchmarks/RustReference/standalone/disco_crypto_reference.rs"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors. SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Benchmarks/RustReference/standalone/disco_reference.rs"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors. SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Benchmarks/RustReference/standalone/netstack_benchmark.rs"
+    ]
+  },
+  {
+    "notices": [
+      "// Reference harness for ts_netstack_smoltcp at 0d41a6ff725c (BSD-3-Clause)."
+    ],
+    "files": [
+      "Benchmarks/RustReference/standalone/netstack_reference.rs"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors. SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Benchmarks/RustReference/standalone/packet_buffer_reference.rs"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors. SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Benchmarks/RustReference/standalone/peer_reference.rs"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors. SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Benchmarks/RustReference/standalone/routing_reference.rs"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors. SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Benchmarks/RustReference/standalone/store_reference.rs"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors. SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Benchmarks/RustReference/standalone/stun_benchmark.rs"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors. SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Benchmarks/RustReference/standalone/stun_reference.rs"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (C) smoltcp contributors. 0BSD; see LICENSE.smoltcp."
+    ],
+    "files": [
+      "Benchmarks/RustReference/standalone/tcp_congestion_reference.rs"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (C) smoltcp contributors. 0BSD; see LICENSE.smoltcp."
+    ],
+    "files": [
+      "Benchmarks/RustReference/standalone/tcp_reference.rs"
+    ]
+  },
+  {
+    "notices": [
+      "// Focused UDP behavior probe for tailscale-rs 0d41a6ff725c (BSD-3-Clause)."
+    ],
+    "files": [
+      "Benchmarks/RustReference/standalone/udp_reference.rs"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Benchmarks/RustReference/tests/bart_compatibility.rs"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors. SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Validation/Interop/GoConnectivity/ipdevice.go"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors. SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Validation/Interop/GoConnectivity/main.go"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors. SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Validation/Interop/GoConnectivity/tcp.go"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors. SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Validation/Interop/GoConnectivity/transport.go"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors. SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Validation/Interop/GoConnectivity/udp.go"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors. SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Validation/Interop/GoDERP/control/main.go"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors. SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Validation/Interop/GoDERP/controlnoise/main.go"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors. SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Validation/Interop/GoDERP/disco-crypto/main.go"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors. SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Validation/Interop/GoDERP/disco-exchange/main.go"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors. SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Validation/Interop/GoDERP/disco-exchange/main_test.go"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors. SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Validation/Interop/GoDERP/disco/main.go"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors. SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Validation/Interop/GoDERP/peer/main.go"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors. SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Validation/Interop/GoDERP/stun-exchange/main.go"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors. SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Validation/Interop/GoDERP/stun/main.go"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors. SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "Validation/Interop/RustTCPApplications/main.rs"
+    ]
+  },
+  {
+    "notices": [
+      "# Copyright (c) 2026 Swift Tailscale contributors. SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "scripts/benchmarks/check-tcp-option-benchmarks.py"
+    ]
+  },
+  {
+    "notices": [
+      "Sources: etherparse 0.19.0 (MIT OR Apache-2.0; LICENSE.etherparse) and",
+      "tailscale-rs v0.6.1 (BSD-3-Clause), via the BSD-3-Clause reference generators.",
+      "Copyright (c) 2026 Swift Tailscale contributors. SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "scripts/references/generate-wire-fuzz-seeds.py"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "scripts/keys/go-fixtures/derp/main.go"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026, Swift Tailscale contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "scripts/keys/go-fixtures/main.go"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026, Swift Tailscale contributors.",
+      "// SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "scripts/keys/go-fixtures/text.go"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors. SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "scripts/runtime/DERPLifecycleProbe.rs"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors. SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "scripts/runtime/DiscoRelayPingProbe.rs"
+    ]
+  },
+  {
+    "notices": [
+      "// Copyright (c) 2026 Swift Tailscale contributors. SPDX-License-Identifier: BSD-3-Clause"
+    ],
+    "files": [
+      "scripts/runtime/PathDiscoveryProbe.rs"
+    ]
+  }
+]

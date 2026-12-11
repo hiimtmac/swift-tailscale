@@ -1,0 +1,115 @@
+@Tutorial(time: 10) {
+    @Intro(title: "Trace a Noise handshake") {
+        First read <doc:CryptographicBuildingBlocks>. This walkthrough follows the
+        purpose of each operation; it does not ask you to compute secret bytes.
+        Complete the quiz, then continue to <doc:TunnelSecurity>.
+        @Image(source: "handshake.svg", alt: "A Noise handshake derives directional keys from authenticated handshake state.")
+    }
+    @Section(title: "Follow identity and key state") {
+        @ContentAndMedia {
+            A handshake has to do more than agree on bits. The peers need to bind
+            the exchange to the intended identities, derive keys that depend on
+            the messages they actually saw, and leave with safe traffic keys.
+            Noise combines key agreement, a transcript hash, HKDF and AEAD for
+            these separate roles.
+        }
+        @Steps {
+            @Step {
+                Before starting, the initiator already has the responder's trusted
+                static public key. A fresh ephemeral key will contribute secrecy
+                for this handshake. If the received static key is not trusted,
+                successful X25519 arithmetic alone cannot tell the initiator who
+                answered.
+                @Code(name: "noise-state.txt", file: "handshake-01.txt")
+            }
+            @Step {
+                The peers exchange ephemeral public keys and perform the
+                pattern's X25519 operations. Each shared secret is mixed through
+                HKDF into a chaining key. The chaining key is secret evolving
+                state; it is not the transcript hash and is not itself an
+                application packet key.
+                @Code(name: "noise-state.txt", file: "handshake-02.txt", previousFile: "handshake-01.txt")
+            }
+            @Step {
+                Each ordered handshake message also updates the transcript
+                hash. When a peer encrypts an identity or payload, AEAD
+                authenticates the transcript as context. A valid tag therefore
+                checks the ciphertext and the handshake history represented by
+                that transcript; it still does not grant application access.
+                @Code(name: "noise-state.txt", file: "handshake-03.txt", previousFile: "handshake-02.txt")
+            }
+            @Step {
+                After the pattern completes, the peers derive separate
+                directional session keys. Later packet counters, nonces and
+                replay checks belong to the transport protocol using those keys.
+                Finish the quiz below, then continue to <doc:TunnelSecurity> to
+                compare control-stream and peer-packet protection.
+                @Code(name: "noise-state.txt", file: "handshake-04.txt", previousFile: "handshake-03.txt")
+            }
+        }
+    }
+    @Assessments {
+        @MultipleChoice {
+            Two devices compute the same X25519 shared secret using the public
+            keys they exchanged. What does that fact establish by itself?
+            @Choice(isCorrect: false) {
+                It establishes that each public key belongs to the intended device.
+                @Justification {
+                    Key agreement does not authenticate a public key. An attacker
+                    could substitute a key unless a trusted identity binding or
+                    an authenticated protocol checks it. Continue to
+                    <doc:TunnelSecurity> after the quiz.
+                }
+            }
+            @Choice(isCorrect: true) {
+                The two calculations agree on secret material, but identity still needs authentication.
+                @Justification {
+                    X25519 lets the holders of the matching private keys derive
+                    the same shared secret. It does not say whose public key was
+                    used. Noise authenticates static identities as part of its
+                    pattern. Continue to <doc:TunnelSecurity> after the quiz.
+                }
+            }
+            @Choice(isCorrect: false) {
+                It establishes that later packets are authorized for every application.
+                @Justification {
+                    A shared secret is cryptographic input, not an access policy.
+                    The receiver still authenticates packets and applies its
+                    configured packet grants. Continue to <doc:TunnelSecurity>
+                    after the quiz.
+                }
+            }
+        }
+        @MultipleChoice {
+            Why does the handshake derive a send key and a receive key instead
+            of using one traffic key in both directions?
+            @Choice(isCorrect: true) {
+                Each direction can maintain its own key and nonce sequence.
+                @Justification {
+                    Separate directional keys keep each sender's nonce use
+                    independent and let the roles map the same key schedule to
+                    opposite local directions. The exact mapping is fixed by
+                    the protocol. Continue to <doc:TunnelSecurity> after the
+                    quiz.
+                }
+            }
+            @Choice(isCorrect: false) {
+                A receive key can decrypt packets even when their authentication tag is invalid.
+                @Justification {
+                    Both directions still use authenticated encryption. A
+                    receiver accepts plaintext only after its tag verifies.
+                    Continue to <doc:TunnelSecurity> after the quiz.
+                }
+            }
+            @Choice(isCorrect: false) {
+                Separate keys make the transcript hash unnecessary.
+                @Justification {
+                    The transcript hash and traffic keys serve different jobs.
+                    The transcript binds the handshake messages; the split
+                    derives later traffic keys. Continue to <doc:TunnelSecurity>
+                    after the quiz.
+                }
+            }
+        }
+    }
+}

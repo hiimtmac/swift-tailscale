@@ -1,0 +1,34 @@
+@Tutorials(name: "Tailscale Systems") {
+    @Intro(title: "Guided systems walkthroughs") {
+        Follow <doc:Tailscale> for the full article, tutorial and quiz sequence.
+        This index collects the three demonstrations in that same order.
+        @Image(source: "packet-journey.svg", alt: "A connection combines name resolution, routing, encryption, transport and socket delivery.")
+    }
+    @Volume(name: "Cryptography") {
+        Trace the separate roles of handshake primitives before following packets.
+        @Image(source: "handshake.svg", alt: "Authenticated handshake state produces separate directional traffic keys.")
+        @Chapter(name: "Noise handshake") {
+            Read <doc:CryptographicBuildingBlocks> first, then check your reasoning about identity, key agreement and directional keys.
+            @Image(source: "handshake.svg", alt: "A handshake moves from trusted peer keys through shared secret mixing and transcript authentication to separate send and receive keys.")
+            @TutorialReference(tutorial: "doc:CryptographicHandshakeWalkthrough")
+        }
+    }
+    @Volume(name: "Overlay routing") {
+        Trace how a destination address selects a matching route and next hop.
+        @Image(source: "route-lookup.svg", alt: "Three increasingly specific routes form a path from the broad 10.0.0.0/8 route to the 10.1.2.0/24 route.")
+        @Chapter(name: "Longest-prefix match") {
+            Read <doc:BART>, then work through overlapping IPv4 prefixes and check your reasoning.
+            @Image(source: "route-lookup.svg", alt: "A destination inside 10.1.2.0/24 selects peer-ci; broader routes remain fallbacks.")
+            @TutorialReference(tutorial: "doc:BARTRouteWalkthrough")
+        }
+    }
+    @Volume(name: "Packet delivery") {
+        Combine the earlier concepts in one connection from a name to a socket.
+        @Image(source: "packet-journey.svg", alt: "A tailnet packet moves through resolution, routing, encryption, policy and delivery.")
+        @Chapter(name: "One tailnet connection") {
+            Read <doc:UserspaceNetworkStack>, then follow a hostname through routing, the encrypted underlay and the receiving socket.
+            @Image(source: "packet-journey.svg", alt: "The receiving peer authenticates traffic, applies policy and delivers accepted bytes to the socket.")
+            @TutorialReference(tutorial: "doc:PacketJourney")
+        }
+    }
+}

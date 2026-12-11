@@ -1,0 +1,23 @@
+# Monthly dependency update pull requests for SwiftPM and GitHub Actions, for
+# releases at least a week old.
+version: 2
+updates:
+  - package-ecosystem: swift
+    directories:
+      - "/"
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+      # Exempt while its releases are younger than the cooldown, which
+      # fails the Swift update ("Illformed requirement"); the fork moves only
+      # through the reviewed swift-serialization record anyway.
+      exclude:
+        - "github.com/hiimtmac/swift-serialization"
+    open-pull-requests-limit: 10
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7

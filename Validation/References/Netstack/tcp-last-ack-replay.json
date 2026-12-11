@@ -1,0 +1,12 @@
+{
+  "revision": "850e4b73deeaff22d18c438ae6df59b71c592541",
+  "reviewed_on": "2026-12-11",
+  "fixture_sha256": "d9a29bc45c2ced03f9cd16260b0fbc6238a3c4fb46226a9385c49236f5aa82e0",
+  "driver_sha256": "f2ce6ac2d9418bf6547bc3dc671656e7ec80890f2d36bb380e599c2a67023f64",
+  "smoltcp": {
+    "version": "0.14.0",
+    "source": "registry+https://github.com/rust-lang/crates.io-index",
+    "checksum": "b6f8b28ad56c6e35524a37dd492af5d1a47e31e1a4d175cd12f89c075f01980f"
+  },
+  "rationale": "Separate current replay of the historical capture. The driver uses the unchanged smoltcp 0.14.0 re-export; original capture revision and expected transcript stay unchanged. 17.15p: smoltcp is unchanged at a2a56c4; the reference build selects socket-tcp-cubic explicitly because the wrapper no longer enables it. 17.15ab: smoltcp 0.14.0 and its checksum are unchanged at 850e4b7, and the wrapper's TCP socket source is unchanged."
+}

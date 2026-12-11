@@ -1,0 +1,66 @@
+// Copyright (c) Tailscale Inc & AUTHORS
+// SPDX-License-Identifier: BSD-3-Clause
+
+import BART
+import Benchmark
+import Compatibility
+import Netstack
+import Tunnel
+
+/// Supplemental timing decomposition; the canonical Echo64 workloads stay unchanged.
+enum TCPPerformanceBenchmarks {
+	static func register() {
+		let configuration = Benchmark.Configuration(
+			metrics: [.wallClock, .mallocCountTotal, .mallocBytesCount],
+			maxDuration: .seconds(3),
+			maxIterations: 1_000_000
+		)
+		for ipv6 in [false, true] {
+			let inputs = tcpInputs(ipv6: ipv6)
+			Benchmark("tcpDiagnostic.\(ipv6 ? 6 : 4).setup", configuration: configuration) { _ in
+				var stack = StackInterface(configuration: .init())
+				blackHole(connect(&stack, inputs: inputs, ipv6: ipv6))
+			}
+			Benchmark("tcpDiagnostic.\(ipv6 ? 6 : 4).established64", configuration: configuration) { benchmark in
+				var stack = StackInterface(configuration: .init())
+				let handle = connect(&stack, inputs: inputs, ipv6: ipv6)
+				benchmark.startMeasurement()
+				var total = 0
+				for index in 1..<inputs.count {
+					_ = stack.process(tcpInputPacket(inputs[index]), now: .zero)
+					switch try! stack.receiveTCP(handle, maximumLength: nil) {
+					case .data(let packet):
+						total += packet.count
+						precondition(try! stack.sendTCP(handle, bytes: packet.bytes) == 64)
+					default: preconditionFailure("TCP diagnostic failed to receive")
+					}
+					let output = stack.pollTCP(now: .zero)
+					for index in output.indices { total += output[index].count }
+				}
+				benchmark.stopMeasurement()
+				precondition(total == (ipv6 ? 12032 : 10752))
+				blackHole(total)
+			}
+		}
+	}
+
+	private static func connect(
+		_ stack: inout StackInterface,
+		inputs: [[UInt8]],
+		ipv6: Bool
+	) -> TCPHandle {
+		let local: IPAddress =
+			ipv6 ? .v6([0xfd, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]) : .v4([127, 0, 0, 1])
+		let remote: IPAddress =
+			ipv6 ? .v6([0xfd, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2]) : .v4([127, 0, 0, 2])
+		try! stack.setAddresses([local])
+		let handle = try! stack.connectTCP(
+			from: .init(address: local, port: 80),
+			to: .init(address: remote, port: 49500)
+		)
+		_ = stack.pollTCP(now: .zero)
+		_ = stack.process(tcpInputPacket(inputs[0]), now: .zero)
+		_ = stack.pollTCP(now: .zero)
+		return handle
+	}
+}

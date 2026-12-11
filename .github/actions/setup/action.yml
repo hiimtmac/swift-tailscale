@@ -1,0 +1,110 @@
+# Shared CI setup for every swift-* repository: "setup, then make TARGET".
+#
+# Installs the package's pinned Swift (`.swift-version`, through swiftly) on
+# Linux or selects the newest Xcode 27 on the `xcode-27` macOS runners, lets
+# git read the private sibling repositories with DEPS_PAT while they are
+# private, and checks out the core repository's shared tooling (scripts/*.mk,
+# android.py, test-tsan.py, docs.py) beside the package as `swift-tailscale`,
+# the same layout as the monorepo, so `make` resolves `../swift-tailscale`.
+#
+# While the repositories are private, the repository that hosts this action
+# must allow access from the others (Settings > Actions > General > Access).
+name: Set up swift-tailscale CI
+description: Install the pinned toolchain, private dependency access and the core tooling.
+inputs:
+  package-path:
+    description: The checked-out package directory, relative to the workspace.
+    required: true
+  deps-token:
+    description: Read-only token for the private sibling repositories (DEPS_PAT); empty once they are public.
+    required: false
+    default: ''
+  core-ref:
+    description: The swift-tailscale revision that provides the shared tooling.
+    required: false
+    default: main
+  cache:
+    description: Cache the package's .build under this job name (for example test or release); empty disables caching.
+    required: false
+    default: ''
+runs:
+  using: composite
+  steps:
+    # An empty credential.helper drops the image's helpers (osxkeychain on
+    # macOS), so no git fetch waits on a keychain prompt. actions/checkout
+    # copies this global configuration, so it applies to the checkout too.
+    - name: Git credentials
+      shell: bash
+      run: git config --global credential.helper ''
+
+    - name: Core tooling
+      if: inputs.package-path != 'swift-tailscale'
+      uses: actions/checkout@v7
+      with:
+        repository: hiimtmac/swift-tailscale
+        ref: ${{ inputs.core-ref }}
+        path: swift-tailscale
+        token: ${{ inputs.deps-token != '' && inputs.deps-token || github.token }}
+
+    # After the checkout above, which authenticates with its own token: the
+    # rewrite is for SwiftPM's git fetches.
+    - name: Private sibling repositories
+      if: inputs.deps-token != ''
+      shell: bash
+      env:
+        TOKEN: ${{ inputs.deps-token }}
+      run: |
+        git config --global url."https://x-access-token:${TOKEN}@github.com/hiimtmac/".insteadOf "https://github.com/hiimtmac/"
+
+    - name: Swift (Linux, swiftly)
+      if: runner.os == 'Linux'
+      shell: bash
+      working-directory: ${{ inputs.package-path }}
+      run: |
+        set -euo pipefail
+        version="$(cat .swift-version)"
+        cd "$RUNNER_TEMP"
+        curl -fsSLO "https://download.swift.org/swiftly/linux/swiftly-$(uname -m).tar.gz"
+        tar -xzf "swiftly-$(uname -m).tar.gz"
+        ./swiftly init --quiet-shell-followup --assume-yes --skip-install
+        . "${SWIFTLY_HOME_DIR:-$HOME/.local/share/swiftly}/env.sh"
+        swiftly install --assume-yes --use --post-install-file post-install.sh "$version"
+        if [ -f post-install.sh ]; then sudo bash post-install.sh; fi
+        echo "${SWIFTLY_BIN_DIR:-$HOME/.local/share/swiftly/bin}" >> "$GITHUB_PATH"
+        echo "SWIFTLY_HOME_DIR=${SWIFTLY_HOME_DIR:-$HOME/.local/share/swiftly}" >> "$GITHUB_ENV"
+
+    - name: Xcode 27 (macOS)
+      if: runner.os == 'macOS'
+      shell: bash
+      run: |
+        set -euo pipefail
+        # The newest released Xcode 27 on the image (no beta or release candidate).
+        xcode="$(ls -d /Applications/Xcode_27*.app | grep -viE 'beta|release_candidate|_rc' | sort -V | tail -1)"
+        echo "DEVELOPER_DIR=$xcode/Contents/Developer" >> "$GITHUB_ENV"
+
+    - name: Toolchain
+      shell: bash
+      run: swift --version
+
+    # The key names the exact compiler, the dependency inputs (the package
+    # manifest and the core's reviewed pins) and the commit. Caches are
+    # immutable, so the commit makes every successful run save a fresh build
+    # instead of reusing the first one forever; a prefix match restores the most
+    # recent build of the same job, and SwiftPM re-resolves and rebuilds
+    # whatever changed, so an older cache costs compilation, never correctness.
+    # A re-run with debug logging enabled skips the cache for a clean build.
+    - name: Cache key
+      id: cache-key
+      if: inputs.cache != ''
+      shell: bash
+      run: echo "compiler=$(swift --version 2>&1 | head -1 | shasum -a 256 | cut -c1-12)" >> "$GITHUB_OUTPUT"
+
+    - name: Build cache
+      if: inputs.cache != '' && runner.debug != '1'
+      uses: actions/cache@v6
+      with:
+        path: ${{ inputs.package-path }}/.build
+        key: build-${{ inputs.cache }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.cache-key.outputs.compiler }}-${{ hashFiles(format('{0}/Package.swift', inputs.package-path), 'swift-tailscale/Package.resolved') }}-${{ github.sha }}
+        restore-keys: |
+          build-${{ inputs.cache }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.cache-key.outputs.compiler }}-${{ hashFiles(format('{0}/Package.swift', inputs.package-path), 'swift-tailscale/Package.resolved') }}-
+          build-${{ inputs.cache }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.cache-key.outputs.compiler }}-

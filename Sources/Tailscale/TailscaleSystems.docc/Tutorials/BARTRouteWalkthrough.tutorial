@@ -1,0 +1,56 @@
+@Tutorial(time: 8) {
+    @Intro(title: "Trace a route lookup") {
+        Work through overlapping routes and decide which peer should receive each destination.
+        Read <doc:BART> first if longest-prefix matching is new to you.
+        @Image(source: "route-lookup.svg", alt: "Three overlapping routes select the most specific matching peer.")
+    }
+    @Section(title: "Choose the most specific matching prefix") {
+        @ContentAndMedia {
+            The routing table contains `10.0.0.0/8 → peer-east`, `10.1.0.0/16 → peer-build`, and `10.1.2.0/24 → peer-ci`. A prefix matches only when the destination begins with all of its fixed bits. Among the matching prefixes, the one with the greatest prefix length wins.
+        }
+        @Steps {
+            @Step {
+                For destination `10.1.2.9`, check each prefix. It begins with `10`, `10.1`, and `10.1.2`, so all three routes match.
+                @Code(name: "route-lookup.txt", file: "routes-01.txt")
+            }
+            @Step {
+                Compare the matching prefix lengths: 8, 16 and 24. `/24` fixes the most leading bits, so the lookup returns `peer-ci`. A tree lookup reaches this specific route after passing the broader matching routes.
+                @Code(name: "route-lookup.txt", file: "routes-02.txt", previousFile: "routes-01.txt")
+            }
+            @Step {
+                Now consider `10.1.8.4`. It does not begin with `10.1.2`, so `/24` is not a candidate. `/16` and `/8` still match; `/16` wins and returns `peer-build`.
+                @Code(name: "route-lookup.txt", file: "routes-03.txt", previousFile: "routes-02.txt")
+            }
+            @Step {
+                For `10.9.0.1`, only `/8` matches, so `peer-east` is selected. For a destination outside `10.0.0.0/8`, this table has no matching route. Complete the check below, then continue to <doc:PacketPolicy> to see why route selection and access grants are separate decisions.
+                @Code(name: "route-lookup.txt", file: "routes-04.txt", previousFile: "routes-03.txt")
+            }
+        }
+    }
+    @Assessments {
+        @MultipleChoice {
+            The table has routes `10.0.0.0/8 → A`, `10.1.0.0/16 → B` and `10.1.2.0/24 → C`. Which route handles `10.1.3.9`?
+            @Choice(isCorrect: true) {
+                `10.1.0.0/16 → B`
+                @Justification {
+                    `/8` and `/16` contain the address. `/24` does not because `10.1.3` differs from `10.1.2`. The more-specific matching route is `/16`.
+                    Continue to <doc:PacketPolicy> to see why a route does not itself grant access.
+                }
+            }
+            @Choice(isCorrect: false) {
+                `10.1.2.0/24 → C`
+                @Justification {
+                    A longer prefix only wins when it matches. `10.1.3.9` is outside the `10.1.2.0/24` network.
+                    Continue to <doc:PacketPolicy> to see why a route does not itself grant access.
+                }
+            }
+            @Choice(isCorrect: false) {
+                `10.0.0.0/8 → A`
+                @Justification {
+                    `/8` matches, but `/16` also matches and fixes more leading bits, so `/8` is only the fallback.
+                    Continue to <doc:PacketPolicy> to see why a route does not itself grant access.
+                }
+            }
+        }
+    }
+}

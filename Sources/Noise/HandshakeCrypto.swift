@@ -1,0 +1,87 @@
+// Copyright (c) Tailscale Inc & AUTHORS
+// SPDX-License-Identifier: BSD-3-Clause
+
+import CryptoPrimitives
+import Keys
+
+// Translate the two primitive error types without erasing the handshake's
+// typed-throws contract. No cryptographic operations are implemented here.
+extension State {
+	consuming func handshakeDH<Purpose: KeyAgreementPurpose>(
+		_ key: borrowing PrivateKey<Purpose>,
+		_ peer: PublicKey<Purpose>
+	) throws(HandshakeError) -> StateWithAead {
+		do { return try mixDH(privateKey: key, publicKey: peer) } catch {
+			throw .invalidPublicKey
+		}
+	}
+}
+
+extension StateWithAead {
+	consuming func handshakeDH<Purpose: KeyAgreementPurpose>(
+		_ key: borrowing PrivateKey<Purpose>,
+		_ peer: PublicKey<Purpose>
+	) throws(HandshakeError) -> StateWithAead {
+		do { return try mixDH(privateKey: key, publicKey: peer) } catch {
+			throw .invalidPublicKey
+		}
+	}
+
+	consuming func handshakeSeal(
+		_ message: inout MutableSpan<UInt8>,
+		tag: inout InlineArray<16, UInt8>
+	) throws(HandshakeError) -> State {
+		do { return try seal(inPlace: &message, tag: &tag) } catch {
+			throw .encryptionFailed
+		}
+	}
+
+	consuming func handshakeOpen(
+		_ message: inout MutableSpan<UInt8>,
+		tag: InlineArray<16, UInt8>
+	) throws(HandshakeError) -> State {
+		do { return try open(inPlace: &message, tag: tag) } catch {
+			throw .authenticationFailed
+		}
+	}
+}
+
+extension StateWithAead {
+	consuming func handshakeSealKeepingKey(
+		_ message: inout MutableSpan<UInt8>,
+		tag: inout InlineArray<16, UInt8>
+	) throws(HandshakeError) -> StateWithSecondNonce {
+		do { return try sealKeepingKey(inPlace: &message, tag: &tag) } catch {
+			throw .encryptionFailed
+		}
+	}
+
+	consuming func handshakeOpenKeepingKey(
+		_ message: inout MutableSpan<UInt8>,
+		tag: InlineArray<16, UInt8>
+	) throws(HandshakeError) -> StateWithSecondNonce {
+		do { return try openKeepingKey(inPlace: &message, tag: tag) } catch {
+			throw .authenticationFailed
+		}
+	}
+}
+
+extension StateWithSecondNonce {
+	consuming func handshakeSeal(
+		_ message: inout MutableSpan<UInt8>,
+		tag: inout InlineArray<16, UInt8>
+	) throws(HandshakeError) -> State {
+		do { return try seal(inPlace: &message, tag: &tag) } catch {
+			throw .encryptionFailed
+		}
+	}
+
+	consuming func handshakeOpen(
+		_ message: inout MutableSpan<UInt8>,
+		tag: InlineArray<16, UInt8>
+	) throws(HandshakeError) -> State {
+		do { return try open(inPlace: &message, tag: tag) } catch {
+			throw .authenticationFailed
+		}
+	}
+}

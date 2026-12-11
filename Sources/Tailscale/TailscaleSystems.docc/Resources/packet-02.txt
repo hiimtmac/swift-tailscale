@@ -1,0 +1,8 @@
+Illustrative connection trace (not packet bytes or executable code)
+Peers are enrolled and share an established WireGuard session.
+The payload shown is a small message after TCP setup completes.
+
+Resolve: build.tailnet.example -> 100.64.0.2
+Keep hostname: build.tailnet.example (for application TLS/HTTP)
+TCP setup: complete for this illustration
+Inner packet: 100.64.0.1:53000 -> 100.64.0.2:443, TCP, "hello"

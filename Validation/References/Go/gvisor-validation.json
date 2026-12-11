@@ -1,0 +1,5836 @@
+{
+  "baseline": "72c79a35ac544b9e3f47e5ea94a12afcff5a984f",
+  "validation_archive": {
+    "sha256": "28abd5c5c2b33177a6f3bb22abb105963e7869b4226b3e515f87e78956a74074",
+    "entries": 317,
+    "bytes": 3287298
+  },
+  "public_archive": {
+    "sha256": "cd3980d67e247c0c7dda6410afc69c6f57dd21f14ed0ca3ebd84af2c40a9311f",
+    "captures": [
+      ".build/f16-profile",
+      ".build/followups-16/relay-baseline",
+      ".build/followups-16/relay-packets",
+      ".build/followups-16/relay-packets-v2",
+      ".build/f16-sender-state",
+      ".build/f16-sender-v2",
+      ".build/f16-rto-candidate",
+      ".build/f16-current-rto",
+      ".build/f16-large-pilot",
+      ".build/f16-p0bd",
+      ".build/f16-p0ad",
+      ".build/f16-p0bc",
+      ".build/f16-p0ac",
+      ".build/f16-p0br",
+      ".build/f16-p0ar",
+      ".build/f16-p0bs",
+      ".build/f16-p0as",
+      ".build/f16-p0bf",
+      ".build/f16-p0af",
+      ".build/f16-p1ad",
+      ".build/f16-p1bd",
+      ".build/f16-p1ac",
+      ".build/f16-p1bc",
+      ".build/f16-p1ar",
+      ".build/f16-p1br",
+      ".build/f16-p1as",
+      ".build/f16-p1bs",
+      ".build/f16-p1af",
+      ".build/f16-p1bf",
+      ".build/f16-p2bd",
+      ".build/f16-p2ad",
+      ".build/f16-p2bc",
+      ".build/f16-p2ac",
+      ".build/f16-p2br",
+      ".build/f16-p2ar",
+      ".build/f16-p2bs",
+      ".build/f16-p2as",
+      ".build/f16-p2bf",
+      ".build/f16-p2af",
+      ".build/f16-ref-d",
+      ".build/f16-ref-f"
+    ]
+  },
+  "headline_captures": {
+    "public-pairs.json": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "<repo>/.build/f16b/scripts/benchmark-four-way.py",
+          "--skip-build",
+          "--candidate",
+          "tswift",
+          "--scenario",
+          "direct",
+          "--connections",
+          "1",
+          "--samples",
+          "1",
+          "--bytes",
+          "67108864",
+          "--output",
+          "<repo>/.build/f16-p0bd"
+        ],
+        "variant": "b",
+        "round": 0,
+        "exit": 0,
+        "capture": "<repo>/.build/f16-p0bd"
+      },
+      {
+        "command": [
+          "/usr/bin/python3",
+          "<repo>/scripts/benchmark-four-way.py",
+          "--skip-build",
+          "--candidate",
+          "tswift",
+          "--scenario",
+          "direct",
+          "--connections",
+          "1",
+          "--samples",
+          "1",
+          "--bytes",
+          "67108864",
+          "--output",
+          "<repo>/.build/f16-p0ad"
+        ],
+        "variant": "a",
+        "round": 0,
+        "exit": 0,
+        "capture": "<repo>/.build/f16-p0ad"
+      },
+      {
+        "command": [
+          "/usr/bin/python3",
+          "<repo>/.build/f16b/scripts/benchmark-four-way.py",
+          "--skip-build",
+          "--candidate",
+          "tswift",
+          "--scenario",
+          "direct",
+          "--connections",
+          "8",
+          "--samples",
+          "1",
+          "--bytes",
+          "4194304",
+          "--output",
+          "<repo>/.build/f16-p0bc"
+        ],
+        "variant": "b",
+        "round": 0,
+        "exit": 0,
+        "capture": "<repo>/.build/f16-p0bc"
+      },
+      {
+        "command": [
+          "/usr/bin/python3",
+          "<repo>/scripts/benchmark-four-way.py",
+          "--skip-build",
+          "--candidate",
+          "tswift",
+          "--scenario",
+          "direct",
+          "--connections",
+          "8",
+          "--samples",
+          "1",
+          "--bytes",
+          "4194304",
+          "--output",
+          "<repo>/.build/f16-p0ac"
+        ],
+        "variant": "a",
+        "round": 0,
+        "exit": 0,
+        "capture": "<repo>/.build/f16-p0ac"
+      },
+      {
+        "command": [
+          "/usr/bin/python3",
+          "<repo>/.build/f16b/scripts/benchmark-four-way.py",
+          "--skip-build",
+          "--candidate",
+          "tswift",
+          "--scenario",
+          "relay",
+          "--connections",
+          "1",
+          "--samples",
+          "1",
+          "--bytes",
+          "4194304",
+          "--output",
+          "<repo>/.build/f16-p0br"
+        ],
+        "variant": "b",
+        "round": 0,
+        "exit": 0,
+        "capture": "<repo>/.build/f16-p0br"
+      },
+      {
+        "command": [
+          "/usr/bin/python3",
+          "<repo>/scripts/benchmark-four-way.py",
+          "--skip-build",
+          "--candidate",
+          "tswift",
+          "--scenario",
+          "relay",
+          "--connections",
+          "1",
+          "--samples",
+          "1",
+          "--bytes",
+          "4194304",
+          "--output",
+          "<repo>/.build/f16-p0ar"
+        ],
+        "variant": "a",
+        "round": 0,
+        "exit": 0,
+        "capture": "<repo>/.build/f16-p0ar"
+      },
+      {
+        "command": [
+          "/usr/bin/python3",
+          "<repo>/.build/f16b/scripts/benchmark-four-way.py",
+          "--skip-build",
+          "--candidate",
+          "tswift",
+          "--scenario",
+          "relay",
+          "--connections",
+          "8",
+          "--samples",
+          "1",
+          "--bytes",
+          "4194304",
+          "--output",
+          "<repo>/.build/f16-p0bs"
+        ],
+        "variant": "b",
+        "round": 0,
+        "exit": 1,
+        "capture": "<repo>/.build/f16-p0bs"
+      },
+      {
+        "command": [
+          "/usr/bin/python3",
+          "<repo>/scripts/benchmark-four-way.py",
+          "--skip-build",
+          "--candidate",
+          "tswift",
+          "--scenario",
+          "relay",
+          "--connections",
+          "8",
+          "--samples",
+          "1",
+          "--bytes",
+          "4194304",
+          "--output",
+          "<repo>/.build/f16-p0as"
+        ],
+        "variant": "a",
+        "round": 0,
+        "exit": 1,
+        "capture": "<repo>/.build/f16-p0as"
+      },
+      {
+        "command": [
+          "/usr/bin/python3",
+          "<repo>/.build/f16b/scripts/benchmark-four-way.py",
+          "--skip-build",
+          "--candidate",
+          "tswift",
+          "--scenario",
+          "direct",
+          "--connections",
+          "1",
+          "--samples",
+          "1",
+          "--bytes",
+          "67108864",
+          "--output",
+          "<repo>/.build/f16-p0bf",
+          "--filter-rules",
+          "1024"
+        ],
+        "variant": "b",
+        "round": 0,
+        "exit": 0,
+        "capture": "<repo>/.build/f16-p0bf"
+      },
+      {
+        "command": [
+          "/usr/bin/python3",
+          "<repo>/scripts/benchmark-four-way.py",
+          "--skip-build",
+          "--candidate",
+          "tswift",
+          "--scenario",
+          "direct",
+          "--connections",
+          "1",
+          "--samples",
+          "1",
+          "--bytes",
+          "67108864",
+          "--output",
+          "<repo>/.build/f16-p0af",
+          "--filter-rules",
+          "1024"
+        ],
+        "variant": "a",
+        "round": 0,
+        "exit": 0,
+        "capture": "<repo>/.build/f16-p0af"
+      },
+      {
+        "command": [
+          "/usr/bin/python3",
+          "<repo>/scripts/benchmark-four-way.py",
+          "--skip-build",
+          "--candidate",
+          "tswift",
+          "--scenario",
+          "direct",
+          "--connections",
+          "1",
+          "--samples",
+          "1",
+          "--bytes",
+          "67108864",
+          "--output",
+          "<repo>/.build/f16-p1ad"
+        ],
+        "variant": "a",
+        "round": 1,
+        "exit": 0,
+        "capture": "<repo>/.build/f16-p1ad"
+      },
+      {
+        "command": [
+          "/usr/bin/python3",
+          "<repo>/.build/f16b/scripts/benchmark-four-way.py",
+          "--skip-build",
+          "--candidate",
+          "tswift",
+          "--scenario",
+          "direct",
+          "--connections",
+          "1",
+          "--samples",
+          "1",
+          "--bytes",
+          "67108864",
+          "--output",
+          "<repo>/.build/f16-p1bd"
+        ],
+        "variant": "b",
+        "round": 1,
+        "exit": 0,
+        "capture": "<repo>/.build/f16-p1bd"
+      },
+      {
+        "command": [
+          "/usr/bin/python3",
+          "<repo>/scripts/benchmark-four-way.py",
+          "--skip-build",
+          "--candidate",
+          "tswift",
+          "--scenario",
+          "direct",
+          "--connections",
+          "8",
+          "--samples",
+          "1",
+          "--bytes",
+          "4194304",
+          "--output",
+          "<repo>/.build/f16-p1ac"
+        ],
+        "variant": "a",
+        "round": 1,
+        "exit": 0,
+        "capture": "<repo>/.build/f16-p1ac"
+      },
+      {
+        "command": [
+          "/usr/bin/python3",
+          "<repo>/.build/f16b/scripts/benchmark-four-way.py",
+          "--skip-build",
+          "--candidate",
+          "tswift",
+          "--scenario",
+          "direct",
+          "--connections",
+          "8",
+          "--samples",
+          "1",
+          "--bytes",
+          "4194304",
+          "--output",
+          "<repo>/.build/f16-p1bc"
+        ],
+        "variant": "b",
+        "round": 1,
+        "exit": 0,
+        "capture": "<repo>/.build/f16-p1bc"
+      },
+      {
+        "command": [
+          "/usr/bin/python3",
+          "<repo>/scripts/benchmark-four-way.py",
+          "--skip-build",
+          "--candidate",
+          "tswift",
+          "--scenario",
+          "relay",
+          "--connections",
+          "1",
+          "--samples",
+          "1",
+          "--bytes",
+          "4194304",
+          "--output",
+          "<repo>/.build/f16-p1ar"
+        ],
+        "variant": "a",
+        "round": 1,
+        "exit": 0,
+        "capture": "<repo>/.build/f16-p1ar"
+      },
+      {
+        "command": [
+          "/usr/bin/python3",
+          "<repo>/.build/f16b/scripts/benchmark-four-way.py",
+          "--skip-build",
+          "--candidate",
+          "tswift",
+          "--scenario",
+          "relay",
+          "--connections",
+          "1",
+          "--samples",
+          "1",
+          "--bytes",
+          "4194304",
+          "--output",
+          "<repo>/.build/f16-p1br"
+        ],
+        "variant": "b",
+        "round": 1,
+        "exit": 0,
+        "capture": "<repo>/.build/f16-p1br"
+      },
+      {
+        "command": [
+          "/usr/bin/python3",
+          "<repo>/scripts/benchmark-four-way.py",
+          "--skip-build",
+          "--candidate",
+          "tswift",
+          "--scenario",
+          "relay",
+          "--connections",
+          "8",
+          "--samples",
+          "1",
+          "--bytes",
+          "4194304",
+          "--output",
+          "<repo>/.build/f16-p1as"
+        ],
+        "variant": "a",
+        "round": 1,
+        "exit": 1,
+        "capture": "<repo>/.build/f16-p1as"
+      },
+      {
+        "command": [
+          "/usr/bin/python3",
+          "<repo>/.build/f16b/scripts/benchmark-four-way.py",
+          "--skip-build",
+          "--candidate",
+          "tswift",
+          "--scenario",
+          "relay",
+          "--connections",
+          "8",
+          "--samples",
+          "1",
+          "--bytes",
+          "4194304",
+          "--output",
+          "<repo>/.build/f16-p1bs"
+        ],
+        "variant": "b",
+        "round": 1,
+        "exit": 0,
+        "capture": "<repo>/.build/f16-p1bs"
+      },
+      {
+        "command": [
+          "/usr/bin/python3",
+          "<repo>/scripts/benchmark-four-way.py",
+          "--skip-build",
+          "--candidate",
+          "tswift",
+          "--scenario",
+          "direct",
+          "--connections",
+          "1",
+          "--samples",
+          "1",
+          "--bytes",
+          "67108864",
+          "--output",
+          "<repo>/.build/f16-p1af",
+          "--filter-rules",
+          "1024"
+        ],
+        "variant": "a",
+        "round": 1,
+        "exit": 0,
+        "capture": "<repo>/.build/f16-p1af"
+      },
+      {
+        "command": [
+          "/usr/bin/python3",
+          "<repo>/.build/f16b/scripts/benchmark-four-way.py",
+          "--skip-build",
+          "--candidate",
+          "tswift",
+          "--scenario",
+          "direct",
+          "--connections",
+          "1",
+          "--samples",
+          "1",
+          "--bytes",
+          "67108864",
+          "--output",
+          "<repo>/.build/f16-p1bf",
+          "--filter-rules",
+          "1024"
+        ],
+        "variant": "b",
+        "round": 1,
+        "exit": 0,
+        "capture": "<repo>/.build/f16-p1bf"
+      },
+      {
+        "command": [
+          "/usr/bin/python3",
+          "<repo>/.build/f16b/scripts/benchmark-four-way.py",
+          "--skip-build",
+          "--candidate",
+          "tswift",
+          "--scenario",
+          "direct",
+          "--connections",
+          "1",
+          "--samples",
+          "1",
+          "--bytes",
+          "67108864",
+          "--output",
+          "<repo>/.build/f16-p2bd"
+        ],
+        "variant": "b",
+        "round": 2,
+        "exit": 0,
+        "capture": "<repo>/.build/f16-p2bd"
+      },
+      {
+        "command": [
+          "/usr/bin/python3",
+          "<repo>/scripts/benchmark-four-way.py",
+          "--skip-build",
+          "--candidate",
+          "tswift",
+          "--scenario",
+          "direct",
+          "--connections",
+          "1",
+          "--samples",
+          "1",
+          "--bytes",
+          "67108864",
+          "--output",
+          "<repo>/.build/f16-p2ad"
+        ],
+        "variant": "a",
+        "round": 2,
+        "exit": 0,
+        "capture": "<repo>/.build/f16-p2ad"
+      },
+      {
+        "command": [
+          "/usr/bin/python3",
+          "<repo>/.build/f16b/scripts/benchmark-four-way.py",
+          "--skip-build",
+          "--candidate",
+          "tswift",
+          "--scenario",
+          "direct",
+          "--connections",
+          "8",
+          "--samples",
+          "1",
+          "--bytes",
+          "4194304",
+          "--output",
+          "<repo>/.build/f16-p2bc"
+        ],
+        "variant": "b",
+        "round": 2,
+        "exit": 0,
+        "capture": "<repo>/.build/f16-p2bc"
+      },
+      {
+        "command": [
+          "/usr/bin/python3",
+          "<repo>/scripts/benchmark-four-way.py",
+          "--skip-build",
+          "--candidate",
+          "tswift",
+          "--scenario",
+          "direct",
+          "--connections",
+          "8",
+          "--samples",
+          "1",
+          "--bytes",
+          "4194304",
+          "--output",
+          "<repo>/.build/f16-p2ac"
+        ],
+        "variant": "a",
+        "round": 2,
+        "exit": 0,
+        "capture": "<repo>/.build/f16-p2ac"
+      },
+      {
+        "command": [
+          "/usr/bin/python3",
+          "<repo>/.build/f16b/scripts/benchmark-four-way.py",
+          "--skip-build",
+          "--candidate",
+          "tswift",
+          "--scenario",
+          "relay",
+          "--connections",
+          "1",
+          "--samples",
+          "1",
+          "--bytes",
+          "4194304",
+          "--output",
+          "<repo>/.build/f16-p2br"
+        ],
+        "variant": "b",
+        "round": 2,
+        "exit": 0,
+        "capture": "<repo>/.build/f16-p2br"
+      },
+      {
+        "command": [
+          "/usr/bin/python3",
+          "<repo>/scripts/benchmark-four-way.py",
+          "--skip-build",
+          "--candidate",
+          "tswift",
+          "--scenario",
+          "relay",
+          "--connections",
+          "1",
+          "--samples",
+          "1",
+          "--bytes",
+          "4194304",
+          "--output",
+          "<repo>/.build/f16-p2ar"
+        ],
+        "variant": "a",
+        "round": 2,
+        "exit": 0,
+        "capture": "<repo>/.build/f16-p2ar"
+      },
+      {
+        "command": [
+          "/usr/bin/python3",
+          "<repo>/.build/f16b/scripts/benchmark-four-way.py",
+          "--skip-build",
+          "--candidate",
+          "tswift",
+          "--scenario",
+          "relay",
+          "--connections",
+          "8",
+          "--samples",
+          "1",
+          "--bytes",
+          "4194304",
+          "--output",
+          "<repo>/.build/f16-p2bs"
+        ],
+        "variant": "b",
+        "round": 2,
+        "exit": 1,
+        "capture": "<repo>/.build/f16-p2bs"
+      },
+      {
+        "command": [
+          "/usr/bin/python3",
+          "<repo>/scripts/benchmark-four-way.py",
+          "--skip-build",
+          "--candidate",
+          "tswift",
+          "--scenario",
+          "relay",
+          "--connections",
+          "8",
+          "--samples",
+          "1",
+          "--bytes",
+          "4194304",
+          "--output",
+          "<repo>/.build/f16-p2as"
+        ],
+        "variant": "a",
+        "round": 2,
+        "exit": 1,
+        "capture": "<repo>/.build/f16-p2as"
+      },
+      {
+        "command": [
+          "/usr/bin/python3",
+          "<repo>/.build/f16b/scripts/benchmark-four-way.py",
+          "--skip-build",
+          "--candidate",
+          "tswift",
+          "--scenario",
+          "direct",
+          "--connections",
+          "1",
+          "--samples",
+          "1",
+          "--bytes",
+          "67108864",
+          "--output",
+          "<repo>/.build/f16-p2bf",
+          "--filter-rules",
+          "1024"
+        ],
+        "variant": "b",
+        "round": 2,
+        "exit": 0,
+        "capture": "<repo>/.build/f16-p2bf"
+      },
+      {
+        "command": [
+          "/usr/bin/python3",
+          "<repo>/scripts/benchmark-four-way.py",
+          "--skip-build",
+          "--candidate",
+          "tswift",
+          "--scenario",
+          "direct",
+          "--connections",
+          "1",
+          "--samples",
+          "1",
+          "--bytes",
+          "67108864",
+          "--output",
+          "<repo>/.build/f16-p2af",
+          "--filter-rules",
+          "1024"
+        ],
+        "variant": "a",
+        "round": 2,
+        "exit": 0,
+        "capture": "<repo>/.build/f16-p2af"
+      }
+    ],
+    "public-references.json": [
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/benchmark-four-way.py",
+          "--skip-build",
+          "--candidate",
+          "go",
+          "--candidate",
+          "rust",
+          "--candidate",
+          "kit",
+          "--scenario",
+          "direct",
+          "--connections",
+          "1",
+          "--samples",
+          "3",
+          "--bytes",
+          "67108864",
+          "--output",
+          "<repo>/.build/f16-ref-d"
+        ],
+        "exit": 0,
+        "capture": "<repo>/.build/f16-ref-d"
+      },
+      {
+        "command": [
+          "/usr/bin/python3",
+          "scripts/benchmark-four-way.py",
+          "--skip-build",
+          "--candidate",
+          "go",
+          "--candidate",
+          "rust",
+          "--candidate",
+          "kit",
+          "--scenario",
+          "direct",
+          "--connections",
+          "1",
+          "--samples",
+          "3",
+          "--bytes",
+          "67108864",
+          "--output",
+          "<repo>/.build/f16-ref-f",
+          "--filter-rules",
+          "1024"
+        ],
+        "exit": 0,
+        "capture": "<repo>/.build/f16-ref-f"
+      }
+    ]
+  },
+  "diagnostic_timings_excluded_from_headlines": true,
+  "commands": [
+    {
+      "label": "public-baseline-build",
+      "command": [
+        "python3",
+        "scripts/four_way/build.py",
+        "tswift"
+      ],
+      "exit_code": 0,
+      "seconds": 64.83
+    },
+    {
+      "label": "relay-baseline-diagnostic",
+      "command": [
+        "python3",
+        "scripts/benchmark-four-way.py",
+        "--skip-build",
+        "--candidate",
+        "tswift",
+        "--candidate",
+        "go",
+        "--scenario",
+        "relay",
+        "--role",
+        "receive",
+        "--connections",
+        "8",
+        "--samples",
+        "1",
+        "--bytes",
+        "4194304",
+        "--relay-diagnostics",
+        "--output",
+        "<repo>/.build/followups-16/relay-baseline"
+      ],
+      "exit_code": 1,
+      "seconds": 105.66
+    },
+    {
+      "label": "capture-gofmt",
+      "command": [
+        "<repo>/.build/tailscale-go/24ee2fd0610e6c505ee4ec061a81215afe119d1f/go/bin/gofmt",
+        "-w",
+        "<repo>/Benchmarks/FourWay/Go/main.go"
+      ],
+      "exit_code": 0,
+      "seconds": 0.03
+    },
+    {
+      "label": "capture-peer-build",
+      "command": [
+        "python3",
+        "scripts/four_way/build.py",
+        "go"
+      ],
+      "exit_code": 0,
+      "seconds": 3.78
+    },
+    {
+      "label": "relay-packet-capture",
+      "command": [
+        "python3",
+        "scripts/benchmark-four-way.py",
+        "--skip-build",
+        "--candidate",
+        "tswift",
+        "--candidate",
+        "go",
+        "--scenario",
+        "relay",
+        "--role",
+        "receive",
+        "--connections",
+        "8",
+        "--samples",
+        "1",
+        "--bytes",
+        "4194304",
+        "--relay-diagnostics",
+        "--output",
+        "<repo>/.build/followups-16/relay-packets"
+      ],
+      "exit_code": 1,
+      "seconds": 100.29
+    },
+    {
+      "label": "iperf-termination",
+      "command": [
+        "python3",
+        "<repo>/.build/followups-16/iperf-termination.py"
+      ],
+      "exit_code": 0,
+      "seconds": 3.62
+    },
+    {
+      "label": "capture-v2-gofmt",
+      "command": [
+        "<repo>/.build/tailscale-go/24ee2fd0610e6c505ee4ec061a81215afe119d1f/go/bin/gofmt",
+        "-w",
+        "<repo>/Benchmarks/FourWay/Go/main.go"
+      ],
+      "exit_code": 0,
+      "seconds": 0.0
+    },
+    {
+      "label": "capture-v2-peer-build",
+      "command": [
+        "python3",
+        "scripts/four_way/build.py",
+        "go"
+      ],
+      "exit_code": 0,
+      "seconds": 5.74
+    },
+    {
+      "label": "relay-packet-capture-v2",
+      "command": [
+        "python3",
+        "scripts/benchmark-four-way.py",
+        "--skip-build",
+        "--candidate",
+        "tswift",
+        "--candidate",
+        "go",
+        "--scenario",
+        "relay",
+        "--role",
+        "receive",
+        "--connections",
+        "8",
+        "--samples",
+        "1",
+        "--bytes",
+        "4194304",
+        "--relay-diagnostics",
+        "--output",
+        "<repo>/.build/followups-16/relay-packets-v2"
+      ],
+      "exit_code": 1,
+      "seconds": 104.14
+    },
+    {
+      "label": "filter-baseline-regression",
+      "command": [
+        "python3",
+        "scripts/validation-swift.py",
+        "test",
+        "--jobs",
+        "1",
+        "--no-parallel",
+        "--filter",
+        "PacketFilterTests"
+      ],
+      "exit_code": 0,
+      "seconds": 24.94
+    },
+    {
+      "label": "filter-baseline-pilot",
+      "command": [
+        "python3",
+        ".build/followups-16/measure.py",
+        "baseline",
+        "followups16-baseline-pilot"
+      ],
+      "exit_code": 0,
+      "seconds": 102.74
+    },
+    {
+      "label": "gvisor-build",
+      "command": [
+        "<repo>/.build/tailscale-go/24ee2fd0610e6c505ee4ec061a81215afe119d1f/go/bin/go",
+        "build",
+        "-p=1",
+        "-o",
+        "<repo>/.build/followups-16/gvisor-recovery",
+        "<repo>/.build/followups-16/gvisor-recovery.go"
+      ],
+      "exit_code": 1,
+      "seconds": 0.09
+    },
+    {
+      "label": "gvisor-build",
+      "command": [
+        "<repo>/.build/tailscale-go/24ee2fd0610e6c505ee4ec061a81215afe119d1f/go/bin/go",
+        "build",
+        "-p=1",
+        "-o",
+        "<repo>/.build/followups-16/gvisor-recovery",
+        "<repo>/.build/followups-16/gvisor-recovery.go"
+      ],
+      "exit_code": 0,
+      "seconds": 0.33
+    },
+    {
+      "label": "gvisor-gso-clean",
+      "command": [
+        "<repo>/.build/followups-16/gvisor-recovery",
+        "-loss=false"
+      ],
+      "exit_code": 0,
+      "seconds": 5.02
+    },
+    {
+      "label": "gvisor-gso-loss",
+      "command": [
+        "<repo>/.build/followups-16/gvisor-recovery"
+      ],
+      "exit_code": 0,
+      "seconds": 5.02
+    },
+    {
+      "label": "gvisor-plain-loss",
+      "command": [
+        "<repo>/.build/followups-16/gvisor-recovery",
+        "-gso=false"
+      ],
+      "exit_code": 0,
+      "seconds": 5.02
+    },
+    {
+      "label": "span-debug",
+      "command": [
+        "python3",
+        "scripts/validation-swift.py",
+        "test",
+        "--jobs",
+        "1",
+        "--no-parallel",
+        "--filter",
+        "PacketFilterTests"
+      ],
+      "exit_code": 0,
+      "seconds": 41.93
+    },
+    {
+      "label": "span-build",
+      "command": [
+        "swift",
+        "build",
+        "--jobs",
+        "1",
+        "-c",
+        "release",
+        "--product",
+        "TailscaleBenchmarks"
+      ],
+      "exit_code": 0,
+      "seconds": 16.42
+    },
+    {
+      "label": "span-pilot",
+      "command": [
+        "python3",
+        "<repo>/.build/followups-16/measure.py",
+        "span",
+        "followups16-span-pilot"
+      ],
+      "exit_code": 0,
+      "seconds": 98.73
+    },
+    {
+      "label": "span-pilot-guard",
+      "command": [
+        "bash",
+        "scripts/check-benchmark-baseline.sh",
+        "followups16-baseline-pilot",
+        "followups16-span-pilot"
+      ],
+      "exit_code": 0,
+      "seconds": 9.65
+    },
+    {
+      "label": "gvisor-host-build",
+      "command": [
+        "<repo>/.build/tailscale-go/24ee2fd0610e6c505ee4ec061a81215afe119d1f/go/bin/go",
+        "build",
+        "-p=1",
+        "-o",
+        "<repo>/.build/followups-16/gvisor-recovery",
+        "<repo>/.build/followups-16/gvisor-recovery.go"
+      ],
+      "exit_code": 0,
+      "seconds": 0.39
+    },
+    {
+      "label": "gvisor-host-gso-clean",
+      "command": [
+        "<repo>/.build/followups-16/gvisor-recovery",
+        "-loss=false"
+      ],
+      "exit_code": 0,
+      "seconds": 5.02
+    },
+    {
+      "label": "gvisor-host-gso-loss",
+      "command": [
+        "<repo>/.build/followups-16/gvisor-recovery"
+      ],
+      "exit_code": 0,
+      "seconds": 5.02
+    },
+    {
+      "label": "gvisor-host-plain-loss",
+      "command": [
+        "<repo>/.build/followups-16/gvisor-recovery",
+        "-gso=false"
+      ],
+      "exit_code": 0,
+      "seconds": 5.02
+    },
+    {
+      "label": "gvisor-warm-build",
+      "command": [
+        "<repo>/.build/tailscale-go/24ee2fd0610e6c505ee4ec061a81215afe119d1f/go/bin/go",
+        "build",
+        "-p=1",
+        "-o",
+        "<repo>/.build/followups-16/gvisor-recovery",
+        "<repo>/.build/followups-16/gvisor-recovery.go"
+      ],
+      "exit_code": 0,
+      "seconds": 0.33
+    },
+    {
+      "label": "gvisor-warm-gso-clean",
+      "command": [
+        "<repo>/.build/followups-16/gvisor-recovery",
+        "-loss=false"
+      ],
+      "exit_code": 0,
+      "seconds": 12.03
+    },
+    {
+      "label": "gvisor-warm-gso-loss",
+      "command": [
+        "<repo>/.build/followups-16/gvisor-recovery"
+      ],
+      "exit_code": 0,
+      "seconds": 12.03
+    },
+    {
+      "label": "gvisor-warm-plain-loss",
+      "command": [
+        "<repo>/.build/followups-16/gvisor-recovery",
+        "-gso=false"
+      ],
+      "exit_code": 0,
+      "seconds": 12.03
+    },
+    {
+      "label": "array-debug",
+      "command": [
+        "python3",
+        "scripts/validation-swift.py",
+        "test",
+        "--jobs",
+        "1",
+        "--no-parallel",
+        "--filter",
+        "PacketFilterTests"
+      ],
+      "exit_code": 0,
+      "seconds": 103.58
+    },
+    {
+      "label": "array-build",
+      "command": [
+        "swift",
+        "build",
+        "--jobs",
+        "1",
+        "-c",
+        "release",
+        "--product",
+        "TailscaleBenchmarks"
+      ],
+      "exit_code": 0,
+      "seconds": 62.78
+    },
+    {
+      "label": "array-pilot",
+      "command": [
+        "python3",
+        "<repo>/.build/followups-16/measure.py",
+        "array",
+        "followups16-array-pilot"
+      ],
+      "exit_code": 0,
+      "seconds": 98.27
+    },
+    {
+      "label": "array-pilot-guard",
+      "command": [
+        "bash",
+        "scripts/check-benchmark-baseline.sh",
+        "followups16-span-pilot",
+        "followups16-array-pilot"
+      ],
+      "exit_code": 2,
+      "seconds": 9.27
+    },
+    {
+      "label": "gvisor-sack-build",
+      "command": [
+        "<repo>/.build/tailscale-go/24ee2fd0610e6c505ee4ec061a81215afe119d1f/go/bin/go",
+        "build",
+        "-p=1",
+        "-o",
+        "<repo>/.build/followups-16/gvisor-recovery",
+        "<repo>/.build/followups-16/gvisor-recovery.go"
+      ],
+      "exit_code": 0,
+      "seconds": 0.4
+    },
+    {
+      "label": "gvisor-sack-gso-clean",
+      "command": [
+        "<repo>/.build/followups-16/gvisor-recovery",
+        "-loss=false"
+      ],
+      "exit_code": 0,
+      "seconds": 12.03
+    },
+    {
+      "label": "gvisor-sack-gso-loss",
+      "command": [
+        "<repo>/.build/followups-16/gvisor-recovery"
+      ],
+      "exit_code": 0,
+      "seconds": 12.03
+    },
+    {
+      "label": "gvisor-sack-plain-loss",
+      "command": [
+        "<repo>/.build/followups-16/gvisor-recovery",
+        "-gso=false"
+      ],
+      "exit_code": 0,
+      "seconds": 12.03
+    },
+    {
+      "label": "go-format",
+      "command": [
+        "<repo>/.build/tailscale-go/24ee2fd0610e6c505ee4ec061a81215afe119d1f/go/bin/gofmt",
+        "-w",
+        "Benchmarks/FourWay/Go/main.go"
+      ],
+      "exit_code": 0,
+      "seconds": 0.03
+    },
+    {
+      "label": "four-way-controls",
+      "command": [
+        "python3",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "scripts/four_way",
+        "-p",
+        "test_*.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.44
+    },
+    {
+      "label": "iperf-completion-final",
+      "command": [
+        "python3",
+        "scripts/check-iperf-completion.py",
+        "--output",
+        "<repo>/.build/followups-16/iperf-completion-final"
+      ],
+      "exit_code": 0,
+      "seconds": 3.43
+    },
+    {
+      "label": "reference-driver-build",
+      "command": [
+        "python3",
+        "scripts/four_way/build.py",
+        "go"
+      ],
+      "exit_code": 0,
+      "seconds": 5.95
+    },
+    {
+      "label": "baseline-large-filter",
+      "command": [
+        "python3",
+        "<repo>/.build/f16b/scripts/benchmark-four-way.py",
+        "--skip-build",
+        "--candidate",
+        "tswift",
+        "--scenario",
+        "direct",
+        "--role",
+        "receive",
+        "--connections",
+        "1",
+        "--samples",
+        "1",
+        "--bytes",
+        "4194304",
+        "--filter-rules",
+        "1024",
+        "--output",
+        "<repo>/.build/f16-large-pilot"
+      ],
+      "exit_code": 0,
+      "seconds": 20.93
+    },
+    {
+      "label": "application-baseline-profile",
+      "command": [
+        "python3",
+        "<repo>/.build/f16b/scripts/profile-four-way.py",
+        "--candidate",
+        "tswift",
+        "--bytes",
+        "268435456",
+        "--output",
+        "<repo>/.build/f16-profile"
+      ],
+      "exit_code": 0,
+      "seconds": 43.18
+    },
+    {
+      "label": "sender-probe-build",
+      "command": [
+        "<repo>/.build/tailscale-go/24ee2fd0610e6c505ee4ec061a81215afe119d1f/go/bin/go",
+        "build",
+        "-mod=readonly",
+        "-p=1",
+        "-overlay=<repo>/.build/followups-16/sender-overlay.json",
+        "-o",
+        "<repo>/.build/followups-16/go-sender-probe",
+        "."
+      ],
+      "exit_code": 1,
+      "seconds": 0.0
+    },
+    {
+      "label": "sender-isolated-probe-build",
+      "command": [
+        "<repo>/.build/tailscale-go/24ee2fd0610e6c505ee4ec061a81215afe119d1f/go/bin/go",
+        "build",
+        "-mod=readonly",
+        "-p=1",
+        "-modfile=<repo>/.build/followups-16/probe.mod",
+        "-o",
+        "<repo>/.build/followups-16/go-sender-probe",
+        "."
+      ],
+      "exit_code": 1,
+      "seconds": 21.48
+    },
+    {
+      "label": "sender-isolated-probe-build",
+      "command": [
+        "<repo>/.build/tailscale-go/24ee2fd0610e6c505ee4ec061a81215afe119d1f/go/bin/go",
+        "build",
+        "-mod=readonly",
+        "-p=1",
+        "-modfile=<repo>/.build/followups-16/probe.mod",
+        "-o",
+        "<repo>/.build/followups-16/go-sender-probe",
+        "."
+      ],
+      "exit_code": 0,
+      "seconds": 9.44
+    },
+    {
+      "label": "relay-sender-state",
+      "command": [
+        "python3",
+        "<repo>/.build/f16b/scripts/benchmark-four-way.py",
+        "--skip-build",
+        "--candidate",
+        "tswift",
+        "--candidate",
+        "go",
+        "--scenario",
+        "relay",
+        "--role",
+        "receive",
+        "--connections",
+        "8",
+        "--samples",
+        "1",
+        "--bytes",
+        "4194304",
+        "--relay-diagnostics",
+        "--output",
+        "<repo>/.build/f16-sender-state"
+      ],
+      "exit_code": 1,
+      "seconds": 98.94
+    },
+    {
+      "label": "batch-baseline-regression",
+      "command": [
+        "python3",
+        "scripts/validation-swift.py",
+        "test",
+        "--jobs",
+        "1",
+        "--no-parallel",
+        "--filter",
+        "PacketBatchesTests"
+      ],
+      "exit_code": 0,
+      "seconds": 26.87
+    },
+    {
+      "label": "batch-baseline-pilot",
+      "command": [
+        "python3",
+        "<repo>/.build/followups-16/measure.py",
+        "array",
+        "followups16-batch-baseline",
+        "--batch-pilot"
+      ],
+      "exit_code": 0,
+      "seconds": 26.69
+    },
+    {
+      "label": "sender-state-v2-build",
+      "command": [
+        "<repo>/.build/tailscale-go/24ee2fd0610e6c505ee4ec061a81215afe119d1f/go/bin/go",
+        "build",
+        "-mod=readonly",
+        "-p=1",
+        "-modfile=<repo>/.build/followups-16/probe.mod",
+        "-o",
+        "<repo>/.build/followups-16/go-sender-probe",
+        "."
+      ],
+      "exit_code": 0,
+      "seconds": 5.58
+    },
+    {
+      "label": "relay-sender-state-v2",
+      "command": [
+        "python3",
+        "<repo>/.build/f16b/scripts/benchmark-four-way.py",
+        "--skip-build",
+        "--candidate",
+        "tswift",
+        "--scenario",
+        "relay",
+        "--role",
+        "receive",
+        "--connections",
+        "8",
+        "--samples",
+        "1",
+        "--bytes",
+        "4194304",
+        "--relay-diagnostics",
+        "--output",
+        "<repo>/.build/f16-sender-v2"
+      ],
+      "exit_code": 1,
+      "seconds": 52.91
+    },
+    {
+      "label": "batch-debug",
+      "command": [
+        "python3",
+        "scripts/validation-swift.py",
+        "test",
+        "--jobs",
+        "1",
+        "--no-parallel",
+        "--filter",
+        "DataplaneTests"
+      ],
+      "exit_code": 0,
+      "seconds": 73.06
+    },
+    {
+      "label": "batch-build",
+      "command": [
+        "swift",
+        "build",
+        "--jobs",
+        "1",
+        "-c",
+        "release",
+        "--product",
+        "TailscaleBenchmarks"
+      ],
+      "exit_code": 0,
+      "seconds": 36.83
+    },
+    {
+      "label": "batch-pilot",
+      "command": [
+        "python3",
+        "<repo>/.build/followups-16/measure.py",
+        "batch",
+        "followups16-batch-pilot",
+        "--batch-pilot"
+      ],
+      "exit_code": 0,
+      "seconds": 26.67
+    },
+    {
+      "label": "batch-pilot-guard",
+      "command": [
+        "bash",
+        "scripts/check-benchmark-baseline.sh",
+        "followups16-batch-baseline",
+        "followups16-batch-pilot"
+      ],
+      "exit_code": 0,
+      "seconds": 8.67
+    },
+    {
+      "label": "public-candidate-build",
+      "command": [
+        "python3",
+        "scripts/four_way/build.py",
+        "tswift"
+      ],
+      "exit_code": 0,
+      "seconds": 55.54
+    },
+    {
+      "label": "sender-rto-candidate-build",
+      "command": [
+        "<repo>/.build/tailscale-go/24ee2fd0610e6c505ee4ec061a81215afe119d1f/go/bin/go",
+        "build",
+        "-mod=readonly",
+        "-p=1",
+        "-modfile=<repo>/.build/followups-16/probe.mod",
+        "-o",
+        "<repo>/.build/followups-16/go-sender-probe",
+        "."
+      ],
+      "exit_code": 0,
+      "seconds": 9.72
+    },
+    {
+      "label": "relay-rto-candidate",
+      "command": [
+        "python3",
+        "<repo>/.build/f16b/scripts/benchmark-four-way.py",
+        "--skip-build",
+        "--candidate",
+        "tswift",
+        "--candidate",
+        "go",
+        "--scenario",
+        "relay",
+        "--role",
+        "receive",
+        "--connections",
+        "8",
+        "--samples",
+        "3",
+        "--bytes",
+        "4194304",
+        "--relay-diagnostics",
+        "--output",
+        "<repo>/.build/f16-rto-candidate"
+      ],
+      "exit_code": 0,
+      "seconds": 158.97
+    },
+    {
+      "label": "followups16-baseline-0",
+      "command": [
+        "python3",
+        "<repo>/.build/followups-16/measure-final.py",
+        "baseline",
+        "followups16-baseline-0"
+      ],
+      "exit_code": 0,
+      "seconds": 132.9
+    },
+    {
+      "label": "followups16-batch-0",
+      "command": [
+        "python3",
+        "<repo>/.build/followups-16/measure-final.py",
+        "batch",
+        "followups16-batch-0"
+      ],
+      "exit_code": 0,
+      "seconds": 127.23
+    },
+    {
+      "label": "followups16-batch-1",
+      "command": [
+        "python3",
+        "<repo>/.build/followups-16/measure-final.py",
+        "batch",
+        "followups16-batch-1"
+      ],
+      "exit_code": 0,
+      "seconds": 127.25
+    },
+    {
+      "label": "followups16-baseline-1",
+      "command": [
+        "python3",
+        "<repo>/.build/followups-16/measure-final.py",
+        "baseline",
+        "followups16-baseline-1"
+      ],
+      "exit_code": 0,
+      "seconds": 132.72
+    },
+    {
+      "label": "followups16-baseline-2",
+      "command": [
+        "python3",
+        "<repo>/.build/followups-16/measure-final.py",
+        "baseline",
+        "followups16-baseline-2"
+      ],
+      "exit_code": 0,
+      "seconds": 132.7
+    },
+    {
+      "label": "followups16-batch-2",
+      "command": [
+        "python3",
+        "<repo>/.build/followups-16/measure-final.py",
+        "batch",
+        "followups16-batch-2"
+      ],
+      "exit_code": 0,
+      "seconds": 127.23
+    },
+    {
+      "label": "paired-guard-0",
+      "command": [
+        "bash",
+        "scripts/check-benchmark-baseline.sh",
+        "followups16-baseline-0",
+        "followups16-batch-0"
+      ],
+      "exit_code": 0,
+      "seconds": 9.53
+    },
+    {
+      "label": "paired-guard-1",
+      "command": [
+        "bash",
+        "scripts/check-benchmark-baseline.sh",
+        "followups16-baseline-1",
+        "followups16-batch-1"
+      ],
+      "exit_code": 0,
+      "seconds": 7.99
+    },
+    {
+      "label": "paired-guard-2",
+      "command": [
+        "bash",
+        "scripts/check-benchmark-baseline.sh",
+        "followups16-baseline-2",
+        "followups16-batch-2"
+      ],
+      "exit_code": 0,
+      "seconds": 7.94
+    },
+    {
+      "label": "historical-local-main",
+      "command": [
+        "bash",
+        "scripts/check-benchmark-baseline.sh",
+        "local-main",
+        "followups16-batch-2"
+      ],
+      "exit_code": 0,
+      "seconds": 7.09
+    },
+    {
+      "label": "historical-filter-evaluation-final",
+      "command": [
+        "bash",
+        "scripts/check-benchmark-baseline.sh",
+        "filter-evaluation-final",
+        "followups16-batch-2"
+      ],
+      "exit_code": 2,
+      "seconds": 7.26
+    },
+    {
+      "label": "historical-routing-filter-stage5",
+      "command": [
+        "bash",
+        "scripts/check-benchmark-baseline.sh",
+        "routing-filter-stage5",
+        "followups16-batch-2"
+      ],
+      "exit_code": 2,
+      "seconds": 8.42
+    },
+    {
+      "label": "historical-declarations-13-5a-before",
+      "command": [
+        "bash",
+        "scripts/check-benchmark-baseline.sh",
+        "declarations-13-5a-before",
+        "followups16-batch-2"
+      ],
+      "exit_code": 0,
+      "seconds": 14.57
+    },
+    {
+      "label": "historical-declarations-13-5a-inspection-inline",
+      "command": [
+        "bash",
+        "scripts/check-benchmark-baseline.sh",
+        "declarations-13-5a-inspection-inline",
+        "followups16-batch-2"
+      ],
+      "exit_code": 0,
+      "seconds": 7.75
+    },
+    {
+      "label": "final-build",
+      "command": [
+        "python3",
+        "scripts/validation-swift.py",
+        "build",
+        "--jobs",
+        "1"
+      ],
+      "exit_code": 0,
+      "seconds": 37.21
+    },
+    {
+      "label": "final-debug",
+      "command": [
+        "python3",
+        "scripts/validation-swift.py",
+        "test",
+        "--jobs",
+        "1",
+        "--no-parallel"
+      ],
+      "exit_code": 0,
+      "seconds": 134.44
+    },
+    {
+      "label": "final-lint",
+      "command": [
+        "swift",
+        "format",
+        "lint",
+        "--strict",
+        "--recursive",
+        "Sources",
+        "Tests"
+      ],
+      "exit_code": 0,
+      "seconds": 4.47
+    },
+    {
+      "label": "affected-release",
+      "command": [
+        "python3",
+        "scripts/validation-swift.py",
+        "test",
+        "--jobs",
+        "1",
+        "--no-parallel",
+        "-c",
+        "release",
+        "--filter",
+        "PacketFilterTests|ControlTests|DataplaneTests|NetstackTests|TailscaleTests"
+      ],
+      "exit_code": 0,
+      "seconds": 278.61
+    },
+    {
+      "label": "affected-asan",
+      "command": [
+        "python3",
+        "scripts/validation-swift.py",
+        "test",
+        "--jobs",
+        "1",
+        "--no-parallel",
+        "--disable-xctest",
+        "--sanitize",
+        "address",
+        "--filter",
+        "PacketFilterTests|ControlTests|DataplaneTests|NetstackTests|TailscaleTests"
+      ],
+      "exit_code": 0,
+      "seconds": 145.82
+    },
+    {
+      "label": "affected-tsan",
+      "command": [
+        "python3",
+        "scripts/test-tsan.py",
+        "--filter",
+        "PacketFilterTests|ControlTests|DataplaneTests|NetstackTests|TailscaleTests"
+      ],
+      "exit_code": 0,
+      "seconds": 94.11
+    },
+    {
+      "label": "inspect-asan",
+      "command": [
+        "python3",
+        "<repo>/.build/followups-16/inspect-asan.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.65
+    },
+    {
+      "label": "inspect-tsan",
+      "command": [
+        "python3",
+        "<repo>/.build/followups-16/inspect-tsan.py"
+      ],
+      "exit_code": 0,
+      "seconds": 2.86
+    },
+    {
+      "label": "filter-reference",
+      "command": [
+        "python3",
+        "scripts/generate-filter-fixtures.py",
+        "--check"
+      ],
+      "exit_code": 0,
+      "seconds": 1.18
+    },
+    {
+      "label": "public-ownership",
+      "command": [
+        "python3",
+        "scripts/check-core-api-ownership.py"
+      ],
+      "exit_code": 0,
+      "seconds": 1.82
+    },
+    {
+      "label": "public-interop",
+      "command": [
+        "python3",
+        "scripts/interop-core-api.py",
+        "--skip-build"
+      ],
+      "exit_code": 0,
+      "seconds": 37.58
+    },
+    {
+      "label": "embedded-supported",
+      "command": [
+        "bash",
+        "scripts/check-embedded.sh"
+      ],
+      "exit_code": 0,
+      "seconds": 49.44
+    },
+    {
+      "label": "embedded-full-filter",
+      "command": [
+        "bash",
+        "scripts/check-embedded.sh",
+        "--full-packet-filter"
+      ],
+      "exit_code": 1,
+      "seconds": 16.04
+    },
+    {
+      "label": "final-python-controls",
+      "command": [
+        "python3",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "scripts/four_way",
+        "-p",
+        "test_*.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.43
+    },
+    {
+      "label": "fixture-shell-syntax",
+      "command": [
+        "bash",
+        "-n",
+        "scripts/interop-control-map.sh"
+      ],
+      "exit_code": 0,
+      "seconds": 0.0
+    },
+    {
+      "label": "rust-filter-timings",
+      "command": [
+        "cargo",
+        "bench",
+        "--jobs",
+        "1",
+        "--offline",
+        "--locked",
+        "--manifest-path",
+        "Benchmarks/RustReference/Cargo.toml",
+        "--bench",
+        "filter"
+      ],
+      "exit_code": 0,
+      "seconds": 66.51
+    },
+    {
+      "label": "rust-filter-completeness",
+      "command": [
+        "python3",
+        "scripts/check-stage5-benchmarks.py",
+        "unused",
+        "filter",
+        "--rust",
+        "<repo>/.build/followups-16/rust-filter-timings.log"
+      ],
+      "exit_code": 0,
+      "seconds": 0.03
+    },
+    {
+      "label": "rust-filter-allocations",
+      "command": [
+        "python3",
+        "scripts/check-rust-filter-allocations.py"
+      ],
+      "exit_code": 0,
+      "seconds": 34.34
+    },
+    {
+      "label": "rust-routing-build",
+      "command": [
+        "python3",
+        "scripts/build-routing-reference.py"
+      ],
+      "exit_code": 0,
+      "seconds": 2.76
+    },
+    {
+      "label": "rust-routing",
+      "command": [
+        ".build/routing-reference/reference"
+      ],
+      "exit_code": 0,
+      "seconds": 24.02
+    },
+    {
+      "label": "rust-dataplane-build",
+      "command": [
+        "python3",
+        "scripts/build-dataplane-reference.py"
+      ],
+      "exit_code": 0,
+      "seconds": 1.92
+    },
+    {
+      "label": "rust-dataplane",
+      "command": [
+        ".build/dataplane-reference/reference"
+      ],
+      "exit_code": 0,
+      "seconds": 9.26
+    },
+    {
+      "label": "rust-routing-allocations",
+      "command": [
+        "python3",
+        "scripts/check-routing-benchmarks.py",
+        "followups16-batch-2",
+        ".build/routing-reference/reference"
+      ],
+      "exit_code": 0,
+      "seconds": 0.25
+    },
+    {
+      "label": "rust-dataplane-allocations",
+      "command": [
+        "python3",
+        "scripts/check-dataplane-benchmarks.py",
+        "followups16-batch-2",
+        ".build/dataplane-reference/reference"
+      ],
+      "exit_code": 0,
+      "seconds": 0.21
+    },
+    {
+      "label": "fresh-rust-controls",
+      "command": [
+        "python3",
+        "<repo>/.build/followups-16/references.py"
+      ],
+      "exit_code": 0,
+      "seconds": 139.33
+    },
+    {
+      "label": "f16-p0bd",
+      "command": [
+        "/usr/bin/python3",
+        "<repo>/.build/f16b/scripts/benchmark-four-way.py",
+        "--skip-build",
+        "--candidate",
+        "tswift",
+        "--scenario",
+        "direct",
+        "--connections",
+        "1",
+        "--samples",
+        "1",
+        "--bytes",
+        "67108864",
+        "--output",
+        "<repo>/.build/f16-p0bd"
+      ],
+      "exit_code": 0,
+      "seconds": 40.73
+    },
+    {
+      "label": "f16-p0ad",
+      "command": [
+        "/usr/bin/python3",
+        "<repo>/scripts/benchmark-four-way.py",
+        "--skip-build",
+        "--candidate",
+        "tswift",
+        "--scenario",
+        "direct",
+        "--connections",
+        "1",
+        "--samples",
+        "1",
+        "--bytes",
+        "67108864",
+        "--output",
+        "<repo>/.build/f16-p0ad"
+      ],
+      "exit_code": 0,
+      "seconds": 43.53
+    },
+    {
+      "label": "f16-p0bc",
+      "command": [
+        "/usr/bin/python3",
+        "<repo>/.build/f16b/scripts/benchmark-four-way.py",
+        "--skip-build",
+        "--candidate",
+        "tswift",
+        "--scenario",
+        "direct",
+        "--connections",
+        "8",
+        "--samples",
+        "1",
+        "--bytes",
+        "4194304",
+        "--output",
+        "<repo>/.build/f16-p0bc"
+      ],
+      "exit_code": 0,
+      "seconds": 39.94
+    },
+    {
+      "label": "f16-p0ac",
+      "command": [
+        "/usr/bin/python3",
+        "<repo>/scripts/benchmark-four-way.py",
+        "--skip-build",
+        "--candidate",
+        "tswift",
+        "--scenario",
+        "direct",
+        "--connections",
+        "8",
+        "--samples",
+        "1",
+        "--bytes",
+        "4194304",
+        "--output",
+        "<repo>/.build/f16-p0ac"
+      ],
+      "exit_code": 0,
+      "seconds": 40.15
+    },
+    {
+      "label": "f16-p0br",
+      "command": [
+        "/usr/bin/python3",
+        "<repo>/.build/f16b/scripts/benchmark-four-way.py",
+        "--skip-build",
+        "--candidate",
+        "tswift",
+        "--scenario",
+        "relay",
+        "--connections",
+        "1",
+        "--samples",
+        "1",
+        "--bytes",
+        "4194304",
+        "--output",
+        "<repo>/.build/f16-p0br"
+      ],
+      "exit_code": 0,
+      "seconds": 46.24
+    },
+    {
+      "label": "f16-p0ar",
+      "command": [
+        "/usr/bin/python3",
+        "<repo>/scripts/benchmark-four-way.py",
+        "--skip-build",
+        "--candidate",
+        "tswift",
+        "--scenario",
+        "relay",
+        "--connections",
+        "1",
+        "--samples",
+        "1",
+        "--bytes",
+        "4194304",
+        "--output",
+        "<repo>/.build/f16-p0ar"
+      ],
+      "exit_code": 0,
+      "seconds": 46.25
+    },
+    {
+      "label": "f16-p0bs",
+      "command": [
+        "/usr/bin/python3",
+        "<repo>/.build/f16b/scripts/benchmark-four-way.py",
+        "--skip-build",
+        "--candidate",
+        "tswift",
+        "--scenario",
+        "relay",
+        "--connections",
+        "8",
+        "--samples",
+        "1",
+        "--bytes",
+        "4194304",
+        "--output",
+        "<repo>/.build/f16-p0bs"
+      ],
+      "exit_code": 1,
+      "seconds": 71.82
+    },
+    {
+      "label": "f16-p0as",
+      "command": [
+        "/usr/bin/python3",
+        "<repo>/scripts/benchmark-four-way.py",
+        "--skip-build",
+        "--candidate",
+        "tswift",
+        "--scenario",
+        "relay",
+        "--connections",
+        "8",
+        "--samples",
+        "1",
+        "--bytes",
+        "4194304",
+        "--output",
+        "<repo>/.build/f16-p0as"
+      ],
+      "exit_code": 1,
+      "seconds": 73.24
+    },
+    {
+      "label": "f16-p0bf",
+      "command": [
+        "/usr/bin/python3",
+        "<repo>/.build/f16b/scripts/benchmark-four-way.py",
+        "--skip-build",
+        "--candidate",
+        "tswift",
+        "--scenario",
+        "direct",
+        "--connections",
+        "1",
+        "--samples",
+        "1",
+        "--bytes",
+        "67108864",
+        "--output",
+        "<repo>/.build/f16-p0bf",
+        "--filter-rules",
+        "1024"
+      ],
+      "exit_code": 0,
+      "seconds": 30.94
+    },
+    {
+      "label": "f16-p0af",
+      "command": [
+        "/usr/bin/python3",
+        "<repo>/scripts/benchmark-four-way.py",
+        "--skip-build",
+        "--candidate",
+        "tswift",
+        "--scenario",
+        "direct",
+        "--connections",
+        "1",
+        "--samples",
+        "1",
+        "--bytes",
+        "67108864",
+        "--output",
+        "<repo>/.build/f16-p0af",
+        "--filter-rules",
+        "1024"
+      ],
+      "exit_code": 0,
+      "seconds": 31.69
+    },
+    {
+      "label": "f16-p1ad",
+      "command": [
+        "/usr/bin/python3",
+        "<repo>/scripts/benchmark-four-way.py",
+        "--skip-build",
+        "--candidate",
+        "tswift",
+        "--scenario",
+        "direct",
+        "--connections",
+        "1",
+        "--samples",
+        "1",
+        "--bytes",
+        "67108864",
+        "--output",
+        "<repo>/.build/f16-p1ad"
+      ],
+      "exit_code": 0,
+      "seconds": 40.19
+    },
+    {
+      "label": "f16-p1bd",
+      "command": [
+        "/usr/bin/python3",
+        "<repo>/.build/f16b/scripts/benchmark-four-way.py",
+        "--skip-build",
+        "--candidate",
+        "tswift",
+        "--scenario",
+        "direct",
+        "--connections",
+        "1",
+        "--samples",
+        "1",
+        "--bytes",
+        "67108864",
+        "--output",
+        "<repo>/.build/f16-p1bd"
+      ],
+      "exit_code": 0,
+      "seconds": 40.74
+    },
+    {
+      "label": "f16-p1ac",
+      "command": [
+        "/usr/bin/python3",
+        "<repo>/scripts/benchmark-four-way.py",
+        "--skip-build",
+        "--candidate",
+        "tswift",
+        "--scenario",
+        "direct",
+        "--connections",
+        "8",
+        "--samples",
+        "1",
+        "--bytes",
+        "4194304",
+        "--output",
+        "<repo>/.build/f16-p1ac"
+      ],
+      "exit_code": 0,
+      "seconds": 40.15
+    },
+    {
+      "label": "f16-p1bc",
+      "command": [
+        "/usr/bin/python3",
+        "<repo>/.build/f16b/scripts/benchmark-four-way.py",
+        "--skip-build",
+        "--candidate",
+        "tswift",
+        "--scenario",
+        "direct",
+        "--connections",
+        "8",
+        "--samples",
+        "1",
+        "--bytes",
+        "4194304",
+        "--output",
+        "<repo>/.build/f16-p1bc"
+      ],
+      "exit_code": 0,
+      "seconds": 39.78
+    },
+    {
+      "label": "f16-p1ar",
+      "command": [
+        "/usr/bin/python3",
+        "<repo>/scripts/benchmark-four-way.py",
+        "--skip-build",
+        "--candidate",
+        "tswift",
+        "--scenario",
+        "relay",
+        "--connections",
+        "1",
+        "--samples",
+        "1",
+        "--bytes",
+        "4194304",
+        "--output",
+        "<repo>/.build/f16-p1ar"
+      ],
+      "exit_code": 0,
+      "seconds": 46.36
+    },
+    {
+      "label": "f16-p1br",
+      "command": [
+        "/usr/bin/python3",
+        "<repo>/.build/f16b/scripts/benchmark-four-way.py",
+        "--skip-build",
+        "--candidate",
+        "tswift",
+        "--scenario",
+        "relay",
+        "--connections",
+        "1",
+        "--samples",
+        "1",
+        "--bytes",
+        "4194304",
+        "--output",
+        "<repo>/.build/f16-p1br"
+      ],
+      "exit_code": 0,
+      "seconds": 45.75
+    },
+    {
+      "label": "f16-p1as",
+      "command": [
+        "/usr/bin/python3",
+        "<repo>/scripts/benchmark-four-way.py",
+        "--skip-build",
+        "--candidate",
+        "tswift",
+        "--scenario",
+        "relay",
+        "--connections",
+        "8",
+        "--samples",
+        "1",
+        "--bytes",
+        "4194304",
+        "--output",
+        "<repo>/.build/f16-p1as"
+      ],
+      "exit_code": 1,
+      "seconds": 73.4
+    },
+    {
+      "label": "f16-p1bs",
+      "command": [
+        "/usr/bin/python3",
+        "<repo>/.build/f16b/scripts/benchmark-four-way.py",
+        "--skip-build",
+        "--candidate",
+        "tswift",
+        "--scenario",
+        "relay",
+        "--connections",
+        "8",
+        "--samples",
+        "1",
+        "--bytes",
+        "4194304",
+        "--output",
+        "<repo>/.build/f16-p1bs"
+      ],
+      "exit_code": 0,
+      "seconds": 75.92
+    },
+    {
+      "label": "f16-p1af",
+      "command": [
+        "/usr/bin/python3",
+        "<repo>/scripts/benchmark-four-way.py",
+        "--skip-build",
+        "--candidate",
+        "tswift",
+        "--scenario",
+        "direct",
+        "--connections",
+        "1",
+        "--samples",
+        "1",
+        "--bytes",
+        "67108864",
+        "--output",
+        "<repo>/.build/f16-p1af",
+        "--filter-rules",
+        "1024"
+      ],
+      "exit_code": 0,
+      "seconds": 31.79
+    },
+    {
+      "label": "f16-p1bf",
+      "command": [
+        "/usr/bin/python3",
+        "<repo>/.build/f16b/scripts/benchmark-four-way.py",
+        "--skip-build",
+        "--candidate",
+        "tswift",
+        "--scenario",
+        "direct",
+        "--connections",
+        "1",
+        "--samples",
+        "1",
+        "--bytes",
+        "67108864",
+        "--output",
+        "<repo>/.build/f16-p1bf",
+        "--filter-rules",
+        "1024"
+      ],
+      "exit_code": 0,
+      "seconds": 31.64
+    },
+    {
+      "label": "f16-p2bd",
+      "command": [
+        "/usr/bin/python3",
+        "<repo>/.build/f16b/scripts/benchmark-four-way.py",
+        "--skip-build",
+        "--candidate",
+        "tswift",
+        "--scenario",
+        "direct",
+        "--connections",
+        "1",
+        "--samples",
+        "1",
+        "--bytes",
+        "67108864",
+        "--output",
+        "<repo>/.build/f16-p2bd"
+      ],
+      "exit_code": 0,
+      "seconds": 39.69
+    },
+    {
+      "label": "f16-p2ad",
+      "command": [
+        "/usr/bin/python3",
+        "<repo>/scripts/benchmark-four-way.py",
+        "--skip-build",
+        "--candidate",
+        "tswift",
+        "--scenario",
+        "direct",
+        "--connections",
+        "1",
+        "--samples",
+        "1",
+        "--bytes",
+        "67108864",
+        "--output",
+        "<repo>/.build/f16-p2ad"
+      ],
+      "exit_code": 0,
+      "seconds": 40.6
+    },
+    {
+      "label": "f16-p2bc",
+      "command": [
+        "/usr/bin/python3",
+        "<repo>/.build/f16b/scripts/benchmark-four-way.py",
+        "--skip-build",
+        "--candidate",
+        "tswift",
+        "--scenario",
+        "direct",
+        "--connections",
+        "8",
+        "--samples",
+        "1",
+        "--bytes",
+        "4194304",
+        "--output",
+        "<repo>/.build/f16-p2bc"
+      ],
+      "exit_code": 0,
+      "seconds": 39.34
+    },
+    {
+      "label": "f16-p2ac",
+      "command": [
+        "/usr/bin/python3",
+        "<repo>/scripts/benchmark-four-way.py",
+        "--skip-build",
+        "--candidate",
+        "tswift",
+        "--scenario",
+        "direct",
+        "--connections",
+        "8",
+        "--samples",
+        "1",
+        "--bytes",
+        "4194304",
+        "--output",
+        "<repo>/.build/f16-p2ac"
+      ],
+      "exit_code": 0,
+      "seconds": 40.5
+    },
+    {
+      "label": "f16-p2br",
+      "command": [
+        "/usr/bin/python3",
+        "<repo>/.build/f16b/scripts/benchmark-four-way.py",
+        "--skip-build",
+        "--candidate",
+        "tswift",
+        "--scenario",
+        "relay",
+        "--connections",
+        "1",
+        "--samples",
+        "1",
+        "--bytes",
+        "4194304",
+        "--output",
+        "<repo>/.build/f16-p2br"
+      ],
+      "exit_code": 0,
+      "seconds": 45.8
+    },
+    {
+      "label": "f16-p2ar",
+      "command": [
+        "/usr/bin/python3",
+        "<repo>/scripts/benchmark-four-way.py",
+        "--skip-build",
+        "--candidate",
+        "tswift",
+        "--scenario",
+        "relay",
+        "--connections",
+        "1",
+        "--samples",
+        "1",
+        "--bytes",
+        "4194304",
+        "--output",
+        "<repo>/.build/f16-p2ar"
+      ],
+      "exit_code": 0,
+      "seconds": 46.55
+    },
+    {
+      "label": "f16-p2bs",
+      "command": [
+        "/usr/bin/python3",
+        "<repo>/.build/f16b/scripts/benchmark-four-way.py",
+        "--skip-build",
+        "--candidate",
+        "tswift",
+        "--scenario",
+        "relay",
+        "--connections",
+        "8",
+        "--samples",
+        "1",
+        "--bytes",
+        "4194304",
+        "--output",
+        "<repo>/.build/f16-p2bs"
+      ],
+      "exit_code": 1,
+      "seconds": 95.32
+    },
+    {
+      "label": "f16-p2as",
+      "command": [
+        "/usr/bin/python3",
+        "<repo>/scripts/benchmark-four-way.py",
+        "--skip-build",
+        "--candidate",
+        "tswift",
+        "--scenario",
+        "relay",
+        "--connections",
+        "8",
+        "--samples",
+        "1",
+        "--bytes",
+        "4194304",
+        "--output",
+        "<repo>/.build/f16-p2as"
+      ],
+      "exit_code": 1,
+      "seconds": 95.67
+    },
+    {
+      "label": "f16-p2bf",
+      "command": [
+        "/usr/bin/python3",
+        "<repo>/.build/f16b/scripts/benchmark-four-way.py",
+        "--skip-build",
+        "--candidate",
+        "tswift",
+        "--scenario",
+        "direct",
+        "--connections",
+        "1",
+        "--samples",
+        "1",
+        "--bytes",
+        "67108864",
+        "--output",
+        "<repo>/.build/f16-p2bf",
+        "--filter-rules",
+        "1024"
+      ],
+      "exit_code": 0,
+      "seconds": 31.69
+    },
+    {
+      "label": "f16-p2af",
+      "command": [
+        "/usr/bin/python3",
+        "<repo>/scripts/benchmark-four-way.py",
+        "--skip-build",
+        "--candidate",
+        "tswift",
+        "--scenario",
+        "direct",
+        "--connections",
+        "1",
+        "--samples",
+        "1",
+        "--bytes",
+        "67108864",
+        "--output",
+        "<repo>/.build/f16-p2af",
+        "--filter-rules",
+        "1024"
+      ],
+      "exit_code": 0,
+      "seconds": 31.65
+    },
+    {
+      "label": "fixed-public-pairs",
+      "command": [
+        "python3",
+        "<repo>/.build/followups-16/public-pairs.py"
+      ],
+      "exit_code": 0,
+      "seconds": 1437.11
+    },
+    {
+      "label": "public-references-d",
+      "command": [
+        "/usr/bin/python3",
+        "scripts/benchmark-four-way.py",
+        "--skip-build",
+        "--candidate",
+        "go",
+        "--candidate",
+        "rust",
+        "--candidate",
+        "kit",
+        "--scenario",
+        "direct",
+        "--connections",
+        "1",
+        "--samples",
+        "3",
+        "--bytes",
+        "67108864",
+        "--output",
+        "<repo>/.build/f16-ref-d"
+      ],
+      "exit_code": 0,
+      "seconds": 361.46
+    },
+    {
+      "label": "public-references-f",
+      "command": [
+        "/usr/bin/python3",
+        "scripts/benchmark-four-way.py",
+        "--skip-build",
+        "--candidate",
+        "go",
+        "--candidate",
+        "rust",
+        "--candidate",
+        "kit",
+        "--scenario",
+        "direct",
+        "--connections",
+        "1",
+        "--samples",
+        "3",
+        "--bytes",
+        "67108864",
+        "--output",
+        "<repo>/.build/f16-ref-f",
+        "--filter-rules",
+        "1024"
+      ],
+      "exit_code": 0,
+      "seconds": 294.73
+    },
+    {
+      "label": "fresh-public-references",
+      "command": [
+        "python3",
+        "<repo>/.build/followups-16/public-references.py"
+      ],
+      "exit_code": 0,
+      "seconds": 656.23
+    },
+    {
+      "label": "final-summary",
+      "command": [
+        "python3",
+        "<repo>/.build/followups-16/summarize-final.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.24
+    },
+    {
+      "label": "micro-table",
+      "command": [
+        "python3",
+        "<repo>/.build/followups-16/micro-table.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.02
+    },
+    {
+      "label": "current-relay-rto-candidate",
+      "command": [
+        "python3",
+        "scripts/benchmark-four-way.py",
+        "--skip-build",
+        "--candidate",
+        "tswift",
+        "--scenario",
+        "relay",
+        "--role",
+        "receive",
+        "--connections",
+        "8",
+        "--samples",
+        "3",
+        "--bytes",
+        "4194304",
+        "--relay-diagnostics",
+        "--output",
+        "<repo>/.build/f16-current-rto"
+      ],
+      "exit_code": 0,
+      "seconds": 74.62
+    },
+    {
+      "label": "post-diagnostic-summary",
+      "command": [
+        "python3",
+        "<repo>/.build/followups-16/summarize-final.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.23
+    },
+    {
+      "label": "relay-repair-evidence",
+      "command": [
+        "python3",
+        "<repo>/.build/followups-16/relay-repair-evidence.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.06
+    }
+  ],
+  "micro": {
+    "filter.bart160": {
+      "wallClock": {
+        "baseline": [
+          422143,
+          405759,
+          406783
+        ],
+        "batch": [
+          382975,
+          376831,
+          380159
+        ],
+        "before_median": 406783,
+        "after_median": 380159,
+        "percent_change": -6.545
+      },
+      "mallocCountTotal": {
+        "baseline": [
+          1584,
+          1584,
+          1584
+        ],
+        "batch": [
+          1456,
+          1456,
+          1456
+        ],
+        "before_median": 1584,
+        "after_median": 1456,
+        "percent_change": -8.081
+      },
+      "mallocBytesCount": {
+        "baseline": [
+          86463,
+          86463,
+          86463
+        ],
+        "batch": [
+          79295,
+          79295,
+          79295
+        ],
+        "before_median": 86463,
+        "after_median": 79295,
+        "percent_change": -8.29
+      }
+    },
+    "filter.scale.bart.mixed1024": {
+      "wallClock": {
+        "baseline": [
+          612863,
+          613887,
+          609791
+        ],
+        "batch": [
+          536575,
+          536575,
+          536575
+        ],
+        "before_median": 612863,
+        "after_median": 536575,
+        "percent_change": -12.448
+      },
+      "mallocCountTotal": {
+        "baseline": [
+          1968,
+          1968,
+          1968
+        ],
+        "batch": [
+          1472,
+          1472,
+          1472
+        ],
+        "before_median": 1968,
+        "after_median": 1472,
+        "percent_change": -25.203
+      },
+      "mallocBytesCount": {
+        "baseline": [
+          407807,
+          407807,
+          407807
+        ],
+        "batch": [
+          278271,
+          278271,
+          278271
+        ],
+        "before_median": 407807,
+        "after_median": 278271,
+        "percent_change": -31.764
+      }
+    },
+    "filter.scale.bart.lateHit1024": {
+      "wallClock": {
+        "baseline": [
+          2095103,
+          2092031,
+          2088959
+        ],
+        "batch": [
+          2094079,
+          2099199,
+          2091007
+        ],
+        "before_median": 2092031,
+        "after_median": 2094079,
+        "percent_change": 0.098
+      },
+      "mallocCountTotal": {
+        "baseline": [
+          3073,
+          3073,
+          3073
+        ],
+        "batch": [
+          3073,
+          3073,
+          3073
+        ],
+        "before_median": 3073,
+        "after_median": 3073,
+        "percent_change": 0.0
+      },
+      "mallocBytesCount": {
+        "baseline": [
+          754175,
+          754175,
+          754175
+        ],
+        "batch": [
+          754175,
+          754175,
+          754175
+        ],
+        "before_median": 754175,
+        "after_median": 754175,
+        "percent_change": 0.0
+      }
+    },
+    "filter.scale.bart.named1024": {
+      "wallClock": {
+        "baseline": [
+          622591,
+          622079,
+          620543
+        ],
+        "batch": [
+          544767,
+          545791,
+          542719
+        ],
+        "before_median": 622079,
+        "after_median": 544767,
+        "percent_change": -12.428
+      },
+      "mallocCountTotal": {
+        "baseline": [
+          1968,
+          1968,
+          1968
+        ],
+        "batch": [
+          1472,
+          1472,
+          1472
+        ],
+        "before_median": 1968,
+        "after_median": 1472,
+        "percent_change": -25.203
+      },
+      "mallocBytesCount": {
+        "baseline": [
+          407807,
+          407807,
+          407807
+        ],
+        "batch": [
+          278271,
+          278271,
+          278271
+        ],
+        "before_median": 407807,
+        "after_median": 278271,
+        "percent_change": -31.764
+      }
+    },
+    "filter.scale.map.boundary65": {
+      "wallClock": {
+        "baseline": [
+          543231,
+          542719,
+          542719
+        ],
+        "batch": [
+          275967,
+          275967,
+          278015
+        ],
+        "before_median": 542719,
+        "after_median": 275967,
+        "percent_change": -49.151
+      },
+      "mallocCountTotal": {
+        "baseline": [
+          0,
+          0,
+          0
+        ],
+        "batch": [
+          0,
+          0,
+          0
+        ],
+        "before_median": 0,
+        "after_median": 0,
+        "percent_change": null
+      },
+      "mallocBytesCount": {
+        "baseline": [
+          0,
+          0,
+          0
+        ],
+        "batch": [
+          0,
+          0,
+          0
+        ],
+        "before_median": 0,
+        "after_median": 0,
+        "percent_change": null
+      }
+    },
+    "filter.scale.map.mixed1024": {
+      "wallClock": {
+        "baseline": [
+          7184383,
+          7094271,
+          7057407
+        ],
+        "batch": [
+          4188159,
+          4345855,
+          4198399
+        ],
+        "before_median": 7094271,
+        "after_median": 4198399,
+        "percent_change": -40.82
+      },
+      "mallocCountTotal": {
+        "baseline": [
+          0,
+          0,
+          0
+        ],
+        "batch": [
+          0,
+          0,
+          0
+        ],
+        "before_median": 0,
+        "after_median": 0,
+        "percent_change": null
+      },
+      "mallocBytesCount": {
+        "baseline": [
+          0,
+          0,
+          0
+        ],
+        "batch": [
+          0,
+          0,
+          0
+        ],
+        "before_median": 0,
+        "after_median": 0,
+        "percent_change": null
+      }
+    },
+    "routing.inbound4.spread128": {
+      "wallClock": {
+        "baseline": [
+          20991,
+          21055,
+          21103
+        ],
+        "batch": [
+          21007,
+          20799,
+          20815
+        ],
+        "before_median": 21055,
+        "after_median": 20815,
+        "percent_change": -1.14
+      },
+      "mallocCountTotal": {
+        "baseline": [
+          204,
+          204,
+          204
+        ],
+        "batch": [
+          204,
+          204,
+          204
+        ],
+        "before_median": 204,
+        "after_median": 204,
+        "percent_change": 0.0
+      },
+      "mallocBytesCount": {
+        "baseline": [
+          39551,
+          39551,
+          39551
+        ],
+        "batch": [
+          39551,
+          39551,
+          39551
+        ],
+        "before_median": 39551,
+        "after_median": 39551,
+        "percent_change": 0.0
+      }
+    },
+    "routing.outbound6.same128": {
+      "wallClock": {
+        "baseline": [
+          17055,
+          17087,
+          17279
+        ],
+        "batch": [
+          15255,
+          15303,
+          15135
+        ],
+        "before_median": 17087,
+        "after_median": 15255,
+        "percent_change": -10.722
+      },
+      "mallocCountTotal": {
+        "baseline": [
+          144,
+          144,
+          144
+        ],
+        "batch": [
+          143,
+          143,
+          143
+        ],
+        "before_median": 144,
+        "after_median": 143,
+        "percent_change": -0.694
+      },
+      "mallocBytesCount": {
+        "baseline": [
+          43423,
+          43423,
+          43423
+        ],
+        "batch": [
+          43327,
+          43327,
+          43327
+        ],
+        "before_median": 43423,
+        "after_median": 43327,
+        "percent_change": -0.221
+      }
+    },
+    "dataplane.assembled32": {
+      "wallClock": {
+        "baseline": [
+          955391,
+          956415,
+          952831
+        ],
+        "batch": [
+          918527,
+          919039,
+          918527
+        ],
+        "before_median": 955391,
+        "after_median": 918527,
+        "percent_change": -3.859
+      },
+      "mallocCountTotal": {
+        "baseline": [
+          888,
+          888,
+          888
+        ],
+        "batch": [
+          752,
+          752,
+          752
+        ],
+        "before_median": 888,
+        "after_median": 752,
+        "percent_change": -15.315
+      },
+      "mallocBytesCount": {
+        "baseline": [
+          112639,
+          112639,
+          112639
+        ],
+        "batch": [
+          97343,
+          97343,
+          97343
+        ],
+        "before_median": 112639,
+        "after_median": 97343,
+        "percent_change": -13.58
+      }
+    },
+    "filter.scale.map.boundary64": {
+      "wallClock": {
+        "baseline": [
+          403967,
+          406015,
+          403711
+        ],
+        "batch": [
+          251263,
+          252927,
+          252031
+        ],
+        "before_median": 403967,
+        "after_median": 252031,
+        "percent_change": -37.611
+      },
+      "mallocCountTotal": {
+        "baseline": [
+          0,
+          0,
+          0
+        ],
+        "batch": [
+          0,
+          0,
+          0
+        ],
+        "before_median": 0,
+        "after_median": 0,
+        "percent_change": null
+      },
+      "mallocBytesCount": {
+        "baseline": [
+          0,
+          0,
+          0
+        ],
+        "batch": [
+          0,
+          0,
+          0
+        ],
+        "before_median": 0,
+        "after_median": 0,
+        "percent_change": null
+      }
+    },
+    "filter.bart32": {
+      "wallClock": {
+        "baseline": [
+          272895,
+          288767,
+          272895
+        ],
+        "batch": [
+          263167,
+          255871,
+          259071
+        ],
+        "before_median": 272895,
+        "after_median": 259071,
+        "percent_change": -5.066
+      },
+      "mallocCountTotal": {
+        "baseline": [
+          0,
+          0,
+          0
+        ],
+        "batch": [
+          0,
+          0,
+          0
+        ],
+        "before_median": 0,
+        "after_median": 0,
+        "percent_change": null
+      },
+      "mallocBytesCount": {
+        "baseline": [
+          0,
+          0,
+          0
+        ],
+        "batch": [
+          0,
+          0,
+          0
+        ],
+        "before_median": 0,
+        "after_median": 0,
+        "percent_change": null
+      }
+    },
+    "routing.underlay128": {
+      "wallClock": {
+        "baseline": [
+          16415,
+          16279,
+          16279
+        ],
+        "batch": [
+          16175,
+          16311,
+          16087
+        ],
+        "before_median": 16279,
+        "after_median": 16175,
+        "percent_change": -0.639
+      },
+      "mallocCountTotal": {
+        "baseline": [
+          158,
+          158,
+          158
+        ],
+        "batch": [
+          158,
+          158,
+          158
+        ],
+        "before_median": 158,
+        "after_median": 158,
+        "percent_change": 0.0
+      },
+      "mallocBytesCount": {
+        "baseline": [
+          31567,
+          31567,
+          31567
+        ],
+        "batch": [
+          31583,
+          31583,
+          31583
+        ],
+        "before_median": 31567,
+        "after_median": 31583,
+        "percent_change": 0.051
+      }
+    },
+    "dataplane.classify128": {
+      "wallClock": {
+        "baseline": [
+          1628,
+          1625,
+          1628
+        ],
+        "batch": [
+          1627,
+          1626,
+          1626
+        ],
+        "before_median": 1628,
+        "after_median": 1626,
+        "percent_change": -0.123
+      },
+      "mallocCountTotal": {
+        "baseline": [
+          0,
+          0,
+          0
+        ],
+        "batch": [
+          0,
+          0,
+          0
+        ],
+        "before_median": 0,
+        "after_median": 0,
+        "percent_change": null
+      },
+      "mallocBytesCount": {
+        "baseline": [
+          0,
+          0,
+          0
+        ],
+        "batch": [
+          0,
+          0,
+          0
+        ],
+        "before_median": 0,
+        "after_median": 0,
+        "percent_change": null
+      }
+    },
+    "filter.scale.map.capability1024": {
+      "wallClock": {
+        "baseline": [
+          73531391,
+          73334783,
+          73596927
+        ],
+        "batch": [
+          27820031,
+          27820031,
+          27803647
+        ],
+        "before_median": 73531391,
+        "after_median": 27820031,
+        "percent_change": -62.166
+      },
+      "mallocCountTotal": {
+        "baseline": [
+          0,
+          0,
+          0
+        ],
+        "batch": [
+          0,
+          0,
+          0
+        ],
+        "before_median": 0,
+        "after_median": 0,
+        "percent_change": null
+      },
+      "mallocBytesCount": {
+        "baseline": [
+          0,
+          0,
+          0
+        ],
+        "batch": [
+          0,
+          0,
+          0
+        ],
+        "before_median": 0,
+        "after_median": 0,
+        "percent_change": null
+      }
+    },
+    "filter.updateBart32": {
+      "wallClock": {
+        "baseline": [
+          913919,
+          922111,
+          911871
+        ],
+        "batch": [
+          875007,
+          875007,
+          875519
+        ],
+        "before_median": 913919,
+        "after_median": 875007,
+        "percent_change": -4.258
+      },
+      "mallocCountTotal": {
+        "baseline": [
+          138,
+          138,
+          138
+        ],
+        "batch": [
+          138,
+          138,
+          138
+        ],
+        "before_median": 138,
+        "after_median": 138,
+        "percent_change": 0.0
+      },
+      "mallocBytesCount": {
+        "baseline": [
+          33535,
+          33535,
+          33535
+        ],
+        "batch": [
+          33535,
+          33535,
+          33535
+        ],
+        "before_median": 33535,
+        "after_median": 33535,
+        "percent_change": 0.0
+      }
+    },
+    "filter.scale.map.lateHit1024": {
+      "wallClock": {
+        "baseline": [
+          10559487,
+          10510335,
+          10436607
+        ],
+        "batch": [
+          7094271,
+          7094271,
+          7094271
+        ],
+        "before_median": 10510335,
+        "after_median": 7094271,
+        "percent_change": -32.502
+      },
+      "mallocCountTotal": {
+        "baseline": [
+          0,
+          0,
+          0
+        ],
+        "batch": [
+          0,
+          0,
+          0
+        ],
+        "before_median": 0,
+        "after_median": 0,
+        "percent_change": null
+      },
+      "mallocBytesCount": {
+        "baseline": [
+          0,
+          0,
+          0
+        ],
+        "batch": [
+          0,
+          0,
+          0
+        ],
+        "before_median": 0,
+        "after_median": 0,
+        "percent_change": null
+      }
+    },
+    "filter.scale.map.named1024": {
+      "wallClock": {
+        "baseline": [
+          6742015,
+          7409663,
+          7340031
+        ],
+        "batch": [
+          4202495,
+          4214783,
+          4198399
+        ],
+        "before_median": 7340031,
+        "after_median": 4202495,
+        "percent_change": -42.746
+      },
+      "mallocCountTotal": {
+        "baseline": [
+          0,
+          0,
+          0
+        ],
+        "batch": [
+          0,
+          0,
+          0
+        ],
+        "before_median": 0,
+        "after_median": 0,
+        "percent_change": null
+      },
+      "mallocBytesCount": {
+        "baseline": [
+          0,
+          0,
+          0
+        ],
+        "batch": [
+          0,
+          0,
+          0
+        ],
+        "before_median": 0,
+        "after_median": 0,
+        "percent_change": null
+      }
+    },
+    "filter.scale.map.sourceMiss1024": {
+      "wallClock": {
+        "baseline": [
+          10354687,
+          10043391,
+          10887167
+        ],
+        "batch": [
+          7073791,
+          7061503,
+          7024639
+        ],
+        "before_median": 10354687,
+        "after_median": 7061503,
+        "percent_change": -31.804
+      },
+      "mallocCountTotal": {
+        "baseline": [
+          0,
+          0,
+          0
+        ],
+        "batch": [
+          0,
+          0,
+          0
+        ],
+        "before_median": 0,
+        "after_median": 0,
+        "percent_change": null
+      },
+      "mallocBytesCount": {
+        "baseline": [
+          0,
+          0,
+          0
+        ],
+        "batch": [
+          0,
+          0,
+          0
+        ],
+        "before_median": 0,
+        "after_median": 0,
+        "percent_change": null
+      }
+    },
+    "filter.map160": {
+      "wallClock": {
+        "baseline": [
+          615423,
+          619007,
+          616447
+        ],
+        "batch": [
+          490495,
+          488959,
+          486143
+        ],
+        "before_median": 616447,
+        "after_median": 488959,
+        "percent_change": -20.681
+      },
+      "mallocCountTotal": {
+        "baseline": [
+          0,
+          0,
+          0
+        ],
+        "batch": [
+          0,
+          0,
+          0
+        ],
+        "before_median": 0,
+        "after_median": 0,
+        "percent_change": null
+      },
+      "mallocBytesCount": {
+        "baseline": [
+          0,
+          0,
+          0
+        ],
+        "batch": [
+          0,
+          0,
+          0
+        ],
+        "before_median": 0,
+        "after_median": 0,
+        "percent_change": null
+      }
+    },
+    "routing.packetConstruction128": {
+      "wallClock": {
+        "baseline": [
+          8695,
+          8615,
+          8607
+        ],
+        "batch": [
+          8271,
+          8255,
+          8351
+        ],
+        "before_median": 8615,
+        "after_median": 8271,
+        "percent_change": -3.993
+      },
+      "mallocCountTotal": {
+        "baseline": [
+          129,
+          129,
+          129
+        ],
+        "batch": [
+          129,
+          129,
+          129
+        ],
+        "before_median": 129,
+        "after_median": 129,
+        "percent_change": 0.0
+      },
+      "mallocBytesCount": {
+        "baseline": [
+          26639,
+          26639,
+          26639
+        ],
+        "batch": [
+          26639,
+          26639,
+          26639
+        ],
+        "before_median": 26639,
+        "after_median": 26639,
+        "percent_change": 0.0
+      }
+    },
+    "dataplane.inspect4x128": {
+      "wallClock": {
+        "baseline": [
+          1882,
+          1882,
+          1881
+        ],
+        "batch": [
+          1875,
+          1878,
+          1876
+        ],
+        "before_median": 1882,
+        "after_median": 1876,
+        "percent_change": -0.319
+      },
+      "mallocCountTotal": {
+        "baseline": [
+          0,
+          0,
+          0
+        ],
+        "batch": [
+          0,
+          0,
+          0
+        ],
+        "before_median": 0,
+        "after_median": 0,
+        "percent_change": null
+      },
+      "mallocBytesCount": {
+        "baseline": [
+          0,
+          0,
+          0
+        ],
+        "batch": [
+          0,
+          0,
+          0
+        ],
+        "before_median": 0,
+        "after_median": 0,
+        "percent_change": null
+      }
+    },
+    "filter.scale.bart.boundary65": {
+      "wallClock": {
+        "baseline": [
+          326655,
+          327167,
+          327679
+        ],
+        "batch": [
+          265471,
+          265983,
+          264191
+        ],
+        "before_median": 327167,
+        "after_median": 265471,
+        "percent_change": -18.858
+      },
+      "mallocCountTotal": {
+        "baseline": [
+          779,
+          779,
+          779
+        ],
+        "batch": [
+          523,
+          523,
+          523
+        ],
+        "before_median": 779,
+        "after_median": 523,
+        "percent_change": -32.863
+      },
+      "mallocBytesCount": {
+        "baseline": [
+          39519,
+          39519,
+          39519
+        ],
+        "batch": [
+          26671,
+          26671,
+          26671
+        ],
+        "before_median": 39519,
+        "after_median": 26671,
+        "percent_change": -32.511
+      }
+    },
+    "filter.updateMap32": {
+      "wallClock": {
+        "baseline": [
+          242047,
+          241023,
+          241663
+        ],
+        "batch": [
+          126079,
+          126207,
+          125887
+        ],
+        "before_median": 241663,
+        "after_median": 126079,
+        "percent_change": -47.829
+      },
+      "mallocCountTotal": {
+        "baseline": [
+          2,
+          2,
+          2
+        ],
+        "batch": [
+          1,
+          1,
+          1
+        ],
+        "before_median": 2,
+        "after_median": 1,
+        "percent_change": -50.0
+      },
+      "mallocBytesCount": {
+        "baseline": [
+          168,
+          168,
+          168
+        ],
+        "batch": [
+          56,
+          56,
+          56
+        ],
+        "before_median": 168,
+        "after_median": 56,
+        "percent_change": -66.667
+      }
+    },
+    "filter.scale.bart.capability1024": {
+      "wallClock": {
+        "baseline": [
+          2074623,
+          2074623,
+          2075647
+        ],
+        "batch": [
+          1970175,
+          1977343,
+          1961983
+        ],
+        "before_median": 2074623,
+        "after_median": 1970175,
+        "percent_change": -5.035
+      },
+      "mallocCountTotal": {
+        "baseline": [
+          3073,
+          3073,
+          3073
+        ],
+        "batch": [
+          3073,
+          3073,
+          3073
+        ],
+        "before_median": 3073,
+        "after_median": 3073,
+        "percent_change": 0.0
+      },
+      "mallocBytesCount": {
+        "baseline": [
+          754175,
+          754175,
+          754175
+        ],
+        "batch": [
+          754175,
+          754175,
+          754175
+        ],
+        "before_median": 754175,
+        "after_median": 754175,
+        "percent_change": 0.0
+      }
+    },
+    "filter.scale.bart.boundary64": {
+      "wallClock": {
+        "baseline": [
+          338943,
+          340223,
+          339967
+        ],
+        "batch": [
+          293119,
+          288511,
+          290559
+        ],
+        "before_median": 339967,
+        "after_median": 290559,
+        "percent_change": -14.533
+      },
+      "mallocCountTotal": {
+        "baseline": [
+          768,
+          768,
+          768
+        ],
+        "batch": [
+          512,
+          512,
+          512
+        ],
+        "before_median": 768,
+        "after_median": 512,
+        "percent_change": -33.333
+      },
+      "mallocBytesCount": {
+        "baseline": [
+          36895,
+          36895,
+          36895
+        ],
+        "batch": [
+          24591,
+          24591,
+          24591
+        ],
+        "before_median": 36895,
+        "after_median": 24591,
+        "percent_change": -33.349
+      }
+    },
+    "filter.map32": {
+      "wallClock": {
+        "baseline": [
+          242559,
+          242687,
+          242559
+        ],
+        "batch": [
+          125055,
+          124607,
+          124863
+        ],
+        "before_median": 242559,
+        "after_median": 124863,
+        "percent_change": -48.523
+      },
+      "mallocCountTotal": {
+        "baseline": [
+          0,
+          0,
+          0
+        ],
+        "batch": [
+          0,
+          0,
+          0
+        ],
+        "before_median": 0,
+        "after_median": 0,
+        "percent_change": null
+      },
+      "mallocBytesCount": {
+        "baseline": [
+          0,
+          0,
+          0
+        ],
+        "batch": [
+          0,
+          0,
+          0
+        ],
+        "before_median": 0,
+        "after_median": 0,
+        "percent_change": null
+      }
+    },
+    "placeholder.integerSum": {
+      "wallClock": {
+        "baseline": [
+          7211,
+          7211,
+          7219
+        ],
+        "batch": [
+          7219,
+          7211,
+          7211
+        ],
+        "before_median": 7211,
+        "after_median": 7211,
+        "percent_change": 0.0
+      },
+      "mallocCountTotal": {
+        "baseline": [
+          0,
+          0,
+          0
+        ],
+        "batch": [
+          0,
+          0,
+          0
+        ],
+        "before_median": 0,
+        "after_median": 0,
+        "percent_change": null
+      }
+    },
+    "filter.scale.bart.sourceMiss1024": {
+      "wallClock": {
+        "baseline": [
+          25823,
+          25807,
+          25791
+        ],
+        "batch": [
+          25807,
+          25743,
+          25791
+        ],
+        "before_median": 25807,
+        "after_median": 25791,
+        "percent_change": -0.062
+      },
+      "mallocCountTotal": {
+        "baseline": [
+          0,
+          0,
+          0
+        ],
+        "batch": [
+          0,
+          0,
+          0
+        ],
+        "before_median": 0,
+        "after_median": 0,
+        "percent_change": null
+      },
+      "mallocBytesCount": {
+        "baseline": [
+          0,
+          0,
+          0
+        ],
+        "batch": [
+          0,
+          0,
+          0
+        ],
+        "before_median": 0,
+        "after_median": 0,
+        "percent_change": null
+      }
+    },
+    "filter.scale.map.portMiss1024": {
+      "wallClock": {
+        "baseline": [
+          10715135,
+          10715135,
+          10354687
+        ],
+        "batch": [
+          7081983,
+          7028735,
+          7073791
+        ],
+        "before_median": 10715135,
+        "after_median": 7073791,
+        "percent_change": -33.983
+      },
+      "mallocCountTotal": {
+        "baseline": [
+          0,
+          0,
+          0
+        ],
+        "batch": [
+          0,
+          0,
+          0
+        ],
+        "before_median": 0,
+        "after_median": 0,
+        "percent_change": null
+      },
+      "mallocBytesCount": {
+        "baseline": [
+          0,
+          0,
+          0
+        ],
+        "batch": [
+          0,
+          0,
+          0
+        ],
+        "before_median": 0,
+        "after_median": 0,
+        "percent_change": null
+      }
+    },
+    "dataplane.inspect6x128": {
+      "wallClock": {
+        "baseline": [
+          1849,
+          1845,
+          1846
+        ],
+        "batch": [
+          1854,
+          1856,
+          1853
+        ],
+        "before_median": 1846,
+        "after_median": 1854,
+        "percent_change": 0.433
+      },
+      "mallocCountTotal": {
+        "baseline": [
+          0,
+          0,
+          0
+        ],
+        "batch": [
+          0,
+          0,
+          0
+        ],
+        "before_median": 0,
+        "after_median": 0,
+        "percent_change": null
+      },
+      "mallocBytesCount": {
+        "baseline": [
+          0,
+          0,
+          0
+        ],
+        "batch": [
+          0,
+          0,
+          0
+        ],
+        "before_median": 0,
+        "after_median": 0,
+        "percent_change": null
+      }
+    },
+    "routing.inbound6.spread128": {
+      "wallClock": {
+        "baseline": [
+          29471,
+          29183,
+          29247
+        ],
+        "batch": [
+          29039,
+          29215,
+          29103
+        ],
+        "before_median": 29247,
+        "after_median": 29103,
+        "percent_change": -0.492
+      },
+      "mallocCountTotal": {
+        "baseline": [
+          204,
+          204,
+          204
+        ],
+        "batch": [
+          204,
+          204,
+          204
+        ],
+        "before_median": 204,
+        "after_median": 204,
+        "percent_change": 0.0
+      },
+      "mallocBytesCount": {
+        "baseline": [
+          39551,
+          39551,
+          39551
+        ],
+        "batch": [
+          39551,
+          39551,
+          39551
+        ],
+        "before_median": 39551,
+        "after_median": 39551,
+        "percent_change": 0.0
+      }
+    },
+    "routing.outbound4.spread128": {
+      "wallClock": {
+        "baseline": [
+          22095,
+          22191,
+          22095
+        ],
+        "batch": [
+          22223,
+          22047,
+          22127
+        ],
+        "before_median": 22095,
+        "after_median": 22127,
+        "percent_change": 0.145
+      },
+      "mallocCountTotal": {
+        "baseline": [
+          210,
+          210,
+          210
+        ],
+        "batch": [
+          210,
+          210,
+          210
+        ],
+        "before_median": 210,
+        "after_median": 210,
+        "percent_change": 0.0
+      },
+      "mallocBytesCount": {
+        "baseline": [
+          39999,
+          40031,
+          39967
+        ],
+        "batch": [
+          39967,
+          39967,
+          39967
+        ],
+        "before_median": 39999,
+        "after_median": 39967,
+        "percent_change": -0.08
+      }
+    },
+    "udpSocket.allocationControl": {
+      "wallClock": {
+        "baseline": [
+          154,
+          154,
+          155
+        ],
+        "batch": [
+          153,
+          152,
+          152
+        ],
+        "before_median": 154,
+        "after_median": 152,
+        "percent_change": -1.299
+      },
+      "mallocCountTotal": {
+        "baseline": [
+          1,
+          1,
+          1
+        ],
+        "batch": [
+          1,
+          1,
+          1
+        ],
+        "before_median": 1,
+        "after_median": 1,
+        "percent_change": 0.0
+      },
+      "mallocBytesCount": {
+        "baseline": [
+          69,
+          69,
+          69
+        ],
+        "batch": [
+          69,
+          69,
+          69
+        ],
+        "before_median": 69,
+        "after_median": 69,
+        "percent_change": 0.0
+      }
+    },
+    "routing.outbound6.spread128": {
+      "wallClock": {
+        "baseline": [
+          29951,
+          30287,
+          30143
+        ],
+        "batch": [
+          30399,
+          30175,
+          30319
+        ],
+        "before_median": 30143,
+        "after_median": 30319,
+        "percent_change": 0.584
+      },
+      "mallocCountTotal": {
+        "baseline": [
+          210,
+          210,
+          210
+        ],
+        "batch": [
+          210,
+          210,
+          210
+        ],
+        "before_median": 210,
+        "after_median": 210,
+        "percent_change": 0.0
+      },
+      "mallocBytesCount": {
+        "baseline": [
+          39967,
+          39999,
+          39967
+        ],
+        "batch": [
+          39967,
+          39967,
+          39967
+        ],
+        "before_median": 39967,
+        "after_median": 39967,
+        "percent_change": 0.0
+      }
+    },
+    "routing.outbound4.same128": {
+      "wallClock": {
+        "baseline": [
+          15255,
+          15199,
+          15191
+        ],
+        "batch": [
+          13119,
+          13023,
+          13095
+        ],
+        "before_median": 15199,
+        "after_median": 13095,
+        "percent_change": -13.843
+      },
+      "mallocCountTotal": {
+        "baseline": [
+          144,
+          144,
+          144
+        ],
+        "batch": [
+          143,
+          143,
+          143
+        ],
+        "before_median": 144,
+        "after_median": 143,
+        "percent_change": -0.694
+      },
+      "mallocBytesCount": {
+        "baseline": [
+          43423,
+          43423,
+          43423
+        ],
+        "batch": [
+          43327,
+          43327,
+          43327
+        ],
+        "before_median": 43423,
+        "after_median": 43327,
+        "percent_change": -0.221
+      }
+    },
+    "filter.scale.bart.portMiss1024": {
+      "wallClock": {
+        "baseline": [
+          690687,
+          695295,
+          684031
+        ],
+        "batch": [
+          368383,
+          367103,
+          367359
+        ],
+        "before_median": 690687,
+        "after_median": 367359,
+        "percent_change": -46.813
+      },
+      "mallocCountTotal": {
+        "baseline": [
+          2049,
+          2049,
+          2049
+        ],
+        "batch": [
+          1024,
+          1024,
+          1024
+        ],
+        "before_median": 2049,
+        "after_median": 1024,
+        "percent_change": -50.024
+      },
+      "mallocBytesCount": {
+        "baseline": [
+          459007,
+          459007,
+          459007
+        ],
+        "batch": [
+          163967,
+          163967,
+          163967
+        ],
+        "before_median": 459007,
+        "after_median": 163967,
+        "percent_change": -64.278
+      }
+    }
+  },
+  "measurement_plan": {
+    "baseline": "72c79a35ac544b9e3f47e5ea94a12afcff5a984f",
+    "micro_order": [
+      "baseline0",
+      "batch0",
+      "batch1",
+      "baseline1",
+      "baseline2",
+      "batch2"
+    ],
+    "micro_scope": "22 filter, 8 routing, 4 dataplane, integer and allocation controls; all pilots excluded",
+    "public_rounds": 3,
+    "public_order": [
+      "before/after",
+      "after/before",
+      "before/after"
+    ],
+    "public_cells": [
+      {
+        "scenario": "direct",
+        "connections": 1,
+        "bytes": 67108864,
+        "roles": [
+          "send",
+          "receive"
+        ]
+      },
+      {
+        "scenario": "direct",
+        "connections": 8,
+        "bytes": 4194304,
+        "roles": [
+          "send",
+          "receive"
+        ]
+      },
+      {
+        "scenario": "relay",
+        "connections": 1,
+        "bytes": 4194304,
+        "roles": [
+          "send",
+          "receive"
+        ]
+      },
+      {
+        "scenario": "relay",
+        "connections": 8,
+        "bytes": 4194304,
+        "roles": [
+          "send",
+          "receive"
+        ]
+      },
+      {
+        "scenario": "direct",
+        "connections": 1,
+        "bytes": 67108864,
+        "filter_rules": 1024,
+        "roles": [
+          "send",
+          "receive"
+        ]
+      }
+    ],
+    "failures": "retain every attempt; no ratios for cells with incomplete receivers; no substitution, reset, or relaxed thresholds",
+    "reference_cells": "Go/Rust/Kit at direct 64 MiB and large-filter direct 64 MiB, both directions; 3 samples, ordinary reference binaries",
+    "post_headline_diagnostic": "After all ordinary-reference captures, replay the isolated sender repair with the final Swift receiver for three relay receive c8 trials. Earlier repair used frozen baseline Swift; no diagnostic timing enters headline comparisons."
+  },
+  "asan-objects": {
+    "BartFilter": {
+      "path": ".build/validation/e1b62b954cab/root/asan/out/Intermediates.noindex/swift-tailscale.build/Debug-linux-aarch64/PacketFilter-t.build/Objects-normal-asan/aarch64/BartFilter.o",
+      "sha256": "bf37a2e01a8de41c34ae815fb501aac1870a2b1e20cb35859d1116dc546ded86",
+      "symbols": [
+        "__asan_report_load1",
+        "__asan_report_load2",
+        "__asan_report_load4",
+        "__asan_report_load8",
+        "__asan_report_load_n",
+        "__asan_report_store1",
+        "__asan_report_store2",
+        "__asan_report_store8",
+        "__asan_report_store_n"
+      ]
+    },
+    "DstMatchLookup": {
+      "path": ".build/validation/e1b62b954cab/root/asan/out/Intermediates.noindex/swift-tailscale.build/Debug-linux-aarch64/PacketFilter-t.build/Objects-normal-asan/aarch64/DstMatchLookup.o",
+      "sha256": "c38e81c664aa9401f8675ab6e7aad2eb746b04062e87228384d9a7b76c8ccd72",
+      "symbols": [
+        "__asan_report_load1",
+        "__asan_report_load2",
+        "__asan_report_load4",
+        "__asan_report_load8",
+        "__asan_report_load_n",
+        "__asan_report_store1",
+        "__asan_report_store2",
+        "__asan_report_store4",
+        "__asan_report_store8",
+        "__asan_report_store_n"
+      ]
+    },
+    "FilterString": {
+      "path": ".build/validation/e1b62b954cab/root/asan/out/Intermediates.noindex/swift-tailscale.build/Debug-linux-aarch64/PacketFilter-t.build/Objects-normal-asan/aarch64/FilterString.o",
+      "sha256": "576007a11e21cfc64934f0b870762077e95e3cd7b00871537f9b7eb9b9bdde8a",
+      "symbols": [
+        "__asan_report_load1",
+        "__asan_report_load8"
+      ]
+    },
+    "MapFilter": {
+      "path": ".build/validation/e1b62b954cab/root/asan/out/Intermediates.noindex/swift-tailscale.build/Debug-linux-aarch64/PacketFilter-t.build/Objects-normal-asan/aarch64/MapFilter.o",
+      "sha256": "06eac441ac58a387170365c4ba26cbbf7ce3a82d9bf239703e11829e28697dcb",
+      "symbols": [
+        "__asan_report_load8",
+        "__asan_report_store8"
+      ]
+    },
+    "SrcMatch": {
+      "path": ".build/validation/e1b62b954cab/root/asan/out/Intermediates.noindex/swift-tailscale.build/Debug-linux-aarch64/PacketFilter-t.build/Objects-normal-asan/aarch64/SrcMatch.o",
+      "sha256": "327829aada9a48baefa8e6aa3c9fd4ad284224afa6690cc41f0b6ebb7d0920ef",
+      "symbols": [
+        "__asan_report_load1",
+        "__asan_report_load2",
+        "__asan_report_load8",
+        "__asan_report_load_n",
+        "__asan_report_store1",
+        "__asan_report_store8",
+        "__asan_report_store_n"
+      ]
+    },
+    "PacketBatches": {
+      "path": ".build/validation/e1b62b954cab/root/asan/out/Intermediates.noindex/swift-tailscale.build/Debug-linux-aarch64/Dataplane-t.build/Objects-normal-asan/aarch64/PacketBatches.o",
+      "sha256": "8dcbd76ef721f69d6717e3837de9d91e4c2a433c4d3b7b0b8aaf35b69df9068f",
+      "symbols": [
+        "__asan_report_load1",
+        "__asan_report_load4",
+        "__asan_report_load8",
+        "__asan_report_store1",
+        "__asan_report_store8"
+      ]
+    },
+    "FilterStringTests": {
+      "path": ".build/validation/e1b62b954cab/root/asan/out/Intermediates.noindex/swift-tailscale.build/Debug-linux-aarch64/PacketFilterTests-p.build/Objects-normal-asan/aarch64/FilterStringTests.o",
+      "sha256": "ffb3ce876ea44393c2ab75e9d35ddc2cf640e7dd0800a11d8fd64be432cb9e68",
+      "symbols": [
+        "__asan_report_load1",
+        "__asan_report_load4",
+        "__asan_report_load8",
+        "__asan_report_store1",
+        "__asan_report_store4",
+        "__asan_report_store8"
+      ]
+    },
+    "PacketBatchesTests": {
+      "path": ".build/validation/e1b62b954cab/root/asan/out/Intermediates.noindex/swift-tailscale.build/Debug-linux-aarch64/DataplaneTests-p.build/Objects-normal-asan/aarch64/PacketBatchesTests.o",
+      "sha256": "e85b08166e9bb970663be9f9a26aec837744d2ae3af7ac871402ed89b416905d",
+      "symbols": [
+        "__asan_report_load1",
+        "__asan_report_load4",
+        "__asan_report_load8",
+        "__asan_report_store1",
+        "__asan_report_store4",
+        "__asan_report_store8"
+      ]
+    },
+    "PeerRuntime": {
+      "path": ".build/validation/e1b62b954cab/root/asan/out/Intermediates.noindex/swift-tailscale.build/Debug-linux-aarch64/Dataplane-t.build/Objects-normal-asan/aarch64/PeerRuntime.o",
+      "sha256": "dfb2d71d012201854d96fa1fc3773e6b086cead2b7855280163bb73666fc8467",
+      "symbols": [
+        "__asan_report_load1",
+        "__asan_report_load2",
+        "__asan_report_load4",
+        "__asan_report_load8",
+        "__asan_report_load_n",
+        "__asan_report_store1",
+        "__asan_report_store2",
+        "__asan_report_store4",
+        "__asan_report_store8",
+        "__asan_report_store_n"
+      ]
+    },
+    "NodeRuntime": {
+      "path": ".build/validation/e1b62b954cab/root/asan/out/Intermediates.noindex/swift-tailscale.build/Debug-linux-aarch64/Tailscale-t.build/Objects-normal-asan/aarch64/NodeRuntime.o",
+      "sha256": "a9391b4a95136f4e555a896d7f978367fb401aa678e04ecd1a7ed35ad4041d43",
+      "symbols": [
+        "__asan_report_load1",
+        "__asan_report_load16",
+        "__asan_report_load2",
+        "__asan_report_load4",
+        "__asan_report_load8",
+        "__asan_report_load_n",
+        "__asan_report_store1",
+        "__asan_report_store16",
+        "__asan_report_store2",
+        "__asan_report_store4",
+        "__asan_report_store8",
+        "__asan_report_store_n"
+      ]
+    },
+    "NetmapState": {
+      "path": ".build/validation/e1b62b954cab/root/asan/out/Intermediates.noindex/swift-tailscale.build/Debug-linux-aarch64/Control-t.build/Objects-normal-asan/aarch64/NetmapState.o",
+      "sha256": "441a2df5fae25f6860136843c46df0ae997b0a1c00a59eae2c3a1b1c5ffdae8a",
+      "symbols": [
+        "__asan_report_load1",
+        "__asan_report_load2",
+        "__asan_report_load8",
+        "__asan_report_store1",
+        "__asan_report_store2",
+        "__asan_report_store8"
+      ]
+    },
+    "NewJSONDecoder": {
+      "path": ".build/validation/e1b62b954cab/root/asan/out/Intermediates.noindex/swift-foundation.build/Debug-linux-aarch64/NewCodable-t.build/Objects-normal-asan/aarch64/NewJSONDecoder.o",
+      "sha256": "3c52018754d2e0f2bf932383d6bb416259d77270481bbd98b3d5f624abcd20ad",
+      "symbols": [
+        "__asan_report_load1",
+        "__asan_report_load4",
+        "__asan_report_load8",
+        "__asan_report_store1",
+        "__asan_report_store4",
+        "__asan_report_store8"
+      ]
+    },
+    "JSONParserDecoder": {
+      "path": ".build/validation/e1b62b954cab/root/asan/out/Intermediates.noindex/swift-foundation.build/Debug-linux-aarch64/NewCodable-t.build/Objects-normal-asan/aarch64/JSONParserDecoder.o",
+      "sha256": "48473410f25d8055f5e812b034b3faf533d3dd8ab15f893f910985c493850c26",
+      "symbols": [
+        "__asan_report_load1",
+        "__asan_report_load2",
+        "__asan_report_load4",
+        "__asan_report_load8",
+        "__asan_report_store1",
+        "__asan_report_store2",
+        "__asan_report_store4",
+        "__asan_report_store8"
+      ]
+    }
+  },
+  "tsan-objects": {
+    "BartFilter": {
+      "path": "<repo>/.build/tsan-basiccontainers/e1b62b954cab/root/aarch64-unknown-linux-gnu/debug/PacketFilter.build/BartFilter.swift.o",
+      "sha256": "3f654a0e53be54aaeeb3cf673a82561b9dc339109303e5ac67e3817be39e3446",
+      "symbols": [
+        "__tsan_read1",
+        "__tsan_read2",
+        "__tsan_read4",
+        "__tsan_read8",
+        "__tsan_write8"
+      ]
+    },
+    "DstMatchLookup": {
+      "path": "<repo>/.build/tsan-basiccontainers/e1b62b954cab/root/aarch64-unknown-linux-gnu/debug/PacketFilter.build/DstMatchLookup.swift.o",
+      "sha256": "686b96857216bd22e204d1ed4d4886efca0892a11038e80401dd8ccdcf70e65d",
+      "symbols": [
+        "__tsan_read1",
+        "__tsan_read2",
+        "__tsan_read8",
+        "__tsan_write1",
+        "__tsan_write2",
+        "__tsan_write8"
+      ]
+    },
+    "FilterString": {
+      "path": "<repo>/.build/tsan-basiccontainers/e1b62b954cab/root/aarch64-unknown-linux-gnu/debug/PacketFilter.build/FilterString.swift.o",
+      "sha256": "5dcbe1740f0b700e5a16c53347c5f49c427bd49fca8d93eff1ab58d7fc2a3610",
+      "symbols": [
+        "__tsan_read1",
+        "__tsan_read8",
+        "__tsan_write8"
+      ]
+    },
+    "MapFilter": {
+      "path": "<repo>/.build/tsan-basiccontainers/e1b62b954cab/root/aarch64-unknown-linux-gnu/debug/PacketFilter.build/MapFilter.swift.o",
+      "sha256": "58203c43f27955d4ba166cb46851596b2696379ad1d8be3a5fcd47ec2c04f189",
+      "symbols": [
+        "__tsan_read8",
+        "__tsan_write8"
+      ]
+    },
+    "SrcMatch": {
+      "path": "<repo>/.build/tsan-basiccontainers/e1b62b954cab/root/aarch64-unknown-linux-gnu/debug/PacketFilter.build/SrcMatch.swift.o",
+      "sha256": "dabecfd6ed599316b7204e59e07203d8b52e02e5d12d34ac4a8f65b636e9b95d",
+      "symbols": [
+        "__tsan_read1",
+        "__tsan_read8",
+        "__tsan_write8"
+      ]
+    },
+    "PacketBatches": {
+      "path": "<repo>/.build/tsan-basiccontainers/e1b62b954cab/root/aarch64-unknown-linux-gnu/debug/Dataplane.build/PacketBatches.swift.o",
+      "sha256": "eb508901435211366f321e39edd63c04a94ff65d415ad1bb00f808dcfbc00187",
+      "symbols": [
+        "__tsan_read1",
+        "__tsan_read4",
+        "__tsan_read8",
+        "__tsan_write1",
+        "__tsan_write8"
+      ]
+    },
+    "FilterStringTests": {
+      "path": "<repo>/.build/tsan-basiccontainers/e1b62b954cab/root/aarch64-unknown-linux-gnu/debug/PacketFilterTests.build/FilterStringTests.swift.o",
+      "sha256": "8be75c97f387f865a27746eea83e43db11462c491f8cfe4664688cf3c1ee4596",
+      "symbols": [
+        "__tsan_read1",
+        "__tsan_read4",
+        "__tsan_read8",
+        "__tsan_write1",
+        "__tsan_write8"
+      ]
+    },
+    "PacketBatchesTests": {
+      "path": "<repo>/.build/tsan-basiccontainers/e1b62b954cab/root/aarch64-unknown-linux-gnu/debug/DataplaneTests.build/PacketBatchesTests.swift.o",
+      "sha256": "2d539fbdc824b09d686bf45a499ca3fd5c53577377d1a69e6d3c668e8f624dcf",
+      "symbols": [
+        "__tsan_read1",
+        "__tsan_read4",
+        "__tsan_read8",
+        "__tsan_write1",
+        "__tsan_write8"
+      ]
+    },
+    "PeerRuntime": {
+      "path": "<repo>/.build/tsan-basiccontainers/e1b62b954cab/root/aarch64-unknown-linux-gnu/debug/Dataplane.build/PeerRuntime.swift.o",
+      "sha256": "eb3b2989ac125e00c9d63fe5b52d839cc7abff0ba38dda7c43243f6c63119c7a",
+      "symbols": [
+        "__tsan_read1",
+        "__tsan_read2",
+        "__tsan_read4",
+        "__tsan_read8",
+        "__tsan_write1",
+        "__tsan_write4",
+        "__tsan_write8"
+      ]
+    },
+    "NodeRuntime": {
+      "path": "<repo>/.build/tsan-basiccontainers/e1b62b954cab/root/aarch64-unknown-linux-gnu/debug/Tailscale.build/NodeRuntime.swift.o",
+      "sha256": "ff7c21b195b3e6df1ce066893a79224a7e6173385aa7b4324a474bba5aebb6c0",
+      "symbols": [
+        "__tsan_read1",
+        "__tsan_read16",
+        "__tsan_read2",
+        "__tsan_read4",
+        "__tsan_read8",
+        "__tsan_write1",
+        "__tsan_write2",
+        "__tsan_write4",
+        "__tsan_write8"
+      ]
+    },
+    "NetmapState": {
+      "path": "<repo>/.build/tsan-basiccontainers/e1b62b954cab/root/aarch64-unknown-linux-gnu/debug/Control.build/NetmapState.swift.o",
+      "sha256": "7da119623cf1a2f49c469e3800357d708e925507b57cd0b9607f8ec5b6ea711f",
+      "symbols": [
+        "__tsan_read1",
+        "__tsan_read2",
+        "__tsan_read8",
+        "__tsan_write1",
+        "__tsan_write2",
+        "__tsan_write8"
+      ]
+    },
+    "NewJSONDecoder": {
+      "path": "<repo>/.build/tsan-basiccontainers/e1b62b954cab/root/aarch64-unknown-linux-gnu/debug/NewCodable.build/NewJSONDecoder.swift.o",
+      "sha256": "8b768ef0869048eac85bd01c7403cbf9de3d46e102e03defcf4d95b621eb3f2c",
+      "symbols": [
+        "__tsan_read1",
+        "__tsan_read8",
+        "__tsan_write1",
+        "__tsan_write4",
+        "__tsan_write8"
+      ]
+    },
+    "JSONParserDecoder": {
+      "path": "<repo>/.build/tsan-basiccontainers/e1b62b954cab/root/aarch64-unknown-linux-gnu/debug/NewCodable.build/JSONParserDecoder.swift.o",
+      "sha256": "ce99cd8fa5aa04e40d34d110f414b35882f82ffa01347d5f8bf1480b674eb38a",
+      "symbols": [
+        "__tsan_read1",
+        "__tsan_read4",
+        "__tsan_read8",
+        "__tsan_write1",
+        "__tsan_write4",
+        "__tsan_write8"
+      ]
+    }
+  },
+  "validation-resources": {
+    "unit": "run-u2475.scope",
+    "properties": {
+      "MemoryPeak": "5969367040",
+      "MemorySwapPeak": "0",
+      "MemoryMax": "8589934592",
+      "MemorySwapMax": "4294967296"
+    }
+  },
+  "public-summary": [
+    {
+      "key": [
+        "direct",
+        "receive",
+        1,
+        67108864,
+        262144,
+        "bulk",
+        0,
+        16384,
+        0
+      ],
+      "b": {
+        "passed": 3,
+        "attempted": 3,
+        "ns": 424710174,
+        "mib_s": 150.69099804517515,
+        "cpu_s_mib": 0.00734375,
+        "loaded_rss_mib": 27.95703125
+      },
+      "a": {
+        "passed": 3,
+        "attempted": 3,
+        "ns": 416610395,
+        "mib_s": 153.62074678909536,
+        "cpu_s_mib": 0.0075,
+        "loaded_rss_mib": 28.37109375
+      },
+      "time_change_percent": -1.9071309085239907,
+      "timing_guard_passed": true
+    },
+    {
+      "key": [
+        "direct",
+        "receive",
+        1,
+        67108864,
+        262144,
+        "bulk",
+        0,
+        16384,
+        1024
+      ],
+      "b": {
+        "passed": 3,
+        "attempted": 3,
+        "ns": 435643529,
+        "mib_s": 146.90910283210016,
+        "cpu_s_mib": 0.0078125,
+        "loaded_rss_mib": 29.1953125
+      },
+      "a": {
+        "passed": 3,
+        "attempted": 3,
+        "ns": 437083328,
+        "mib_s": 146.4251686122423,
+        "cpu_s_mib": 0.0078125,
+        "loaded_rss_mib": 29.6875
+      },
+      "time_change_percent": 0.3304993427321268,
+      "timing_guard_passed": true
+    },
+    {
+      "key": [
+        "direct",
+        "receive",
+        8,
+        4194304,
+        262144,
+        "bulk",
+        0,
+        16384,
+        0
+      ],
+      "b": {
+        "passed": 3,
+        "attempted": 3,
+        "ns": 124251578,
+        "mib_s": 257.54200079454927,
+        "cpu_s_mib": 0.005625000000000001,
+        "loaded_rss_mib": 30.48828125
+      },
+      "a": {
+        "passed": 3,
+        "attempted": 3,
+        "ns": 122874735,
+        "mib_s": 260.4278251342719,
+        "cpu_s_mib": 0.005937500000000001,
+        "loaded_rss_mib": 30.765625
+      },
+      "time_change_percent": -1.108109065624907,
+      "timing_guard_passed": true
+    },
+    {
+      "key": [
+        "direct",
+        "send",
+        1,
+        67108864,
+        262144,
+        "bulk",
+        0,
+        16384,
+        0
+      ],
+      "b": {
+        "passed": 3,
+        "attempted": 3,
+        "ns": 426658322,
+        "mib_s": 150.00293372925233,
+        "cpu_s_mib": 0.00796875,
+        "loaded_rss_mib": 29.41015625
+      },
+      "a": {
+        "passed": 3,
+        "attempted": 3,
+        "ns": 422455490,
+        "mib_s": 151.49524983093485,
+        "cpu_s_mib": 0.00796875,
+        "loaded_rss_mib": 29.6171875
+      },
+      "time_change_percent": -0.9850580155799649,
+      "timing_guard_passed": true
+    },
+    {
+      "key": [
+        "direct",
+        "send",
+        1,
+        67108864,
+        262144,
+        "bulk",
+        0,
+        16384,
+        1024
+      ],
+      "b": {
+        "passed": 3,
+        "attempted": 3,
+        "ns": 434488248,
+        "mib_s": 147.2997262747599,
+        "cpu_s_mib": 0.00796875,
+        "loaded_rss_mib": 30.22265625
+      },
+      "a": {
+        "passed": 3,
+        "attempted": 3,
+        "ns": 427553268,
+        "mib_s": 149.6889505707158,
+        "cpu_s_mib": 0.008125,
+        "loaded_rss_mib": 30.38671875
+      },
+      "time_change_percent": -1.5961260245639597,
+      "timing_guard_passed": true
+    },
+    {
+      "key": [
+        "direct",
+        "send",
+        8,
+        4194304,
+        262144,
+        "bulk",
+        0,
+        16384,
+        0
+      ],
+      "b": {
+        "passed": 3,
+        "attempted": 3,
+        "ns": 116202617,
+        "mib_s": 275.3810613404688,
+        "cpu_s_mib": 0.004687499999999999,
+        "loaded_rss_mib": 31.13671875
+      },
+      "a": {
+        "passed": 3,
+        "attempted": 3,
+        "ns": 116536749,
+        "mib_s": 274.59149388147085,
+        "cpu_s_mib": 0.004687499999999999,
+        "loaded_rss_mib": 31.63671875
+      },
+      "time_change_percent": 0.2875425774619078,
+      "timing_guard_passed": true
+    },
+    {
+      "key": [
+        "relay",
+        "receive",
+        1,
+        4194304,
+        262144,
+        "bulk",
+        0,
+        16384,
+        0
+      ],
+      "b": {
+        "passed": 3,
+        "attempted": 3,
+        "ns": 83834884,
+        "mib_s": 47.71283514867152,
+        "cpu_s_mib": 0.02,
+        "loaded_rss_mib": 28.2421875
+      },
+      "a": {
+        "passed": 3,
+        "attempted": 3,
+        "ns": 81475032,
+        "mib_s": 49.0947950778344,
+        "cpu_s_mib": 0.019999999999999997,
+        "loaded_rss_mib": 28.509765625
+      },
+      "time_change_percent": -2.8148807362815664,
+      "timing_guard_passed": true
+    },
+    {
+      "key": [
+        "relay",
+        "receive",
+        8,
+        4194304,
+        262144,
+        "bulk",
+        0,
+        16384,
+        0
+      ],
+      "b": {
+        "passed": 1,
+        "attempted": 3
+      },
+      "a": {
+        "passed": 0,
+        "attempted": 3
+      }
+    },
+    {
+      "key": [
+        "relay",
+        "send",
+        1,
+        4194304,
+        262144,
+        "bulk",
+        0,
+        16384,
+        0
+      ],
+      "b": {
+        "passed": 3,
+        "attempted": 3,
+        "ns": 86137690,
+        "mib_s": 46.43727966236383,
+        "cpu_s_mib": 0.022500000000000003,
+        "loaded_rss_mib": 28.390625
+      },
+      "a": {
+        "passed": 3,
+        "attempted": 3,
+        "ns": 84313712,
+        "mib_s": 47.44186805581517,
+        "cpu_s_mib": 0.022500000000000003,
+        "loaded_rss_mib": 28.703125
+      },
+      "time_change_percent": -2.1175144120999745,
+      "timing_guard_passed": true
+    },
+    {
+      "key": [
+        "relay",
+        "send",
+        8,
+        4194304,
+        262144,
+        "bulk",
+        0,
+        16384,
+        0
+      ],
+      "b": {
+        "passed": 3,
+        "attempted": 3,
+        "ns": 682147228,
+        "mib_s": 46.91069418228289,
+        "cpu_s_mib": 0.020625,
+        "loaded_rss_mib": 29.78125
+      },
+      "a": {
+        "passed": 3,
+        "attempted": 3,
+        "ns": 694390330,
+        "mib_s": 46.083591054616214,
+        "cpu_s_mib": 0.0209375,
+        "loaded_rss_mib": 30.25
+      },
+      "time_change_percent": 1.794788793014046,
+      "timing_guard_passed": true
+    }
+  ],
+  "test-counts": {
+    "final-debug": {
+      "definitions": 1781,
+      "executables": 21,
+      "counts": [
+        156,
+        117,
+        75,
+        87,
+        1,
+        393,
+        28,
+        32,
+        53,
+        37,
+        6,
+        138,
+        39,
+        18,
+        25,
+        140,
+        60,
+        36,
+        179,
+        67,
+        94
+      ],
+      "skipped": 49,
+      "known_issues": 5
+    },
+    "affected-release": {
+      "definitions": 597,
+      "executables": 5,
+      "counts": [
+        87,
+        53,
+        138,
+        140,
+        179
+      ],
+      "skipped": 10,
+      "known_issues": 0
+    },
+    "affected-asan": {
+      "definitions": 597,
+      "executables": 5,
+      "counts": [
+        87,
+        53,
+        138,
+        140,
+        179
+      ],
+      "skipped": 10,
+      "known_issues": 0
+    },
+    "affected-tsan": {
+      "definitions": 597,
+      "executables": 1,
+      "counts": [
+        597
+      ],
+      "skipped": 17,
+      "known_issues": 0
+    }
+  },
+  "reference-summary": {
+    "filter.scale.map.boundary64": {
+      "ns": 451569,
+      "samples": 6645,
+      "checksum": 256,
+      "allocations": 0,
+      "allocated_bytes": 0
+    },
+    "filter.scale.bart.boundary64": {
+      "ns": 277680,
+      "samples": 10784,
+      "checksum": 256,
+      "allocations": 768,
+      "allocated_bytes": 12288
+    },
+    "filter.scale.map.boundary65": {
+      "ns": 452218,
+      "samples": 6623,
+      "checksum": 256,
+      "allocations": 0,
+      "allocated_bytes": 0
+    },
+    "filter.scale.bart.boundary65": {
+      "ns": 275537,
+      "samples": 10865,
+      "checksum": 256,
+      "allocations": 1032,
+      "allocated_bytes": 20720
+    },
+    "filter.scale.map.mixed1024": {
+      "ns": 6983438,
+      "samples": 430,
+      "checksum": 256,
+      "allocations": 0,
+      "allocated_bytes": 0
+    },
+    "filter.scale.bart.mixed1024": {
+      "ns": 1007451,
+      "samples": 2977,
+      "checksum": 256,
+      "allocations": 2752,
+      "allocated_bytes": 294656
+    },
+    "filter.scale.map.lateHit1024": {
+      "ns": 10957483,
+      "samples": 274,
+      "checksum": 1024,
+      "allocations": 0,
+      "allocated_bytes": 0
+    },
+    "filter.scale.bart.lateHit1024": {
+      "ns": 3413080,
+      "samples": 875,
+      "checksum": 1024,
+      "allocations": 7168,
+      "allocated_bytes": 786432
+    },
+    "filter.scale.map.sourceMiss1024": {
+      "ns": 10106220,
+      "samples": 297,
+      "checksum": 0,
+      "allocations": 0,
+      "allocated_bytes": 0
+    },
+    "filter.scale.bart.sourceMiss1024": {
+      "ns": 24173,
+      "samples": 123263,
+      "checksum": 0,
+      "allocations": 0,
+      "allocated_bytes": 0
+    },
+    "filter.scale.map.portMiss1024": {
+      "ns": 11000686,
+      "samples": 273,
+      "checksum": 0,
+      "allocations": 0,
+      "allocated_bytes": 0
+    },
+    "filter.scale.bart.portMiss1024": {
+      "ns": 388335,
+      "samples": 7721,
+      "checksum": 0,
+      "allocations": 2048,
+      "allocated_bytes": 393216
+    },
+    "filter.scale.map.capability1024": {
+      "ns": 11158205,
+      "samples": 269,
+      "checksum": 1024,
+      "allocations": 2048,
+      "allocated_bytes": 262144
+    },
+    "filter.scale.bart.capability1024": {
+      "ns": 3407239,
+      "samples": 877,
+      "checksum": 1024,
+      "allocations": 7168,
+      "allocated_bytes": 786432
+    },
+    "filter.scale.map.named1024": {
+      "ns": 7018985,
+      "samples": 428,
+      "checksum": 1792,
+      "allocations": 0,
+      "allocated_bytes": 0
+    },
+    "filter.scale.bart.named1024": {
+      "ns": 1021357,
+      "samples": 2937,
+      "checksum": 1792,
+      "allocations": 2752,
+      "allocated_bytes": 294656
+    },
+    "filter.map32": {
+      "ns": 206079,
+      "samples": 14513,
+      "checksum": 512,
+      "allocations": 512,
+      "allocated_bytes": 65536
+    },
+    "filter.bart32": {
+      "ns": 303975,
+      "samples": 9860,
+      "checksum": 512,
+      "allocations": 0,
+      "allocated_bytes": 0
+    },
+    "filter.updateMap32": {
+      "ns": 227768,
+      "samples": 13137,
+      "checksum": 512,
+      "allocations": 1095,
+      "allocated_bytes": 87950
+    },
+    "filter.updateBart32": {
+      "ns": 417755,
+      "samples": 7179,
+      "checksum": 512,
+      "allocations": 1058,
+      "allocated_bytes": 49332
+    },
+    "filter.map160": {
+      "ns": 879673,
+      "samples": 3408,
+      "checksum": 512,
+      "allocations": 512,
+      "allocated_bytes": 65536
+    },
+    "filter.bart160": {
+      "ns": 685220,
+      "samples": 4365,
+      "checksum": 512,
+      "allocations": 2608,
+      "allocated_bytes": 62464
+    },
+    "routing.inbound4.spread128": {
+      "ns": 15467,
+      "samples": 192169,
+      "checksum": 19008,
+      "allocations": 156,
+      "allocated_bytes": 24500
+    },
+    "routing.inbound6.spread128": {
+      "ns": 33554,
+      "samples": 88862,
+      "checksum": 19008,
+      "allocations": 156,
+      "allocated_bytes": 24500
+    },
+    "routing.outbound4.same128": {
+      "ns": 9264,
+      "samples": 326774,
+      "checksum": 24512,
+      "allocations": 138,
+      "allocated_bytes": 29016
+    },
+    "routing.outbound4.spread128": {
+      "ns": 13401,
+      "samples": 221673,
+      "checksum": 19008,
+      "allocations": 182,
+      "allocated_bytes": 31980
+    },
+    "routing.outbound6.same128": {
+      "ns": 8115,
+      "samples": 364800,
+      "checksum": 24512,
+      "allocations": 138,
+      "allocated_bytes": 29016
+    },
+    "routing.outbound6.spread128": {
+      "ns": 15363,
+      "samples": 193048,
+      "checksum": 19008,
+      "allocations": 182,
+      "allocated_bytes": 31980
+    },
+    "routing.packetConstruction128": {
+      "ns": 4021,
+      "samples": 728409,
+      "checksum": 24512,
+      "allocations": 129,
+      "allocated_bytes": 20480
+    },
+    "routing.underlay128": {
+      "ns": 6609,
+      "samples": 446574,
+      "checksum": 18176,
+      "allocations": 172,
+      "allocated_bytes": 26740
+    },
+    "dataplane.classify128": {
+      "ns": 482,
+      "samples": 1000000,
+      "checksum": 192,
+      "allocations": 0,
+      "allocated_bytes": 0
+    },
+    "dataplane.inspect4x128": {
+      "ns": 2582,
+      "samples": 1000000,
+      "checksum": 26624,
+      "allocations": 0,
+      "allocated_bytes": 0
+    },
+    "dataplane.inspect6x128": {
+      "ns": 3490,
+      "samples": 838491,
+      "checksum": 26624,
+      "allocations": 0,
+      "allocated_bytes": 0
+    },
+    "dataplane.assembled32": {
+      "ns": 594005,
+      "samples": 5058,
+      "checksum": 4096,
+      "allocations": 788,
+      "allocated_bytes": 106260
+    }
+  },
+  "source-boundaries": {
+    "source_matches_frozen_patch": true,
+    "public_sources_match_binary_provenance": true,
+    "unchanged": {
+      "Package.swift": "ca246271f8cad8274e70aee8a0d21b9bd784abe51abca12e7f3b66a9be12ed0f",
+      "Package.resolved": "03e836f2ba1188487f56aa7c6acb046f32f6e9dd1551821a0a5817b34883bd05",
+      "Benchmarks/FourWay/references.json": "efaafc89aadb8e5d793d010bb4162d7b9b4b15a633f482f53bc85843008b7c26",
+      "Benchmarks/RustReference/Cargo.toml": "98b6fc0714503a87e46958540e36fa23d14d5e1736572694aecdd253409812ba",
+      "Benchmarks/RustReference/Cargo.lock": "228fce09e1c3499ed8e4af69de94b1196e41282954456132841e6dd19b7c556b",
+      "Benchmarks/FourWay/Go/go.mod": "d0bfea67b6a9138692aa9754eee970e2c8fbb5cf3fdecdd0b1231d45e0d4e736",
+      "Benchmarks/FourWay/Go/go.sum": "5bd4b5552ddc90f28560bcf155b9384683bfe2df2c60667d831a612794ebc85a"
+    },
+    "rust_gitlink": "0d41a6ff725c00c1b16c2f883e61f464243effc9"
+  },
+  "public-policy-verification": [
+    {
+      "capture": "f16-p0bf",
+      "sample": "direct-send-c1-0-tswift",
+      "policy_rules": 1024,
+      "peer_rules": 1024,
+      "status": "passed"
+    },
+    {
+      "capture": "f16-p0bf",
+      "sample": "direct-receive-c1-0-tswift",
+      "policy_rules": 1024,
+      "peer_rules": 1024,
+      "status": "passed"
+    },
+    {
+      "capture": "f16-p0af",
+      "sample": "direct-send-c1-0-tswift",
+      "policy_rules": 1024,
+      "peer_rules": 1024,
+      "status": "passed"
+    },
+    {
+      "capture": "f16-p0af",
+      "sample": "direct-receive-c1-0-tswift",
+      "policy_rules": 1024,
+      "peer_rules": 1024,
+      "status": "passed"
+    },
+    {
+      "capture": "f16-p1af",
+      "sample": "direct-send-c1-0-tswift",
+      "policy_rules": 1024,
+      "peer_rules": 1024,
+      "status": "passed"
+    },
+    {
+      "capture": "f16-p1af",
+      "sample": "direct-receive-c1-0-tswift",
+      "policy_rules": 1024,
+      "peer_rules": 1024,
+      "status": "passed"
+    },
+    {
+      "capture": "f16-p1bf",
+      "sample": "direct-send-c1-0-tswift",
+      "policy_rules": 1024,
+      "peer_rules": 1024,
+      "status": "passed"
+    },
+    {
+      "capture": "f16-p1bf",
+      "sample": "direct-receive-c1-0-tswift",
+      "policy_rules": 1024,
+      "peer_rules": 1024,
+      "status": "passed"
+    },
+    {
+      "capture": "f16-p2bf",
+      "sample": "direct-send-c1-0-tswift",
+      "policy_rules": 1024,
+      "peer_rules": 1024,
+      "status": "passed"
+    },
+    {
+      "capture": "f16-p2bf",
+      "sample": "direct-receive-c1-0-tswift",
+      "policy_rules": 1024,
+      "peer_rules": 1024,
+      "status": "passed"
+    },
+    {
+      "capture": "f16-p2af",
+      "sample": "direct-send-c1-0-tswift",
+      "policy_rules": 1024,
+      "peer_rules": 1024,
+      "status": "passed"
+    },
+    {
+      "capture": "f16-p2af",
+      "sample": "direct-receive-c1-0-tswift",
+      "policy_rules": 1024,
+      "peer_rules": 1024,
+      "status": "passed"
+    },
+    {
+      "capture": "f16-ref-f",
+      "sample": "direct-send-c1-0-go",
+      "policy_rules": 1024,
+      "peer_rules": 1024,
+      "status": "passed"
+    },
+    {
+      "capture": "f16-ref-f",
+      "sample": "direct-send-c1-0-rust",
+      "policy_rules": 1024,
+      "peer_rules": 1024,
+      "status": "passed"
+    },
+    {
+      "capture": "f16-ref-f",
+      "sample": "direct-send-c1-0-kit",
+      "policy_rules": 1024,
+      "peer_rules": 1024,
+      "status": "passed"
+    },
+    {
+      "capture": "f16-ref-f",
+      "sample": "direct-send-c1-1-rust",
+      "policy_rules": 1024,
+      "peer_rules": 1024,
+      "status": "passed"
+    },
+    {
+      "capture": "f16-ref-f",
+      "sample": "direct-send-c1-1-kit",
+      "policy_rules": 1024,
+      "peer_rules": 1024,
+      "status": "passed"
+    },
+    {
+      "capture": "f16-ref-f",
+      "sample": "direct-send-c1-1-go",
+      "policy_rules": 1024,
+      "peer_rules": 1024,
+      "status": "passed"
+    },
+    {
+      "capture": "f16-ref-f",
+      "sample": "direct-send-c1-2-kit",
+      "policy_rules": 1024,
+      "peer_rules": 1024,
+      "status": "passed"
+    },
+    {
+      "capture": "f16-ref-f",
+      "sample": "direct-send-c1-2-go",
+      "policy_rules": 1024,
+      "peer_rules": 1024,
+      "status": "passed"
+    },
+    {
+      "capture": "f16-ref-f",
+      "sample": "direct-send-c1-2-rust",
+      "policy_rules": 1024,
+      "peer_rules": 1024,
+      "status": "passed"
+    },
+    {
+      "capture": "f16-ref-f",
+      "sample": "direct-receive-c1-0-go",
+      "policy_rules": 1024,
+      "peer_rules": 1024,
+      "status": "passed"
+    },
+    {
+      "capture": "f16-ref-f",
+      "sample": "direct-receive-c1-0-rust",
+      "policy_rules": 1024,
+      "peer_rules": 1024,
+      "status": "passed"
+    },
+    {
+      "capture": "f16-ref-f",
+      "sample": "direct-receive-c1-0-kit",
+      "policy_rules": 1024,
+      "peer_rules": 1024,
+      "status": "passed"
+    },
+    {
+      "capture": "f16-ref-f",
+      "sample": "direct-receive-c1-1-rust",
+      "policy_rules": 1024,
+      "peer_rules": 1024,
+      "status": "passed"
+    },
+    {
+      "capture": "f16-ref-f",
+      "sample": "direct-receive-c1-1-kit",
+      "policy_rules": 1024,
+      "peer_rules": 1024,
+      "status": "passed"
+    },
+    {
+      "capture": "f16-ref-f",
+      "sample": "direct-receive-c1-1-go",
+      "policy_rules": 1024,
+      "peer_rules": 1024,
+      "status": "passed"
+    },
+    {
+      "capture": "f16-ref-f",
+      "sample": "direct-receive-c1-2-kit",
+      "policy_rules": 1024,
+      "peer_rules": 1024,
+      "status": "passed"
+    },
+    {
+      "capture": "f16-ref-f",
+      "sample": "direct-receive-c1-2-go",
+      "policy_rules": 1024,
+      "peer_rules": 1024,
+      "status": "passed"
+    },
+    {
+      "capture": "f16-ref-f",
+      "sample": "direct-receive-c1-2-rust",
+      "policy_rules": 1024,
+      "peer_rules": 1024,
+      "status": "passed"
+    }
+  ],
+  "relay-repair-evidence": [
+    {
+      "capture": "f16-rto-candidate",
+      "sample": "relay-receive-c8-0-tswift",
+      "status": "passed",
+      "verified_payload_bytes": 33554432,
+      "relay_drop_deltas": {
+        "derp_bytes_dropped{reason=\"queue_head\",kind=\"other\"}": 478848,
+        "derp_packets_dropped{reason=\"queue_head\",kind=\"other\"}": 395
+      }
+    },
+    {
+      "capture": "f16-rto-candidate",
+      "sample": "relay-receive-c8-0-go",
+      "status": "passed",
+      "verified_payload_bytes": 33554432,
+      "relay_drop_deltas": {
+        "derp_bytes_dropped{reason=\"queue_head\",kind=\"other\"}": 1532640,
+        "derp_packets_dropped{reason=\"queue_head\",kind=\"other\"}": 1198
+      }
+    },
+    {
+      "capture": "f16-rto-candidate",
+      "sample": "relay-receive-c8-1-go",
+      "status": "passed",
+      "verified_payload_bytes": 33554432,
+      "relay_drop_deltas": {
+        "derp_bytes_dropped{reason=\"queue_head\",kind=\"other\"}": 1217376,
+        "derp_packets_dropped{reason=\"queue_head\",kind=\"other\"}": 979
+      }
+    },
+    {
+      "capture": "f16-rto-candidate",
+      "sample": "relay-receive-c8-1-tswift",
+      "status": "passed",
+      "verified_payload_bytes": 33554432,
+      "relay_drop_deltas": {
+        "derp_bytes_dropped{reason=\"queue_head\",kind=\"other\"}": 483744,
+        "derp_packets_dropped{reason=\"queue_head\",kind=\"other\"}": 396
+      }
+    },
+    {
+      "capture": "f16-rto-candidate",
+      "sample": "relay-receive-c8-2-tswift",
+      "status": "passed",
+      "verified_payload_bytes": 33554432,
+      "relay_drop_deltas": {
+        "derp_bytes_dropped{reason=\"queue_head\",kind=\"other\"}": 475168,
+        "derp_packets_dropped{reason=\"queue_head\",kind=\"other\"}": 415
+      }
+    },
+    {
+      "capture": "f16-rto-candidate",
+      "sample": "relay-receive-c8-2-go",
+      "status": "passed",
+      "verified_payload_bytes": 33554432,
+      "relay_drop_deltas": {
+        "derp_bytes_dropped{reason=\"queue_head\",kind=\"other\"}": 4069840,
+        "derp_packets_dropped{reason=\"queue_head\",kind=\"other\"}": 3180
+      }
+    },
+    {
+      "capture": "f16-current-rto",
+      "sample": "relay-receive-c8-0-tswift",
+      "status": "passed",
+      "verified_payload_bytes": 33554432,
+      "relay_drop_deltas": {
+        "derp_bytes_dropped{reason=\"queue_head\",kind=\"other\"}": 473664,
+        "derp_packets_dropped{reason=\"queue_head\",kind=\"other\"}": 407
+      }
+    },
+    {
+      "capture": "f16-current-rto",
+      "sample": "relay-receive-c8-1-tswift",
+      "status": "passed",
+      "verified_payload_bytes": 33554432,
+      "relay_drop_deltas": {
+        "derp_bytes_dropped{reason=\"queue_head\",kind=\"other\"}": 813424,
+        "derp_packets_dropped{reason=\"queue_head\",kind=\"other\"}": 711
+      }
+    },
+    {
+      "capture": "f16-current-rto",
+      "sample": "relay-receive-c8-2-tswift",
+      "status": "passed",
+      "verified_payload_bytes": 33554432,
+      "relay_drop_deltas": {
+        "derp_bytes_dropped{reason=\"queue_head\",kind=\"other\"}": 828464,
+        "derp_packets_dropped{reason=\"queue_head\",kind=\"other\"}": 734
+      }
+    }
+  ],
+  "sender-reference-boundary": {
+    "snd.go": {
+      "original": "88620ed933425efa34baf809b6920567bf1e05d99159845427894f0eb98d33c9",
+      "candidate": "9be0ed1733348079658013992c08e974b45b1bf5f5e457679f3c6ba547de0857"
+    },
+    "rack.go": {
+      "original": "83def4904896210a5343b69287eaa8c2b246511b3e02f83de3e09d586a792482",
+      "candidate": "d321f29a4d8d35a3b858e1ef06792060cccfe5d8638beb07db4941eb9d5c28f6"
+    },
+    "ordinary_go_sha256": "d15a5adfcb8cd90912fcc43e893f8155a3fca5c591aa624819c41b90acd1c8d1"
+  }
+}
