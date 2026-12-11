@@ -4,7 +4,7 @@
   "upstream": {
     "repository": "https://github.com/swiftlang/swift-serialization",
     "branch": "main",
-    "base": "43b614994116c26dcc421cf077147c4bea8e6189",
+    "base": "2ea9e88e0a950be40eb1331bc5ce891fa921a695",
     "release": "0.0.1"
   }
 }

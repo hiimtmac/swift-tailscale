@@ -10,7 +10,7 @@ Consumers such as `Control` and `DERP` deserialize through it directly; the Go-s
 
 ## Package boundary and external dependency
 
-- The root requires the fork with `.upToNextMinor(from: "0.1.4")`, and the lockfile pins the reviewed release. The fork's own version range starts at 0.1.0 so that it cannot collide with upstream's 0.0.x tags.
+- The root requires the fork with `.upToNextMinor(from: "0.1.5")`, and the lockfile pins the reviewed release. The fork's own version range starts at 0.1.0 so that it cannot collide with upstream's 0.0.x tags.
 - Each fork release is its `integration` branch: upstream `main` at the base recorded in `Validation/References/Dependencies/serialization.json`, one merged branch per fix, and one commit for the Apple 26 floor. Each fix branch sits directly on upstream `main` with its regression tests, so it can be proposed upstream unchanged and dropped from `integration` once upstream merges it.
 - Upstream requires Apple 27 only because `SerializationJSON` uses the standard library's `MutableRef`, whose runtime metadata ships with the OS. The fork's floor commit adds an internal copy of the Swift 6.4 definition to `SerializationJSON` on Apple platforms, where it shadows `Swift.MutableRef`; other platforms use the standard library type.
 - `scripts/checks/check-serialization-upstream.py` reports newer fork releases, unreleased changes on the fork's `integration` branch, and upstream changes since the fork's base, without advancing the pin.
@@ -21,7 +21,7 @@ Consumers such as `Control` and `DERP` deserialize through it directly; the Go-s
 
 ## Fixed provider defects
 
-The fork fixes three defects that the project's tests and fuzzers found. Each fix is a separate branch on upstream `main` with focused regression tests, proposed upstream as its own pull request. Upstream issues filed independently describe the first two, and the third shares its crashing frame with a broader upstream issue.
+The project's tests and fuzzers found three provider defects. Each fix was a fork branch on upstream `main` with focused regression tests, proposed upstream as its own pull request. Upstream merged the first two (#41 and #42, in `main` at `2ea9e88`), so since 0.1.5 they come from upstream and the fork carries only the third, which shares its crashing frame with a broader upstream issue.
 
 **Unicode-escape diagnostic trap.** Six bytes, `22 5c 75 c3 a9 22`, are valid UTF-8 for `"\ué"`, a malformed `\u` escape. The parser consumed the first non-hex byte, `c3`, built its error message from that incomplete UTF-8 sequence, and force-unwrapped a failed `String` conversion, trapping instead of returning a syntax error. `22 5c 75 ff 22` trapped the same way. The fix decodes the diagnostic bytes with `String(decoding:as:)`, which replaces invalid sequences with U+FFFD, so `"\ué"` reports `Invalid hex sequence '�'` and returns a deserialization error; valid strings and ASCII diagnostics are unchanged. A whole-document UTF-8 check would not have prevented the first case. The wire fuzzer first found the defect through Control's raw JSON path in the predecessor provider; the finding does not establish network exploitability. Upstream: issue #34, pull request #41.
 
@@ -32,7 +32,7 @@ The fork fixes three defects that the project's tests and fuzzers found. Each fi
 Retained coverage, which future updates must keep:
 
 - the original 1,022-byte crashing input and both minimal Unicode-escape reproducers in `Validation/Fuzzing/Crashes/WireViews/`, replayed by `scripts/fuzz-wire.sh --replay`, and the boundary sweep;
-- the fork's focused suites for all three defects, linked with the retained project regressions by `scripts/checks/check-serialization.sh MODE --regressions-only`;
+- the focused suites for all three defects (upstream's for the first two, the fork's for the third), linked with the retained project regressions by `scripts/checks/check-serialization.sh MODE --regressions-only`;
 - the 16 original overflow controls, each run in a child process with a two-second deadline by `scripts/checks/check-serialization-overflow.py MODE`. A timeout is a failure.
 
 ```sh

@@ -59,7 +59,7 @@ let package = Package(
 		.package(url: "https://github.com/apple/swift-crypto.git", from: "5.1.2"),
 		.package(url: "https://github.com/apple/swift-certificates.git", from: "1.21.0"),
 		.package(url: "https://github.com/apple/swift-asn1.git", from: "1.7.3"),
-		.package(url: "https://github.com/hiimtmac/swift-serialization.git", .upToNextMinor(from: "0.1.4")),
+		.package(url: "https://github.com/hiimtmac/swift-serialization.git", .upToNextMinor(from: "0.1.5")),
 	],
 	targets: [
 		.target(
