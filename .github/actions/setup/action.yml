@@ -1,24 +1,16 @@
 # Shared CI setup for every swift-* repository: "setup, then make TARGET".
 #
 # Installs the package's pinned Swift (`.swift-version`, through swiftly) on
-# Linux or selects the newest Xcode 27 on the `xcode-27` macOS runners, lets
-# git read the private sibling repositories with DEPS_PAT while they are
-# private, and checks out the core repository's shared tooling (scripts/*.mk,
-# android.py, test-tsan.py, docs.py) beside the package as `swift-tailscale`,
-# the same layout as the monorepo, so `make` resolves `../swift-tailscale`.
-#
-# While the repositories are private, the repository that hosts this action
-# must allow access from the others (Settings > Actions > General > Access).
+# Linux or selects the newest Xcode 27 on the `xcode-27` macOS runners, and
+# checks out the core repository's shared tooling (scripts/*.mk, android.py,
+# test-tsan.py, docs.py) beside the package as `swift-tailscale`, the same
+# layout as the monorepo, so `make` resolves `../swift-tailscale`.
 name: Set up swift-tailscale CI
-description: Install the pinned toolchain, private dependency access and the core tooling.
+description: Install the pinned toolchain and the core tooling.
 inputs:
   package-path:
     description: The checked-out package directory, relative to the workspace.
     required: true
-  deps-token:
-    description: Read-only token for the private sibling repositories (DEPS_PAT); empty once they are public.
-    required: false
-    default: ''
   core-ref:
     description: The swift-tailscale revision that provides the shared tooling.
     required: false
@@ -44,17 +36,6 @@ runs:
         repository: hiimtmac/swift-tailscale
         ref: ${{ inputs.core-ref }}
         path: swift-tailscale
-        token: ${{ inputs.deps-token != '' && inputs.deps-token || github.token }}
-
-    # After the checkout above, which authenticates with its own token: the
-    # rewrite is for SwiftPM's git fetches.
-    - name: Private sibling repositories
-      if: inputs.deps-token != ''
-      shell: bash
-      env:
-        TOKEN: ${{ inputs.deps-token }}
-      run: |
-        git config --global url."https://x-access-token:${TOKEN}@github.com/hiimtmac/".insteadOf "https://github.com/hiimtmac/"
 
     - name: Swift (Linux, swiftly)
       if: runner.os == 'Linux'

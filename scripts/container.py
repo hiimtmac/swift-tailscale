@@ -13,9 +13,8 @@ host builds and container builds never mix. The package and its sibling
 `swift-tailscale` checkout are bind-mounted in the same layout as the monorepo.
 
 Android tests reach the host's adb server (start it with `adb -a start-server`
-or `adb -a nodaemon server start`, so it listens beyond localhost). Private
-sibling repositories resolve with DEPS_PAT when it is set. Privileged interop
-(network namespaces, nft, TUN) and macOS/iOS targets stay on the host.
+or `adb -a nodaemon server start`, so it listens beyond localhost). Privileged
+interop (network namespaces, nft, TUN) and macOS/iOS targets stay on the host.
 Environment: CONTAINER_MEMORY (default 8g), CONTAINER_ARGS (extra docker run
 arguments), DOCKER (the docker command, default `docker`; for example `sudo -n docker`).
 """
@@ -55,9 +54,6 @@ def main():
     script = f"""set -eu
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq && apt-get install -y -qq --no-install-recommends {BASE_PACKAGES} {args.packages} >/dev/null
-if [ -n "${{DEPS_PAT:-}}" ]; then
-  git config --global url."https://x-access-token:${{DEPS_PAT}}@github.com/hiimtmac/".insteadOf "https://github.com/hiimtmac/"
-fi
 status=0
 make {shlex.join(args.make)} || status=$?
 if [ "$(uname -s)" = Linux ] && [ "{sys.platform}" = linux ]; then
@@ -82,7 +78,6 @@ exit $status
                '-e', 'SWIFT_TAILSCALE_ANDROID_HOME=/cache/android-toolchain',
                '-e', 'WASM_SDKS=/cache/embedded-sdk',
                '-e', 'ADB_SERVER_SOCKET=tcp:host.docker.internal:5037',
-               *(['-e', 'DEPS_PAT'] if os.environ.get('DEPS_PAT') else []),
                *(['-it'] if sys.stdin.isatty() and sys.stdout.isatty() else []),
                *shlex.split(os.environ.get('CONTAINER_ARGS', '')),
                f'swift:{version}-noble', 'bash', '-c', script]

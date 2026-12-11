@@ -1,6 +1,6 @@
 # CI for swift-tailscale. Every job is "setup, then make TARGET": run the same make
-# targets locally to reproduce it. Manual dispatch only while the repositories
-# are private; enable the commented triggers at launch (pull requests and main
+# targets locally to reproduce it. Manual dispatch only until launch; enable
+# the commented triggers then (pull requests and main
 # run the checks suite, the nightly schedule runs everything but manual suites).
 name: CI
 
