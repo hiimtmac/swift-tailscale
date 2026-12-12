@@ -25,6 +25,9 @@ from controls import controls
 from runner import paths, read, run_fixture, write
 import tailnet_fixture as fixture
 
+# Workloads that time whole connections (open, deliver, close) instead of a payload window.
+CONNECTION_WORKLOADS=('churn','first-connection')
+
 
 def kernel_counter():
     if not os.environ.get('FOUR_WAY_PEER_NS'):return None
@@ -57,6 +60,11 @@ def serve(args):
         fixture.install_relay_certificate(control)
     processes=[];logs=[]
     cpus=sorted(os.sched_getaffinity(0)) if hasattr(os,'sched_getaffinity') else []
+    # This orchestrator samples every candidate thread each 10 ms during payload;
+    # keep that work on the support CPUs, beside the peer and relay, so it never
+    # competes with the candidate on its own two CPUs. `launch` still pins each
+    # child from `cpus`.
+    if len(cpus)>2:os.sched_setaffinity(0,cpus[2:])
 
     def relay_snapshot(phase):
         if not spec.get('relay_diagnostics'):return
@@ -108,7 +116,10 @@ def serve(args):
         base={'Control':external['control_url'] if external else f'https://{hostname}:{args.control_port}/',
               'Auth':str(auth) if external else str(control/'auth.key'),
               'Bytes':spec['bytes'],'Chunk':spec['chunk'],'Connections':spec['connections'],
-              'Warmup':spec['warmup_bytes'],'Path':spec['scenario'],'FilterRules':spec.get('filter_rules',0)}
+              'Warmup':spec['warmup_bytes'],'Path':spec['scenario'],'FilterRules':spec.get('filter_rules',0),
+              # Churn batches run on an established WireGuard session; the
+              # first-connection workload keeps the cold session it starts with.
+              'WarmSession':spec['workload']=='churn'}
         peer_dir=work/'peer';peer_dir.mkdir()
         peer_config=dict(base,Directory=str(peer_dir),Role='peer-receive' if spec['role']=='send' else 'peer-send',Peer='')
         write(work/'peer-config.json',peer_config)
@@ -160,6 +171,10 @@ def serve(args):
             records=paths(peer_dir/'paths.jsonl')
             if len(records)<3 or any(p['path']!='relay' for p in records[-3:]):raise
         path_wait_ns=time.monotonic_ns()-path_start
+        if spec['workload']=='churn':
+            # The peer's TSMP ping completes the handshake once its discovery
+            # probe finishes (up to 20 s when the probe cannot succeed).
+            fixture.wait_for(lambda:(peer_dir/'session-warmup.json').exists(),processes,timeout=30)
         # Outgoing application activity starts discovery in Swift/Rust. Peer
         # reachability can precede their five-second generation boundary, so
         # start this common floor after warmup, then verify actual payload bytes.
@@ -171,7 +186,7 @@ def serve(args):
         before=process_sample(candidate_pid);peer_before=process_sample(peer_pid)
         start_wall=time.time_ns()+200_000_000;start=time.monotonic_ns()
         publish(peer_dir/'payload',str(start_wall));publish(candidate_dir/'payload',str(start_wall))
-        if spec['workload']=='churn':
+        if spec['workload'] in CONNECTION_WORKLOADS:
             publish(peer_dir/'start',str(start_wall));publish(candidate_dir/'start',str(start_wall))
         loaded=[];peer_loaded=[]
         deadline=time.monotonic()+spec.get('transfer_timeout_seconds',30)
@@ -208,7 +223,7 @@ def serve(args):
         elapsed_ns=receiver['payload_elapsed_ns'] if spec['workload']=='bulk' else max(receiver['elapsed_ns'],candidate_result['elapsed_ns'],peer_result['elapsed_ns'])
         result={'spec':spec,'status':'passed','candidate':candidate_result,'peer':peer_result,
                 'receiver_elapsed_ns':elapsed_ns,'orchestrator_elapsed_ns':elapsed,
-                'completed_connections_per_second':spec['connections']/(elapsed_ns/1e9) if spec['workload']=='churn' else None,
+                'completed_connections_per_second':spec['connections']/(elapsed_ns/1e9) if spec['workload'] in CONNECTION_WORKLOADS else None,
                 'nio_event_loops_observed':nio_threads,
                 'process_ready_ns':ready_ns,'startup':read(candidate_dir/'ready.json'),
                 'idle':idle,'loaded':loaded,'peer_loaded':peer_loaded,'before':before,'after':after,
@@ -254,7 +269,8 @@ def main():
     parser.add_argument('--bytes',type=int,default=PINS['bytes_per_connection'])
     parser.add_argument('--chunk-bytes',type=int,default=PINS['chunk_bytes'],help='application read/write size; report separately from the default workload')
     parser.add_argument('--warmup-bytes',type=int,default=262144)
-    parser.add_argument('--workload',choices=['bulk','churn'],default='bulk')
+    parser.add_argument('--workload',choices=['bulk',*CONNECTION_WORKLOADS],default='bulk',
+                        help='churn: connection batches on an established session; first-connection: one connection on the cold session after startup')
     parser.add_argument('--path-settling-seconds',type=int,default=6)
     parser.add_argument('--idle-seconds',type=int,default=PINS['idle_seconds'],help='connected-idle sampling window before warmup; a separate idle pass, not a timing baseline')
     parser.add_argument('--relay-diagnostics',action='store_true',help='separate local DERP counter diagnostic; do not pool with timing baselines')
@@ -276,7 +292,10 @@ def main():
     if not 1<=args.chunk_bytes<=1048576:parser.error('--chunk-bytes must be between 1 and 1048576')
     if args.relay_diagnostics and args.external_profile:parser.error('relay diagnostics require the disposable local fixture')
     if args.filter_rules and (not 2<=args.filter_rules<=1024 or args.external_profile):parser.error('--filter-rules requires the local fixture and 2..1024 rules')
-    if args.workload=='churn':args.warmup_bytes=0
+    if args.workload in CONNECTION_WORKLOADS:args.warmup_bytes=0
+    if args.workload=='first-connection':
+        if args.connections and args.connections!=[1]:parser.error('first-connection opens exactly one connection')
+        args.connections=[1]
     if args.samples<1 or args.idle_seconds<1 or args.bytes<1 or args.warmup_bytes<0 or args.path_settling_seconds<0 or any(n<1 for n in args.connections or []):parser.error('selections must be nonempty and positive')
     selected=args.candidate or ['swift-tailscale','go','rust','kit']
     if args.nio_event_loops is not None and (selected!=['swift-tailscale'] or platform.system() not in ('Linux','Darwin')):
@@ -312,7 +331,7 @@ def main():
               'go_reference':go_reference,
               'go':subprocess.check_output([go_tool(),'version'],text=True),
               'go_compiler_sha256':hashlib.sha256(Path(go_tool()).read_bytes()).hexdigest(),
-              'optimization':{'swift':'release','rust':'opt-level=3, lto=true','go':'ordinary go build defaults'},
+              'optimization':{'swift':'release','rust':'opt-level=3 for every crate (tailscale-rs size profile overridden), lto=true','go':'ordinary go build defaults'},
               'swift':subprocess.check_output(['swift','--version'],text=True),
               'rust':subprocess.check_output(['rustc','--version'],cwd=ROOT/'.build/four-way-rust',text=True) if 'rust' in selected else 'not selected',
               'git':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),

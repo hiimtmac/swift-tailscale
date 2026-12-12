@@ -57,8 +57,13 @@ TARGETS = {
                             'disco_crypto_benchmark': 'disco-reference/crypto-benchmark'}, historical=True),
     'packet-buffer': Target('ts_packet', ('ts_packet',),
                             {'packet_buffer_reference': 'packet-buffer-reference/reference'}),
+    # PeerDb transcripts and workloads of the historical revision, which wrote the fixtures.
     'peer': Target('ts_runtime', ('ts_runtime', 'ts_control', 'ts_keys', 'ts_transport'),
                    {'peer_reference': 'peer-reference/reference'}, historical=True),
+    # The matched peer workloads at the current pin, over ts_runtime's key-value Peers schema.
+    'peer-benchmark': Target('ts_runtime', ('ts_kv_store', 'ts_control', 'ts_keys', 'ts_transport', 'ts_bart',
+                                            'ipnet', 'smallvec'),
+                             {'peer_benchmark': 'peer-reference/benchmark'}),
     'routing': Target('ts_dataplane', ('ts_dataplane', 'ts_bart', 'ts_packet', 'ts_transport'),
                       {'routing_reference': 'routing-reference/reference'}, historical=True),
     'store': Target('ts_kv_store', ('ts_kv_store',), {'store_reference': 'store-reference/reference'}),

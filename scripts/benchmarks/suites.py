@@ -441,7 +441,7 @@ def routing(run):
 @suite('peer', 'Peer lookup, with the dataplane workloads', allows_all=True)
 def peer(run):
     dataplane_reference = run.reference('dataplane')['dataplane_reference']
-    peer_reference = run.reference('peer')['peer_reference']
+    peer_reference = run.reference('peer-benchmark')['peer_benchmark']
     run.capture(only('peer', 'dataplane'))
     run.keep(**{'rust-reference': dataplane_reference, 'rust-peer-reference': peer_reference})
     run.rust(dataplane_reference)

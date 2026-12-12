@@ -24,6 +24,7 @@ actor FixtureAuthority {
 	let root: Certificate
 	let baseline: Date
 	let now: @Sendable () -> Date
+	let dnsVisibilityDelay: TimeInterval
 	var accountKey: P256.Signing.PublicKey?
 	var issued = 0
 	var accountRegistrations = 0
@@ -31,6 +32,7 @@ actor FixtureAuthority {
 	var status = "pending"
 	var chain = ""
 	var record: String?
+	var dnsVisibleAt: Date?
 	var challengeAccepted = false
 	var failOrders = false
 	var badNonceOnce = false
@@ -44,10 +46,12 @@ actor FixtureAuthority {
 
 	init(
 		name: String = "node.ts.net",
-		now: @escaping @Sendable () -> Date = { Date() }
+		now: @escaping @Sendable () -> Date = { Date() },
+		dnsVisibilityDelay: TimeInterval = 0
 	) throws(any Error) {
 		self.name = name
 		self.now = now
+		self.dnsVisibilityDelay = dnsVisibilityDelay
 		self.baseline = now()
 		let key = P256.Signing.PrivateKey()
 		self.rootKey = key
@@ -91,6 +95,7 @@ actor FixtureAuthority {
 
 	func publish(_ value: String) {
 		record = value
+		dnsVisibleAt = now().addingTimeInterval(dnsVisibilityDelay)
 	}
 
 	func request(
@@ -172,6 +177,7 @@ actor FixtureAuthority {
 				status = "pending"
 				challengeAccepted = false
 				record = nil
+				dnsVisibleAt = nil
 				return try response(orderValue(), status: 201, location: "/order/1")
 			case "/auth/1":
 				#expect(payload.isEmpty)
@@ -190,6 +196,9 @@ actor FixtureAuthority {
 					"{\"crv\":\"P-256\",\"kty\":\"EC\",\"x\":\"\(ACMECoding.base64(bytes[1..<33]))\",\"y\":\"\(ACMECoding.base64(bytes[33..<65]))\"}"
 				let thumbprint = ACMECoding.base64(SHA256.hash(data: Array(canonical.utf8)))
 				let expected = ACMECoding.base64(SHA256.hash(data: Array(("synthetic-token." + thumbprint).utf8)))
+				if let dnsVisibleAt, now() < dnsVisibleAt {
+					return try response(ACMEWire.Problem(type: "urn:ietf:params:acme:error:dns"), status: 400)
+				}
 				#expect(record == expected)
 				challengeAccepted = true
 				status = pendingForever ? "pending" : "ready"

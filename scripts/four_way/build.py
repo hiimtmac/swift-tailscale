@@ -34,11 +34,11 @@ def source_hashes(candidate):
         # (for example, work in progress) must not invalidate a measured build.
         manifest=(ROOT/'Package.swift').read_text()
         targets=[d for d in sorted((ROOT/'Sources').iterdir()) if d.is_dir() and f'name: "{d.name}"' in manifest]
-        files=[*(BASE/'Swift/Sources').rglob('*.swift'),BASE/'Swift/Package.swift',
+        files=[*(BASE/'Swift/Sources').rglob('*.swift'),BASE/'Swift/Package.swift',BASE/'Swift/Package.resolved',
                *(p for d in targets for p in d.rglob('*.swift')),ROOT/'Package.swift',ROOT/'Package.resolved',
                *(BASE/'Support/Sources').rglob('*.swift'),BASE/'Support/Package.swift']
     else:
-        files=[*(BASE/'Kit/Sources').rglob('*.swift'),BASE/'Kit/Package.swift',BASE/'Kit/go.mod',BASE/'Kit/go.sum',
+        files=[*(BASE/'Kit/Sources').rglob('*.swift'),BASE/'Kit/Package.swift',BASE/'Kit/Package.resolved',BASE/'Kit/go.mod',BASE/'Kit/go.sum',
                *(BASE/'Support/Sources').rglob('*.swift'),BASE/'Support/Package.swift']
     return {str(p.relative_to(ROOT)):hashlib.sha256(p.read_bytes()).hexdigest() for p in [*common,*files] if p.is_file()}
 
@@ -210,7 +210,12 @@ def rust_build(env):
     diff = subprocess.check_output(['git','-C',str(checkout),'diff'],text=True)
     (OUT/'rust-fixture-trust.patch').write_text(diff)
     with (OUT/'rust-build.jsonl').open('w') as log, (OUT/'rust-build.log').open('w') as errors:
-        run(['cargo','build','--locked','--release',*build_jobs.cargo_flag(),'-p','tailscale','--message-format=json'],cwd=checkout,env=env,stdout=log,stderr=errors)
+        # tailscale-rs's own [profile.release] optimizes for size (opt-level = "s").
+        # A profile applies only to the workspace being built, so an application
+        # depending on the crate compiles it at its own release default, opt-level 3;
+        # measure the library as an application would build it.
+        cargo_env=dict(env,CARGO_PROFILE_RELEASE_OPT_LEVEL='3')
+        run(['cargo','build','--locked','--release',*build_jobs.cargo_flag(),'-p','tailscale','--message-format=json'],cwd=checkout,env=cargo_env,stdout=log,stderr=errors)
     artifacts={}
     for line in (OUT/'rust-build.jsonl').read_text().splitlines():
         item=json.loads(line)

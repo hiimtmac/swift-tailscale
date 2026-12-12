@@ -6,15 +6,26 @@ This page summarizes how swift-tailscale performs, the design choices behind it,
 
 The [four-way benchmark](../Benchmarks/FourWay/README.md) runs a TCP transfer application through the public API as a separate optimized process. It transfers to a fixed Go `tsnet` peer through a disposable Headscale tailnet over three paths: direct, through a NAT, and forced through a local DERP relay. Each sample moves 4 MiB per connection after a 256 KiB warm-up, in 16 KiB application writes, and the receiver verifies every byte. The node gets two CPUs; the peer and relay get the other two.
 
-Measured on 2026-12-03 with Swift 6.4.3 against a Tailscale v1.106.3 peer. Median MiB/s over four samples:
+Measured on 2026-12-12 with Swift 6.4.3 against a Tailscale v1.106.3 peer. Median MiB/s over four samples:
 
 | Path | Send, 1 / 8 connections | Receive, 1 / 8 connections |
 | --- | ---: | ---: |
-| Direct | 306 / 369 | 275 / 447 |
-| Through a NAT | 308 / 364 | 278 / 446 |
-| DERP relay | 45 / 48 | 61 / 28 |
+| Direct | 323 / 370 | 285 / 437 |
+| Through a NAT | 299 / 382 | 287 / 417 |
+| DERP relay | 49 / 47 | 60 / 32 |
 
-Relay throughput varies widely between samples, and single slow samples are common.
+A 4 MiB transfer lasts only 13–36 ms on a direct path, so one scheduling delay moves a single-connection sample by 10% or more. Over 512 MiB per sample, single-connection direct send runs at 384 MiB/s (median of six; 368–390). Relay throughput varies widely between samples, and single slow samples are common.
+
+## Connections
+
+The same benchmark's connection workloads open a TCP connection, deliver 64 bytes and close it. Each batch runs on an established WireGuard session, after the node is ready and the path has settled. Median completed connections per second, direct path, four samples:
+
+| Role | 1 connection | 8 concurrent connections |
+| --- | ---: | ---: |
+| Opening (client) | 1,014 | 3,239 |
+| Accepting (server) | 553 | 1,867 |
+
+An open takes about 0.7 ms and an accept about 1.5 ms. Through a NAT the rates are within 15% of these; through the relay, opening runs at 816 / 2,854 and accepting at 513 / 1,435. The first connection after startup also completes the WireGuard handshake and takes 2.6–2.8 ms to open or 3.6–3.7 ms to accept on a direct or NAT path.
 
 ## CPU, memory and startup
 
@@ -23,9 +34,9 @@ Same capture, direct path:
 | Measure | Value |
 | --- | ---: |
 | CPU-seconds per MiB, 8 connections (send / receive) | 0.0031 / 0.0031 |
-| Idle resident memory | 28 MiB |
-| Peak resident memory, 8 connections | 39–45 MiB |
-| Node startup to ready | 1.2–1.7 s |
+| Idle resident memory | 29 MiB |
+| Peak resident memory, 8 connections | 40–47 MiB |
+| Node startup to ready | 1.2–1.9 s |
 
 Resident memory is sampled from `/proc`. CPU is the node process's user and system time over the payload interval. Single-connection CPU is left out because a 4 MiB transfer uses only one or two ticks of the process CPU clock.
 
@@ -51,7 +62,7 @@ Some settings were measured and kept on purpose:
 
 ## Known costs
 
-- **Opening connections.** In the same fixture, eight concurrent connections that each send 64 bytes complete at 260–334 connections per second, and each open waits about 10–14 ms. Applications that make many short requests should reuse connections. Bulk throughput is unaffected once a connection is open.
+- **Accepting connections.** An accept takes about 0.9 ms longer than an open. Each packet of the handshake crosses from SwiftNIO's event-loop thread to the Swift concurrency threads that run the tunnel and the userspace stack, and the stack's reply crosses back by waking the event loop; an accepted connection has two inbound handshake packets to an opened connection's one. Running that path on the event loop itself needs SwiftNIO event loops to act as task executors, which SwiftNIO does not yet offer. Servers that handle many short requests should keep connections open where their protocol allows it. Bulk throughput is unaffected once a connection is established.
 - **The first connection to an idle peer.** The node probes direct paths only for peers with recent outgoing traffic, so the first packets to an idle peer travel through DERP and the open costs about one relay round trip.
 - **Relay throughput** depends on the DERP server and varies from sample to sample.
 

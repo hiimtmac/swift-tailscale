@@ -91,7 +91,8 @@ async fn run() -> Result<(), Failure> {
                     let n = remaining.min(chunk);
                     if receiving {
                         conn.read_exact(&mut buf[..n]).await?;
-                        if !buf[..n].iter().all(|b| *b == 90) {return Err::<(), Failure>("payload mismatch".into());}
+                        // Branch-free, as in the Swift and Kit drivers, so LLVM vectorizes the check.
+                        if buf[..n].iter().fold(0u8, |d, b| d | (b ^ 90)) != 0 {return Err::<(), Failure>("payload mismatch".into());}
                     } else {conn.write_all(&buf[..n]).await?;}
                     remaining -= n;
                 }

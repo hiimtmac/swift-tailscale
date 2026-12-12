@@ -26,7 +26,18 @@ Repeat `--candidate`, `--scenario`, `--role` and `--connections` to select a sco
 
 `--workload churn --bytes 64` selects a small one-way connection-and-delivery workload. `--connections 8` bounds the batch to eight connections. Swift and Kit open outgoing connections concurrently; Go and Rust open them sequentially before concurrent transfer, so eight-connection churn rates describe these drivers and must not be used as matched cross-candidate opening-rate ratios. This is not a bidirectional echo benchmark: TailscaleKit does not offer that intersection.
 
-Churn establishes the network path before opening application connections, uses no payload barrier or warmup, and reports the complete open/deliver/close batch rate, including connection-record JSON publication. It is a bounded batch, not a long-running rate under continuous arrivals. Report setup-inclusive timings separately from the warmed payload interval. Ordinary bulk mode establishes connections and warms each before its separate payload interval.
+Churn establishes the network path and the WireGuard session before opening application connections: once its discovery probe finishes, the Go peer sends one TSMP ping, which completes the handshake inside WireGuard without either application (`peer/session-warmup.json` records the reply, or the error from a candidate that does not answer TSMP; the handshake completes either way). Churn uses no payload barrier or warmup, and reports the complete open/deliver/close batch rate, including connection-record JSON publication. It is a bounded batch, not a long-running rate under continuous arrivals. Report setup-inclusive timings separately from the warmed payload interval. Ordinary bulk mode establishes connections and warms each before its separate payload interval.
+
+`--workload first-connection` is the same single 64-byte connection on the cold session left after startup, so its open includes the WireGuard handshake. Report it separately from churn.
+
+### Keeping the drivers comparable
+
+The drivers must do the same work inside every timed window. Changes to any driver keep these properties:
+
+- **Records are published without syncing.** Every driver writes a temporary file and renames it into place, so the harness never reads a partial record. Foundation's `String` and `Data` writes call `fsync` on Linux (about 3 ms per file on the development VM), so the Swift and Kit drivers write through swift-system's `FileDescriptor`, as the Go and Rust drivers write without a sync.
+- **Receivers verify every byte with a vectorizing check.** Swift and Kit OR `byte ^ 90` over a `Span`, Rust folds the same expression, and Go compares against a prefilled buffer with `bytes.Equal`. An early-exit scalar loop measured about 3% slower throughput and 8% more receiver CPU.
+- **tailscale-rs is built at `opt-level = 3`.** Its workspace release profile optimizes for size, but a profile applies only to the workspace being built, so an application depending on the crate compiles it at its own release default. The builder overrides the profile with `CARGO_PROFILE_RELEASE_OPT_LEVEL=3`.
+- **The runner stays off the candidate's CPUs.** It samples every candidate thread each 10 ms during payload, so it pins itself to the support CPUs beside the peer and relay.
 
 Use `--relay-diagnostics` only in a separate local-fixture run, to capture relay Prometheus counters before the payload and after completion or failure; do not pool those samples with ordinary results.
 

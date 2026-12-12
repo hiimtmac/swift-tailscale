@@ -975,6 +975,21 @@ let benchmarkReleaseSettings: [SwiftSetting] =
 package.dependencies += [
 	.package(url: "https://github.com/ordo-one/benchmark.git", exact: "1.39.1"),
 ]
+
+// Store depends on BasicContainers on every platform, Compatibility only on Apple
+// platforms. With both edges, the Linux link of this executable omits
+// BasicContainers.o (undefined UniqueArray/RigidArray symbols from Store) unless
+// another dependency also links swift-collections, which swift-serialization stopped
+// doing in 0.1.5. Making Compatibility's edge unconditional here keeps the root
+// manifest's narrower condition; remove this when the build system links a product
+// required unconditionally by any target.
+for target in package.targets where target.name == "Compatibility" {
+	target.dependencies = target.dependencies.map { dependency in
+		guard case .productItem(let name, let package, let moduleAliases, _) = dependency, name == "BasicContainers"
+		else { return dependency }
+		return .productItem(name: name, package: package, moduleAliases: moduleAliases, condition: nil)
+	}
+}
 package.products += [
 	.executable(name: "Benchmarks", targets: ["Benchmarks"]),
 ]

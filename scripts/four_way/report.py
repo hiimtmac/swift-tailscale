@@ -21,7 +21,7 @@ def ratio(left,right):
         return 'recovery reference: no headline ratio'
     if any(x.get('spec',{}).get('profile_recorder') for x in left+right):
         return 'profile-recorder diagnostic: no headline ratio'
-    if any(x.get('spec',{}).get('workload')=='churn' and x['spec']['connections']>1 for x in left+right):
+    if any(x.get('spec',{}).get('workload') in ('churn','first-connection') and x['spec']['connections']>1 for x in left+right):
         return 'opening strategies differ'
     paths={x['observed_path'] for x in left+right}
     if len(paths)!=1:return 'different or mixed paths'
@@ -61,7 +61,7 @@ def failure_evidence(captures):
                 classification='peer exits with bare EOF; source unresolved (marker race possible)'
             elif 'early eof' in log('candidate.log'):
                 classification='receiver premature EOF; Rust cancellation panic also logged'
-            elif s.get('workload')=='churn' and states['candidate']['connections']<s['connections']:
+            elif s.get('workload') in ('churn','first-connection') and states['candidate']['connections']<s['connections']:
                 classification=f'incoming acceptance incomplete ({states["candidate"]["connections"]}/{s["connections"]}); peer completed'
             elif result.get('error')=='kernel did not observe the declared direct payload':
                 classification='path validation: kernel counter did not verify direct payload'

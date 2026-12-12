@@ -6,6 +6,7 @@
 #else
 	import Foundation
 #endif
+import SystemPackage
 
 public enum DriverError: Error {
 	case invalidConfiguration, payload, prematureEOF
@@ -57,11 +58,27 @@ public struct DriverConfiguration: Decodable, Sendable {
 		}
 	}
 
+	/// Publishes a record the way the Go and Rust drivers do: write a temporary
+	/// file, then rename it into place, so the harness never reads a partial
+	/// record. Foundation's `String`/`Data` writes call `fsync` on Linux (about
+	/// 3 ms per file on the development VM), and connection records are written
+	/// inside timed churn batches; the other drivers do not sync, so neither
+	/// does this one.
 	public func write(
 		_ name: String,
 		json: String
 	) throws(DriverError) {
-		do { try json.write(toFile: directory + "/" + name + ".json", atomically: true, encoding: .utf8) } catch {
+		let path = directory + "/" + name + ".json"
+		do {
+			let descriptor = try FileDescriptor.open(
+				FilePath(path + ".tmp"),
+				.writeOnly,
+				options: [.create, .truncate],
+				permissions: [.ownerReadWrite]
+			)
+			try descriptor.closeAfter { _ = try descriptor.writeAll(json.utf8) }
+			try FileManager.default.moveItem(atPath: path + ".tmp", toPath: path)
+		} catch {
 			throw .operation(String(describing: error))
 		}
 	}

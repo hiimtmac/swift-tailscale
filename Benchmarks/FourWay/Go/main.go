@@ -2,6 +2,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -14,6 +15,7 @@ import (
 	"sync"
 	"time"
 
+	"tailscale.com/client/local"
 	"tailscale.com/tailcfg"
 	"tailscale.com/tsnet"
 )
@@ -26,6 +28,9 @@ type Config struct {
 	Certificate, PrivateKey, UntrustedCertificate, UntrustedPrivateKey string
 	Requests, ReaderDelayMicroseconds                                  int
 	Fresh, TLS                                                         bool
+	// Churn: once discovery succeeds, complete the WireGuard handshake with a
+	// TSMP ping, so batches measure connections on an established session.
+	WarmSession bool
 }
 
 func main() {
@@ -234,6 +239,7 @@ func transfer(ctx context.Context, conn net.Conn, c Config, sending bool, measur
 	for i := range buf {
 		buf[i] = 90
 	}
+	expected := bytes.Repeat([]byte{90}, c.Chunk)
 	for phase, count := range []int{c.Warmup, c.Bytes} {
 		if phase == 1 {
 			if err := measurement.begin(ctx, c); err != nil {
@@ -258,10 +264,10 @@ func transfer(ctx context.Context, conn net.Conn, c Config, sending bool, measur
 				if _, err := io.ReadFull(conn, buf[:n]); err != nil {
 					return err
 				}
-				for _, b := range buf[:n] {
-					if b != 90 {
-						return fmt.Errorf("payload mismatch")
-					}
+				// bytes.Equal uses Go's vectorized comparison, matching the
+				// vectorized checks in the Swift, Kit and Rust drivers.
+				if !bytes.Equal(buf[:n], expected[:n]) {
+					return fmt.Errorf("payload mismatch")
 				}
 			}
 			remaining -= n
@@ -418,6 +424,29 @@ func observePeer(ctx, monitorCtx context.Context, s *tsnet.Server, c *Config, wg
 			case <-time.After(100 * time.Millisecond):
 			}
 		}
+		// Also after a failed probe (tailscale-rs over DERP), so every
+		// candidate's churn starts on an established session.
+		if c.WarmSession {
+			warmSession(monitorCtx, lc, *c)
+		}
 	}()
 	return nil
+}
+
+// warmSession sends one TSMP ping, which travels inside WireGuard and so
+// completes the session handshake without either application's involvement.
+// A candidate that does not answer TSMP still completes the handshake; the
+// record keeps the reply or error either way.
+func warmSession(ctx context.Context, lc *local.Client, c Config) {
+	pingCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+	start := time.Now()
+	p, err := lc.Ping(pingCtx, netip.MustParseAddr(c.Peer), tailcfg.PingTSMP)
+	record := map[string]any{"elapsed_ns": time.Since(start).Nanoseconds(), "reply": p}
+	if err != nil {
+		record["error"] = err.Error()
+	}
+	if err := write(c.Directory, "session-warmup", record); err != nil {
+		fmt.Fprintln(os.Stderr, "session warmup recording:", err)
+	}
 }
