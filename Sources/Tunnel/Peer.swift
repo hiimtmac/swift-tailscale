@@ -35,6 +35,9 @@ package struct Peer<C: Clock<Duration>>: ~Copyable, Sendable {
 	mutating func registerIDs(in state: inout EndpointState) {
 		let ids = session.receivingIDs
 		let next: InlineArray<3, SessionID?> = [ids[0], ids[1], handshake.receivingID]
+		// Every traffic batch settles its peer; the IDs change only on handshakes.
+		// Rewriting unchanged entries was 1.9% of `tunnelDispatch.traffic16`.
+		if next[0] == registeredIDs[0], next[1] == registeredIDs[1], next[2] == registeredIDs[2] { return }
 		#if APPLE_26_SUBSTITUTES
 			for index in registeredIDs.indices {
 				let old = registeredIDs[index]

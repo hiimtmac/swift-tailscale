@@ -84,7 +84,7 @@ extension BrowserTailnetSession {
 			if wait <= .zero, !offline { return }
 			let changed = try await withThrowingTaskGroup(of: Bool.self) { group in
 				group.addTask {
-					await BrowserCoreHost.networkChanged.wait(); return true
+					await BrowserCoreHost.provider.waitForNetworkChange(); return true
 				}
 				group.addTask {
 					try await self.clock.sleep(for: wait); return false

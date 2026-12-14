@@ -8,6 +8,7 @@ extension StreamChannel {
 	func read0() {
 		guard !state.value.closed, !state.value.inputClosed else { return }
 		state.value.readPending = true
+		state.value.readDemanded = true
 		scheduleRead()
 	}
 
@@ -15,7 +16,7 @@ extension StreamChannel {
 		guard
 			state.value.active,
 			!state.value.inputClosed,
-			state.value.readPending || state.value.readingToEOF,
+			state.value.readPending || (state.value.readingToEOF && state.value.readDemanded),
 			!state.value.readInFlight
 		else { return }
 		state.value.readPending = false

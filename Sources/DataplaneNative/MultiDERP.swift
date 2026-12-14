@@ -201,6 +201,9 @@ package actor MultiDERP<C: Clock<Duration>> {
 	/// Queues an ordered batch for one relay transport without waiting for the
 	/// region to connect or its writer to take it (D14). A full queue drops its
 	/// oldest batch. A region that exhausted its retries throws `retriesExhausted`.
+	/// Specialized for the production clock: the generic body looked up `Region`'s
+	/// metadata on every batch, about 4% of `sync.derpSend1x1024`.
+	@specialized(where C == ContinuousClock)
 	package func send(
 		contentsOf packets: [DERPDatagram],
 		via transport: UnderlayTransportID

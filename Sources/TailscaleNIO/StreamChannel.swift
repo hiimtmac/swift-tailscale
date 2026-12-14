@@ -42,8 +42,7 @@ final class StreamChannel: Channel, ChannelCore, Sendable {
 		self.remoteAddress = try remote.nioAddress(includingHost: includeAddressHost)
 		self.limits = limits
 		var state = StreamChannelState()
-		let high = min(65_536, limits.pendingWriteBytes)
-		state.watermarks = .init(low: high / 2, high: high)
+		state.watermarks = TCPChannelBridge.Limits.writeBufferWaterMark(high: min(65_536, limits.pendingWriteBytes))
 		self.state = .makeBoxSendingValue(state, eventLoop: eventLoop)
 		self.closePromise = eventLoop.makePromise()
 		// The bounded loop handoffs avoid per-chunk future/continuation round trips,
@@ -146,9 +145,22 @@ final class StreamChannel: Channel, ChannelCore, Sendable {
 		close0(error: error, mode: .all, promise: nil)
 	}
 
-	func fail(_ error: any Error) {
-		guard !state.value.closed else { return }
+	/// Aborts after a transport failure or a rejected write, failing `promise`
+	/// (the rejected write's) first. The abort is decided before any callback
+	/// runs, so a handler that closes the channel from the error, or from the
+	/// promise's callback, still discards the queued writes instead of keeping
+	/// them as an ordinary close would.
+	func fail(
+		_ error: any Error,
+		failing promise: EventLoopPromise<Void>? = nil
+	) {
+		guard !state.value.closed else {
+			promise?.fail(error)
+			return
+		}
+		state.value.aborting = true
 		queries.withLock { if $0.failure == nil { $0.failure = error } }
+		promise?.fail(error)
 		pipeline.fireErrorCaught(error)
 		abort(error: error, promise: nil)
 	}
@@ -186,7 +198,7 @@ final class StreamChannel: Channel, ChannelCore, Sendable {
 			// Like a socket close: flushed writes already belong to TCP and stay
 			// with the write pump, which hands them on; unflushed writes fail.
 			// Before activation no pump runs and nothing has reached TCP.
-			finishClose(error: error, keepingFlushed: state.value.active, promise: promise)
+			finishClose(error: error, keepingFlushed: state.value.active && !state.value.aborting, promise: promise)
 		}
 	}
 

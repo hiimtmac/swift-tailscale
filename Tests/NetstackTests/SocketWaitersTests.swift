@@ -16,15 +16,30 @@ struct SocketWaitersTests {
 		let (pending, pendingSignal) = AsyncStream<Void>.makeStream()
 		waiters.append(id: 1, condition: .changed, continuation: readySignal)
 		waiters.append(id: 2, condition: .accept(listener), continuation: pendingSignal)
-		waiters.signal(sockets: stack.tcpSockets, listeners: stack.tcpListeners, closed: false)
+		waiters.signal(
+			sockets: stack.tcpSockets,
+			listeners: stack.tcpListeners,
+			udpSockets: stack.udpSockets,
+			closed: false
+		)
 		let remaining = waiters.count
 		#expect(remaining == 1)
 		// The resumed task's cleanup cannot remove another registration.
 		waiters.remove(id: 1)
-		waiters.signal(sockets: stack.tcpSockets, listeners: stack.tcpListeners, closed: false)
+		waiters.signal(
+			sockets: stack.tcpSockets,
+			listeners: stack.tcpListeners,
+			udpSockets: stack.udpSockets,
+			closed: false
+		)
 		let unchanged = waiters.count
 		#expect(unchanged == 1)
-		waiters.signal(sockets: stack.tcpSockets, listeners: stack.tcpListeners, closed: true)
+		waiters.signal(
+			sockets: stack.tcpSockets,
+			listeners: stack.tcpListeners,
+			udpSockets: stack.udpSockets,
+			closed: true
+		)
 		let empty = waiters.count
 		#expect(empty == 0)
 		var first = ready.makeAsyncIterator()
@@ -46,7 +61,12 @@ struct SocketWaitersTests {
 		waiters.remove(id: 4)
 		let count = waiters.count
 		#expect(count == 1)
-		waiters.signal(sockets: stack.tcpSockets, listeners: stack.tcpListeners, closed: false)
+		waiters.signal(
+			sockets: stack.tcpSockets,
+			listeners: stack.tcpListeners,
+			udpSockets: stack.udpSockets,
+			closed: false
+		)
 		var iterator = remaining.makeAsyncIterator()
 		#expect(await iterator.next() == nil)
 	}

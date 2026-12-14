@@ -127,7 +127,10 @@ package actor UserspaceStack: NetStack {
 			if let datagram = try interface.readUDP(handle, maximumLength: maximumLength, as: bufferType) {
 				return datagram
 			}
-			await waitForSocketChange()
+			// Only this socket's datagram, closure or shutdown resumes it: waking
+			// every receiver on every stack event made 64 idle sockets slow one
+			// socket's delivery 28-fold (`sync.udpWaiters64x256`).
+			await waitForSocketChange(.udpReceive(handle))
 		}
 	}
 
@@ -151,7 +154,12 @@ package actor UserspaceStack: NetStack {
 	}
 
 	func signalSocketChange() {
-		socketWaiters.signal(sockets: interface.tcpSockets, listeners: interface.tcpListeners, closed: closed)
+		socketWaiters.signal(
+			sockets: interface.tcpSockets,
+			listeners: interface.tcpListeners,
+			udpSockets: interface.udpSockets,
+			closed: closed
+		)
 	}
 
 	package func setAddresses(_ addresses: [IPAddress]) async throws(NetstackError) {

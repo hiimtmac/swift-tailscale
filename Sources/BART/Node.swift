@@ -111,6 +111,7 @@ package struct Node<Value: ~Copyable>: ~Copyable {
 		return true
 	}
 
+	@inlinable
 	func withExact<R, E: Error>(
 		_ prefix: IPPrefix,
 		depth: Int = 0,

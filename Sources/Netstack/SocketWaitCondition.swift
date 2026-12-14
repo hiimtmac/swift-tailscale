@@ -13,6 +13,8 @@ enum SocketWaitCondition {
 	case receive(TCPHandle, maximumLength: Int?)
 	/// The peer's FIN or a reset, without consuming buffered bytes.
 	case receiveClosed(TCPHandle)
+	/// A UDP socket has a datagram to read.
+	case udpReceive(UDPSocketHandle)
 }
 
 struct SocketWaiter: ~Copyable {

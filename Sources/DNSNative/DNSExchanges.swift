@@ -61,7 +61,12 @@ package enum DoHExchange {
 		let pipeline: ConfinedPipeline
 		do {
 			let serverName = target.literal == nil ? target.host : nil
-			pipeline = try await ConfinedPipeline.make { channel in
+			// An IP-literal resolver has no SNI name; NIOSSL then matches the
+			// certificate against the channel's remote address, so it must be
+			// the resolver's, not the embedded channel's placeholder.
+			let remote = try target.literal.map { _ in try SocketAddress(ipAddress: target.host, port: Int(target.port))
+			}
+			pipeline = try await ConfinedPipeline.make(remoteAddress: remote) { channel in
 				let handlers = channel.pipeline.syncOperations
 				if let tls {
 					try handlers.addHandler(NIOSSLClientHandler(context: tls, serverHostname: serverName))

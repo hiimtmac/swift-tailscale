@@ -62,7 +62,7 @@ Every callback from a connection carries the region's generation token and confi
 
 ## Sending and receiving packets
 
-`send(contentsOf:via:)` queues one ordered batch on the region's `DERPOutboundBacklog`, part of the manager's actor-isolated state, and returns without waiting for the region to connect or for its writer. A sender, such as the timer or UDP receive path, therefore cannot be stalled by a region that is connecting or slow, or hold up traffic to other regions. The queue holds at most 32 destination batches; when it is full, the oldest batch is dropped and counted by the `swift_tailscale.derp.send.dropped` metric. A batch queued on a dormant region wakes it.
+`send(contentsOf:via:)` queues one ordered batch on the region's `DERPOutboundBacklog`, part of the manager's actor-isolated state, and returns without waiting for the region to connect or for its writer. A sender, such as the timer or UDP receive path, therefore cannot be stalled by a region that is connecting or slow, or hold up traffic to other regions. The queue holds at most 32 destination batches; when it is full, the oldest batch is dropped and counted by the `swift_tailscale.derp.send.dropped` metric. `TailscaleNode` and the Tailcat runtime pass swift-metrics' bootstrapped `MetricsSystem.factory`, so the application's backend receives it. A batch queued on a dormant region wakes it.
 
 The queue belongs to the region's generation, so its backlog survives a reconnect within that generation and is written by the next connection. Removal, retry exhaustion and stopping the manager discard it.
 

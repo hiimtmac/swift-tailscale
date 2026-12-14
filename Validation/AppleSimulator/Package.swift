@@ -25,6 +25,7 @@ let package = Package(
 		.target(
 			name: "SimulatorProbe",
 			dependencies: [
+				.product(name: "NIOCore", package: "swift-nio"),
 				.product(name: "NIOPosix", package: "swift-nio"),
 				.product(name: "Tailcat", package: "swift-tailscale"),
 				.product(name: "Tailscale", package: "swift-tailscale"),

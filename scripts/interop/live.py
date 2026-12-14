@@ -12,11 +12,15 @@ the build commands and stops before the first live process. `list` shows
 each scenario's prerequisites. Scenarios are defined in scenarios_peers.py
 (local Go peers), scenarios_tailnet.py (the Headscale fixture) and
 scenarios_host.py (privileged, host-network, public or credentialed runs).
+A package that depends on this one registers its own scenarios by listing their
+module files in SWIFT_TAILSCALE_INTEROP_SCENARIOS (separated by the platform's
+path separator); its Makefile's `make interop` sets it.
 
 Builds and peers run serially, for example:
     python3 scripts/interop/live.py run stun
 """
 import argparse
+import importlib.util
 import os
 from pathlib import Path
 import sys
@@ -26,6 +30,29 @@ import harness  # noqa: E402
 import scenarios_host  # noqa: E402,F401  (registers scenarios)
 import scenarios_peers  # noqa: E402,F401
 import scenarios_tailnet  # noqa: E402,F401
+
+
+SCENARIO_MODULES = 'SWIFT_TAILSCALE_INTEROP_SCENARIOS'
+
+
+def load_scenario_modules(value=None):
+    """Import each module file listed in SWIFT_TAILSCALE_INTEROP_SCENARIOS; importing registers its scenarios.
+
+    The modules import this directory's harness and the core's scripts like the core's own scenarios.
+    Fixture callbacks re-enter live.py with the scenario's environment, so they load the same modules."""
+    value = os.environ.get(SCENARIO_MODULES, '') if value is None else value
+    for entry in filter(None, value.split(os.pathsep)):
+        path = Path(entry).resolve()
+        if not path.is_file():
+            sys.exit(f'{SCENARIO_MODULES} names a missing scenario module: {path}')
+        if (loaded := sys.modules.get(path.stem)) is not None:
+            if Path(getattr(loaded, '__file__', None) or '').resolve() == path:
+                continue
+            sys.exit(f'{SCENARIO_MODULES}: module name {path.stem!r} of {path} is already in use')
+        specification = importlib.util.spec_from_file_location(path.stem, path)
+        module = importlib.util.module_from_spec(specification)
+        sys.modules[path.stem] = module
+        specification.loader.exec_module(module)
 
 
 def fixture_callback(argv):
@@ -80,6 +107,7 @@ def list_scenarios(scenarios):
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else list(argv)
+    load_scenario_modules()
     if argv[:1] == ['--fixture']:
         return fixture_callback(argv)
     if argv[:1] == ['internal'] and len(argv) > 1 and argv[1] in harness.INTERNAL:

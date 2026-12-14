@@ -11,6 +11,7 @@ import Dataplane
 package import DataplaneNative
 import Disco
 import Keys
+import Metrics
 import Netstack
 import NIOCore
 package import NIOSSL
@@ -186,7 +187,9 @@ actor TailcatRuntime {
 			hybridHandshakes: hybrid ? .always : .never
 		)
 		// Underlay transport 1 is direct UDP; relay regions take IDs from 2.
-		relays = MultiDERP(clock: clock, firstTransportID: 2)
+		// Relay instruments use the application's bootstrapped swift-metrics backend.
+		// The STUN runtime's control lifecycle never connects, so it records nothing.
+		relays = MultiDERP(clock: clock, firstTransportID: 2, metrics: MetricsSystem.factory)
 		stun = STUNRuntime(clock: clock, control: ControlLifecycle(request: MapRequest()), transport: .init(1))
 		connector = NativeDERPConnector(
 			key: key,
@@ -366,8 +369,7 @@ actor TailcatRuntime {
 		defer {
 			phase = .stopped
 			stopped = true
-			for waiter in phaseWaiters.values { waiter.finish() }
-			phaseWaiters.removeAll()
+			wakePhaseWaiters()
 		}
 		do throws(TailcatError) {
 			try await runPhases()
@@ -594,22 +596,34 @@ actor TailcatRuntime {
 
 	private func markReady() {
 		ready = true
+		wakePhaseWaiters()
+	}
+
+	/// Callers suspended in ``waitUntilRunning()``, for tests.
+	var phaseWaiterCount: Int { phaseWaiters.count }
+
+	/// Readiness, shutdown and the end of ``run()`` each change what
+	/// ``waitUntilRunning()`` reports, so each wakes its waiters to check again.
+	private func wakePhaseWaiters() {
 		for waiter in phaseWaiters.values { waiter.finish() }
 		phaseWaiters.removeAll()
 	}
 
-	/// Ends ``run()`` normally, joining every service.
+	/// Ends ``run()`` normally, joining every service. Callers waiting for
+	/// startup, including before ``run()``, report `stopped`.
 	func shutdown() {
 		shutdownRequested = true
 		requestShutdown.finish()
+		wakePhaseWaiters()
 	}
 
 	/// Waits until the services are running, for operations started before
 	/// or alongside ``run()``.
 	func waitUntilRunning() async throws(NodeError) {
+		// A cancelled waiter's stream ends, and it removes only its own entry.
 		while true {
-			if ready, phase == .running { return }
 			if phase == .stopped || shutdownRequested { throw .stopped }
+			if ready, phase == .running { return }
 			if Task.isCancelled { throw .cancelled }
 			let id = nextWaiter
 			nextWaiter += 1

@@ -1,5 +1,5 @@
 {
-  "originHash" : "07ee264b462288270b447c810d92e3a66902f07a3e42045c34ac02f1cabc50e6",
+  "originHash" : "3b94618882ad12c64bd408730bee9584b2dd447ab58fbb40966fb72d1def4b85",
   "pins" : [
     {
       "identity" : "swift-argument-parser",
@@ -42,8 +42,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/apple/swift-certificates.git",
       "state" : {
-        "revision" : "ac5e08be49ab662815859ef1029b757fa857ae2c",
-        "version" : "1.21.2"
+        "revision" : "64101f4859486cba9480e325a1faeac9343a1300",
+        "version" : "1.22.0"
       }
     },
     {
@@ -123,8 +123,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/apple/swift-nio-ssl.git",
       "state" : {
-        "revision" : "e6f8ff479955f619238063b7897269997e739fa6",
-        "version" : "2.37.8"
+        "revision" : "ed3f2e75492a4a9349119cfab0a9d3d8121b18f2",
+        "version" : "2.38.1"
       }
     },
     {

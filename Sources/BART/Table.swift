@@ -76,6 +76,7 @@ package struct Table<Value: ~Copyable>: ~Copyable {
 		return try table6.withLookup(address, body)
 	}
 
+	@inlinable
 	package func withPrefixExact<R, E: Error>(
 		_ prefix: IPPrefix,
 		_ body: (borrowing Value) throws(E) -> R
@@ -109,6 +110,7 @@ extension Table where Value: Copyable {
 		withLookup(address) { $0 }
 	}
 
+	@inlinable
 	package func lookupPrefixExact(_ prefix: IPPrefix) -> Value? {
 		withPrefixExact(prefix) { $0 }
 	}

@@ -4,8 +4,9 @@ interop-control-map.sh hosts the fixture: it creates the control server, CA
 and reusable auth key, then re-invokes live.py with `--fixture DIRECTORY
 --control-port PORT` through one of its runner hooks; SWIFT_TAILSCALE_LIVE_CALLBACK
 names the callback below. No host TUN, routing, DNS or firewall changes.
-The scenarios that run adapter applications (managed-proxy, http-examples and
-tcp-bridge) live with the monorepo's scripts/interop.py.
+Packages that depend on this one define the scenarios that run their own
+applications with this fixture and register them through live.py's
+SWIFT_TAILSCALE_INTEROP_SCENARIOS hook.
 """
 import hashlib
 import json

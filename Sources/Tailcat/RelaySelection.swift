@@ -89,12 +89,13 @@ extension RelayRegion {
 		// and netcheck's GetReport stops itself after ReportTimeout (5 s). The
 		// measurement's own deadlines (NC2) apply that bound; a region that has not
 		// answered by then counts as no answer, and regions that did answer are kept.
+		let contexts = HTTPSProbeContexts(trustRoots: trustRoots)
 		let measured = await DERPLatency.measure(map: map, clock: clock) { server, configuration in
 			await HTTPSProbe.measure(
 				server: server,
 				configuration: configuration,
 				clock: clock,
-				trustRoots: trustRoots,
+				contexts: contexts,
 				proxies: proxies
 			)
 		}

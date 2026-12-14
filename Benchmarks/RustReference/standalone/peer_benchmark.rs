@@ -12,7 +12,6 @@
 mod support;
 use core::{borrow::Borrow, hash::Hash, slice};
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
-use std::sync::atomic::{AtomicU32, Ordering};
 
 use ipnet::IpNet;
 use smallvec::{SmallVec, smallvec};
@@ -141,15 +140,17 @@ impl MultiIndexRead<IpNet, PeerId> for BartRouteIndex {
     }
 }
 
-/// `peer_tracker::upsert_peer`: a process-wide counter assigns each new stable ID its peer ID.
-fn upsert_peer(txn: &mut Transaction, peer: &Node) -> PeerId {
-    static NEXT_PEER_ID: AtomicU32 = AtomicU32::new(0);
-
+/// `peer_tracker::upsert_peer`. Upstream draws new peer IDs from a process-wide counter,
+/// one store per process; each benchmark store here has its own counter, so a fresh
+/// store numbers its peers from zero as a fresh node does.
+fn upsert_peer(txn: &mut Transaction, peer: &Node, next: &mut u32) -> PeerId {
     txn.Peers
         .indexes()
         .stable_id()
         .upsert(&peer.stable_id, peer, || {
-            PeerId(NEXT_PEER_ID.fetch_add(1, Ordering::Relaxed))
+            let id = PeerId(*next);
+            *next += 1;
+            id
         })
 }
 
@@ -190,16 +191,17 @@ fn nodes(replacement: bool) -> Vec<Node> {
         .collect()
 }
 
-/// Node-key presence and tailnet-IP routing for 128 peers in one read transaction,
-/// as `PeerTracker` answers each query (`peer_by_tailnet_ip_opt` uses the BART lookup).
+/// Node-key and tailnet-IP lookups for 128 peers in one read transaction, as
+/// `PeerTracker` answers each query (`peer_by_tailnet_ip_opt` uses the BART lookup).
+/// The checksum sums the peer IDs found, as `peer_reference.rs` does.
 #[inline(never)]
 fn lookup(store: &KvStore, keys: &[NodePublicKey], addresses: &[IpAddr]) -> usize {
     let txn = store.begin_ro_transaction(KV_OWNER);
     let indexes = txn.Peers.indexes();
     let mut result = 0;
     for index in 0..128 {
-        result += indexes.node_key.get(&keys[index]).is_some() as usize;
-        result += indexes.tailnet_ip.inner().0.lookup(addresses[index]).is_some() as usize;
+        result += indexes.node_key.get(&keys[index]).unwrap().0.0 as usize;
+        result += indexes.tailnet_ip.inner().0.lookup(addresses[index]).unwrap().0 as usize;
     }
     result
 }
@@ -221,15 +223,16 @@ fn disco_keys(store: &KvStore, ids: &[PeerId]) -> usize {
 #[inline(never)]
 fn replace(original: &[Node], replacements: &[Node]) -> usize {
     let store = KvStore::new();
+    let mut next = 0;
     let mut txn = store.begin_transaction(KV_OWNER);
     for peer in original {
-        upsert_peer(&mut txn, peer);
+        upsert_peer(&mut txn, peer, &mut next);
     }
     txn.commit().unwrap();
     let mut result = 0;
     let mut txn = store.begin_transaction(KV_OWNER);
     for peer in replacements {
-        result += upsert_peer(&mut txn, peer).0 as usize;
+        result += upsert_peer(&mut txn, peer, &mut next).0 as usize;
     }
     txn.commit().unwrap();
     let mut txn = store.begin_transaction(KV_OWNER);
@@ -247,9 +250,10 @@ fn main() {
     let store = KvStore::new();
     let mut ids = Vec::with_capacity(original.len());
     {
+        let mut next = 0;
         let mut txn = store.begin_transaction(KV_OWNER);
         for peer in &original {
-            ids.push(upsert_peer(&mut txn, peer));
+            ids.push(upsert_peer(&mut txn, peer, &mut next));
         }
         txn.commit().unwrap();
     }

@@ -27,6 +27,8 @@ struct UDPBuffer: ~Copyable {
 		return true
 	}
 
+	var hasDatagram: Bool { packets.hasPacket }
+
 	mutating func take<Buffer: SocketReceiveBuffer & ~Copyable>(
 		maximumLength: Int? = nil,
 		as bufferType: Buffer.Type = Packet.self

@@ -56,6 +56,43 @@ struct BridgeIOTests {
 		}
 	}
 
+	@Test("Bytes and a FIN that arrive before the first read wait for the handlers that read them")
+	func peerCloseBeforeFirstRead() async throws(any Error) {
+		let collector = ByteCollector()
+		try await BridgeConnectionFixture.withPair { stream, loop in
+			try await TCPChannelBridge().withChannel(
+				stream: stream,
+				on: loop,
+				setup: { channel in
+					channel.eventLoop.makeCompletedFuture {
+						// As TailnetServer does until Swift HTTP Server installs its handlers.
+						try channel.syncOptions?.setOption(ChannelOptions.autoRead, value: false)
+						// EOF then closes the channel, as for Swift HTTP Server.
+						try channel.syncOptions?.setOption(ChannelOptions.allowRemoteHalfClosure, value: false)
+						return channel
+					}
+				},
+				body: { channel in
+					let channel = channel as! StreamChannel
+					// Wait until the peer-close watcher has seen the FIN.
+					while try await !channel.eventLoop.submit({ channel.state.value.readingToEOF }).get() {
+						try await Task.sleep(for: .milliseconds(1))
+					}
+					try await channel.eventLoop.submit {
+						try channel.pipeline.syncOperations.addHandler(collector)
+						channel.read()
+					}.get()
+					try await channel.closeFuture.get()
+				}
+			)
+		} client: { stream in
+			try await stream.writeAll(Array("early bytes".utf8))
+			try await stream.finishSending()
+			while try await stream.receive() != nil {}
+		}
+		#expect(collector.bytes.withLock { $0 } == Array("early bytes".utf8))
+	}
+
 	@Test("A stalled TCP reader applies backpressure and resumes with every byte before EOF")
 	func slowReader() async throws(any Error) {
 		let (pressure, signal) = AsyncStream<Void>.makeStream(bufferingPolicy: .bufferingNewest(1))
@@ -277,6 +314,71 @@ struct BridgeIOTests {
 		}
 	}
 
+	@Test("At scope exit, writes complete in order and a barrier behind an unsent write fails")
+	func teardownBarrierOrder() async throws(any Error) {
+		let chunk = 16_384
+		// Far more than the TCP transmit ring holds, so the final handoff leaves a gap.
+		let chunks = 256
+		let (queued, signal) = AsyncStream<any Channel>.makeStream(bufferingPolicy: .bufferingNewest(1))
+		let (returned, bridgeReturned) = AsyncStream<Void>.makeStream(bufferingPolicy: .bufferingNewest(1))
+		defer {
+			signal.finish()
+			bridgeReturned.finish()
+		}
+		// Completion order and outcome, by queue position.
+		let outcomes = Mutex<[(index: Int, succeeded: Bool)]>([])
+		let barrierPositions = Mutex<(early: Int, late: Int)>((0, 0))
+		try await BridgeConnectionFixture.withPair { stream, loop in
+			try await TCPChannelBridge(
+				limits: .init(pendingWriteBytes: chunks * chunk + 1, pendingWriteCount: chunks + 8)
+			).withChannel(
+				stream: stream,
+				on: loop,
+				setup: { channel in channel.eventLoop.makeCompletedFuture { channel } },
+				body: { channel in
+					try await channel.eventLoop.submit {
+						var futures: [EventLoopFuture<Void>] = []
+						futures.append(channel.write(ByteBuffer(repeating: 0, count: chunk)))
+						// Behind one chunk, which the ring always takes: it must succeed.
+						futures.append(channel.flushWriteBarrier())
+						for index in 1..<chunks {
+							futures.append(
+								channel.write(ByteBuffer(repeating: UInt8(truncatingIfNeeded: index), count: chunk))
+							)
+						}
+						futures.append(channel.flushWriteBarrier())
+						barrierPositions.withLock { $0 = (1, futures.count - 1) }
+						for (index, future) in futures.enumerated() {
+							future.whenComplete { result in
+								let succeeded = if case .success = result { true } else { false }
+								outcomes.withLock { $0.append((index, succeeded)) }
+							}
+						}
+					}.get()
+					signal.yield(channel)
+					try await channel.closeFuture.get()
+				}
+			)
+			bridgeReturned.yield(())
+		} client: { stream in
+			var notification = queued.makeAsyncIterator()
+			let channel = try #require(await notification.next())
+			channel.close(promise: nil)
+			// Read nothing until the bridge has returned, so the handoff cannot wait for the peer.
+			var done = returned.makeAsyncIterator()
+			_ = await done.next()
+			while try await stream.receive(maximumLength: 65_536) != nil {}
+		}
+		let recorded = outcomes.withLock { $0 }
+		let positions = barrierPositions.withLock { $0 }
+		#expect(recorded.count == chunks + 2)
+		#expect(recorded.map(\.index) == Array(0..<(chunks + 2)), "Writes completed out of queue order")
+		let firstFailure = recorded.firstIndex { !$0.succeeded } ?? recorded.endIndex
+		#expect(recorded[firstFailure...].allSatisfy { !$0.succeeded }, "A write after a failed one succeeded")
+		#expect(recorded.first { $0.index == positions.early }?.succeeded == true)
+		#expect(recorded.first { $0.index == positions.late }?.succeeded == false)
+	}
+
 	// A cancelled inbound iterator ends NIOAsyncChannel's inbound stream, after
 	// which it never requests another read. Hummingbird 2.29.0 reaches this by
 	// cancelling an unread request body; NIO sockets still observe the peer's EOF.
@@ -311,5 +413,20 @@ struct BridgeIOTests {
 			try await stream.finishSending()
 			#expect(try await stream.receive() == nil)
 		}
+	}
+}
+
+/// Records every byte read and keeps reading, as an installed protocol handler does.
+private final class ByteCollector: ChannelInboundHandler, Sendable {
+	typealias InboundIn = ByteBuffer
+	let bytes = Mutex<[UInt8]>([])
+
+	func channelRead(context: ChannelHandlerContext, data: NIOAny) {
+		let buffer = unwrapInboundIn(data)
+		bytes.withLock { $0 += buffer.readableBytesView }
+	}
+
+	func channelReadComplete(context: ChannelHandlerContext) {
+		context.read()
 	}
 }

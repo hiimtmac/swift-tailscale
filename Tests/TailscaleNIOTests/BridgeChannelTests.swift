@@ -27,6 +27,96 @@ struct BridgeChannelTests {
 		}
 	}
 
+	@Test(
+		"Small byte limits give valid watermarks; a full queue stops writes and a drain restarts them",
+		arguments: [1, 2, 3, 4, 262_144]
+	)
+	func smallByteLimits(limit: Int) async throws(any Error) {
+		try await withChannel(limits: .init(pendingWriteBytes: limit)) { channel in
+			let marks = try await channel.getOption(ChannelOptions.writeBufferWaterMark).get()
+			#expect(1 <= marks.low && marks.low <= marks.high && marks.high <= limit)
+			#expect(channel.isWritable)
+			// Fill to the high watermark in equal chunks (single bytes for the small
+			// limits), never past the limit or the write count.
+			let chunk = max(1, marks.high / 64)
+			var writes: [EventLoopFuture<Void>] = []
+			while channel.isWritable, writes.count * chunk < marks.high {
+				writes.append(channel.write(ByteBuffer(repeating: 1, count: chunk)))
+				_ = try await channel.eventLoop.submit {}.get()
+			}
+			#expect(!channel.isWritable)
+			let pending = try await channel.eventLoop.submit { channel.state.value.pendingBytes }.get()
+			#expect(pending == marks.high && pending <= limit)
+			// Draining to the low watermark (or below `high` when they meet) restores writability.
+			let drained = try await channel.eventLoop.submit {
+				channel.state.value.pendingBytes = min(marks.low, marks.high - 1)
+				channel.updateWritability()
+				return channel.isWritable
+			}.get()
+			#expect(drained)
+			try await channel.eventLoop.submit {
+				channel.state.value.pendingBytes = 0
+				channel.state.value.pendingCount = 0
+			}.get()
+			_ = writes
+		}
+	}
+
+	@Test("A watermark NIO accepts is accepted up to the byte limit, including equal marks")
+	func watermarkOption() async throws(any Error) {
+		try await withChannel(limits: .init(pendingWriteBytes: 4)) { channel in
+			let equal = ChannelOptions.Types.WriteBufferWaterMark(low: 4, high: 4)
+			try await channel.setOption(ChannelOptions.writeBufferWaterMark, value: equal).get()
+			let marks = try await channel.getOption(ChannelOptions.writeBufferWaterMark).get()
+			#expect(marks.low == equal.low && marks.high == equal.high)
+			await #expect(throws: ChannelError.operationUnsupported) {
+				try await channel.setOption(
+					ChannelOptions.writeBufferWaterMark,
+					value: .init(low: 1, high: 5)
+				).get()
+			}
+		}
+	}
+
+	enum ErrorHandling: CaseIterable, Sendable {
+		/// The error reaches the pipeline tail, which closes the channel.
+		case tail
+		/// A handler consumes the error without closing.
+		case consumes
+		/// A handler closes the channel from the error.
+		case closesInline
+	}
+
+	@Test(
+		"A write-limit abort discards flushed writes however the pipeline handles its error",
+		arguments: ErrorHandling.allCases
+	)
+	func limitAbortDiscardsFlushed(handling: ErrorHandling) async throws(any Error) {
+		try await withChannel(limits: .init(pendingWriteBytes: 8)) { channel in
+			let first = Mutex<Result<Void, any Error>?>(nil)
+			try await channel.eventLoop.submit {
+				if handling != .tail {
+					try channel.pipeline.syncOperations.addHandler(ErrorPolicy(closes: handling == .closesInline))
+				}
+				// Active, with no pump: the flushed write stays queued in the bridge.
+				channel.activate()
+				channel.writeAndFlush(ByteBuffer(repeating: 1, count: 8)).whenComplete { result in
+					first.withLock { $0 = result }
+				}
+				channel.write(ByteBuffer(bytes: [9]), promise: nil)
+			}.get()
+			try await channel.closeFuture.get()
+			let outcome = first.withLock { $0 }
+			#expect(outcome != nil, "The flushed write was kept after the abort")
+			if case .success = outcome { Issue.record("The flushed write succeeded after the abort") }
+			try await channel.eventLoop.submit {
+				#expect(channel.state.value.pendingBytes == 0)
+				#expect(channel.state.value.inFlight == nil)
+				#expect(channel.state.value.writes.isEmpty)
+			}.get()
+		}
+	}
+
 	@Test("Empty writes are bounded by count; unsupported outbound data fails without a trap")
 	func countAndType() async throws(any Error) {
 		try await withChannel(limits: .init(pendingWriteCount: 2)) { channel in
@@ -195,5 +285,17 @@ private final class HeldCloseProbe: ChannelOutboundHandler, Sendable {
 
 	func handlerRemoved(context: ChannelHandlerContext) {
 		removed.withLock { $0 += 1 }
+	}
+}
+
+/// Consumes pipeline errors, optionally closing the channel from the callback.
+private final class ErrorPolicy: ChannelInboundHandler, Sendable {
+	typealias InboundIn = ByteBuffer
+	let closes: Bool
+
+	init(closes: Bool) { self.closes = closes }
+
+	func errorCaught(context: ChannelHandlerContext, error: any Error) {
+		if closes { context.close(promise: nil) }
 	}
 }

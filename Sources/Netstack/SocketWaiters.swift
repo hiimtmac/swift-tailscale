@@ -37,12 +37,18 @@ struct SocketWaiters: ~Copyable {
 	mutating func signal(
 		sockets: borrowing UniqueArray<TCPSocketSlot>,
 		listeners: [TCPListenerState],
+		udpSockets: borrowing UniqueArray<UDPSocketState>,
 		closed: Bool
 	) {
 		var index = 0
 		while index < storage.count {
 			if closed
-				|| StackInterface.socketWaitIsReady(storage[index].condition, sockets: sockets, listeners: listeners)
+				|| StackInterface.socketWaitIsReady(
+					storage[index].condition,
+					sockets: sockets,
+					listeners: listeners,
+					udpSockets: udpSockets
+				)
 			{
 				let waiter = take(at: index)
 				waiter.continuation.finish()

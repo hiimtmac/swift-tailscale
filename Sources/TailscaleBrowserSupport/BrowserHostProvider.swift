@@ -53,15 +53,4 @@ enum BrowserCoreHost {
 	}
 	static var transport: any BrowserHostProvider { provider }
 	static var isOnline: Bool { provider.isOnline }
-	static let leases = Leases()
-	static let networkChanged = NetworkChanges()
-	struct Leases {
-		func acquire(scope: String) async throws(BrowserHostFailure) -> Int {
-			try await provider.acquireLease(scope: scope)
-		}
-		func release(_ id: Int) async throws(BrowserHostFailure) { try await provider.releaseLease(id) }
-	}
-	struct NetworkChanges {
-		func wait() async { await provider.waitForNetworkChange() }
-	}
 }

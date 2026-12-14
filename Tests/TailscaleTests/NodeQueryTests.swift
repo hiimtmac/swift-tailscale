@@ -222,6 +222,56 @@ struct NodeQueryTests {
 		}
 	}
 
+	@Test("An unrelated listener body error during a restart propagates instead of reopening")
+	func listenerErrorDuringRestart() async throws {
+		struct BodyFailure: Error, Equatable {}
+		let node = try TailscaleNode()
+		let snapshot = try NetmapSnapshot.nodeTestFixture()
+		let first = UserspaceStack()
+		let second = UserspaceStack()
+		let bodies = BodyCount()
+		try await withThrowingTaskGroup(of: Void.self) { group async throws(any Error) in
+			defer { group.cancelAll() }
+			group.addTask {
+				try await node.run { owner throws(NodeError) in
+					await owner.receive(snapshot, stack: first)
+					await owner.waitForStopRequest()
+				}
+			}
+			for stack in [first, second] {
+				group.addTask {
+					do throws(NetstackError) {
+						try await stack.run(clock: ContinuousClock())
+					} catch {
+						#expect(error == .closed)
+					}
+				}
+			}
+			let local = try await SocketEndpoint(address: node.ipv4Address(), port: 4002)
+			group.addTask {
+				// The replacement map arrives independently of the listener.
+				while await bodies.value < 1 { await Task.yield() }
+				await node.endRestart()
+				await node.receive(snapshot, stack: second)
+			}
+			do throws(SocketScopeError<BodyFailure>) {
+				try await node.withTCPListenerAcrossRestarts(at: local) { _ throws(BodyFailure) in
+					_ = await bodies.increment()
+					await node.beginRestart()
+					throw BodyFailure()
+				}
+				Issue.record("The body's error was swallowed")
+			} catch {
+				#expect(error == .body(BodyFailure()))
+			}
+			#expect(await bodies.value == 1)
+			await node.shutdown()
+			await first.close()
+			await second.close()
+			try await group.waitForAll()
+		}
+	}
+
 	@Test("The current tailnet follows control's domain, this node's name and MagicDNS through map updates")
 	func currentTailnet() async throws {
 		let node = try TailscaleNode()

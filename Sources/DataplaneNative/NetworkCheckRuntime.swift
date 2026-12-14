@@ -38,9 +38,10 @@ package actor NetworkCheckRuntime<C: Clock<Duration>> {
 		self.control = control
 		self.relay = relay
 		self.configuration = configuration
+		let contexts = HTTPSProbeContexts()
 		self.probe =
 			probe ?? { server, configuration in
-				await HTTPSProbe.measure(server: server, configuration: configuration, clock: clock)
+				await HTTPSProbe.measure(server: server, configuration: configuration, clock: clock, contexts: contexts)
 			}
 	}
 

@@ -11,7 +11,7 @@ extension StackInterface {
 	/// this check both run on UserspaceStack, so no readiness event can be lost
 	/// between inspecting the socket and suspending its caller.
 	func socketWaitIsReady(_ condition: SocketWaitCondition) -> Bool {
-		Self.socketWaitIsReady(condition, sockets: tcpSockets, listeners: tcpListeners)
+		Self.socketWaitIsReady(condition, sockets: tcpSockets, listeners: tcpListeners, udpSockets: udpSockets)
 	}
 
 	/// Takes only the socket tables: passing the whole interface to a
@@ -19,10 +19,16 @@ extension StackInterface {
 	static func socketWaitIsReady(
 		_ condition: SocketWaitCondition,
 		sockets: borrowing UniqueArray<TCPSocketSlot>,
-		listeners: [TCPListenerState]
+		listeners: [TCPListenerState],
+		udpSockets: borrowing UniqueArray<UDPSocketState>
 	) -> Bool {
 		switch condition {
 		case .changed: return true
+		case .udpReceive(let handle):
+			guard handle.index >= 0, handle.index < udpSockets.count, !udpSockets[handle.index].closed,
+				udpSockets[handle.index].generation == handle.generation
+			else { return true }
+			return udpSockets[handle.index].received.hasDatagram
 		case .accept(let handle):
 			guard isValidListener(handle, in: listeners) else { return true }
 			return listeners[handle.index].pending.contains {

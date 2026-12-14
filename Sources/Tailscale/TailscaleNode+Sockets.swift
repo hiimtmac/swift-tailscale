@@ -132,13 +132,22 @@ extension TailscaleNode {
 		body: @Sendable (borrowing TCPListener) async throws(E) -> R
 	) async throws(SocketScopeError<E>) -> R {
 		let listener: TCPListener
+		let (stack, lifetime): (UserspaceStack, SocketLifetime)
 		do {
-			let (stack, lifetime) = try await readyStack()
+			(stack, lifetime) = try await readyStack()
+		} catch {
+			throw .operation(.service(error, in: .stack))
+		}
+		do {
 			listener = try await TCPListener(
 				stack.openTCPListener(at: .init(address: local.address.raw, port: local.port)),
 				lifetime: lifetime
 			)
 		} catch {
+			// A restart can close the stack between obtaining and using it.
+			if lifetime.error(error) == .restarted {
+				throw .operation(.restarted)
+			}
 			throw .operation(.service(error, in: .stack))
 		}
 		return try await listener.withScope(body: body)
@@ -159,9 +168,33 @@ extension TailscaleNode {
 				return
 			} catch {
 				// The count rises before a restart closes the old stack's sockets.
-				guard state.restartCount > restarts, !Task.isCancelled, phase == .running else { throw error }
+				// Only a failure that reports this listener's restart is retried; an
+				// unrelated body or cleanup error during a restart still propagates.
+				guard Self.interruptedByRestart(error), state.restartCount > restarts, !Task.isCancelled,
+					phase == .running
+				else { throw error }
 				restarts = state.restartCount
 			}
+		}
+	}
+
+	/// Whether a listener scope ended because a restart closed its stack: its
+	/// open or accept reported ``NodeError/restarted``, directly or from a body
+	/// that propagated the accept's error, and any cleanup failure is the same.
+	private static func interruptedByRestart<E: Error>(_ error: SocketScopeError<E>) -> Bool {
+		func restarted(_ error: any Error) -> Bool {
+			switch error {
+			case let error as NodeError: error == .restarted
+			case let error as SocketScopeError<any Error>: interruptedByRestart(error)
+			case let error as SocketScopeError<Never>: interruptedByRestart(error)
+			case let error as SocketScopeError<NodeError>: interruptedByRestart(error)
+			default: false
+			}
+		}
+		switch error {
+		case .operation(let failure): return failure == .restarted
+		case .body(let failure): return restarted(failure)
+		case .bodyAndCleanup(let failure, let cleanup): return restarted(failure) && cleanup == .restarted
 		}
 	}
 

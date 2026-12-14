@@ -48,6 +48,12 @@ struct RawPacketBuffer: ~Copyable {
 		return true
 	}
 
+	/// Whether `take` would return a packet: a message entry, not only padding.
+	var hasPacket: Bool {
+		for index in 0..<entries.count where !entries[index].padding { return true }
+		return false
+	}
+
 	mutating func take<Buffer: SocketReceiveBuffer & ~Copyable>(
 		maximumLength: Int? = nil,
 		as bufferType: Buffer.Type = Packet.self

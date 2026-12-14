@@ -210,20 +210,30 @@ enum HTTPGet {
 	) async throws(TailcatError) -> Response {
 		guard let target = Target(url) else { throw .derpMapUnavailable }
 		let deadline = clock.now.advanced(by: timeout)
+		// The deadline and the caller's cancellation close the fetch's channels;
+		// a task group waits for every child, so abandoning the request is not
+		// enough when a proxy, TLS peer or server stays connected and silent.
+		let attempt = HTTPGetAttempt()
 		do {
 			return try await withThrowingTaskGroup(of: Response.self) { group in
 				defer { group.cancelAll() }
 				group.addTask {
-					try await request(
-						target,
-						headers: headers,
-						maximumBytes: maximumBytes,
-						trustRoots: trustRoots,
-						proxies: proxies
-					)
+					try await withTaskCancellationHandler {
+						try await request(
+							target,
+							headers: headers,
+							maximumBytes: maximumBytes,
+							trustRoots: trustRoots,
+							proxies: proxies,
+							attempt: attempt
+						)
+					} onCancel: {
+						attempt.cancel()
+					}
 				}
 				group.addTask {
 					try await clock.sleep(until: deadline, tolerance: .zero)
+					attempt.cancel()
 					throw TailcatError.derpMapUnavailable
 				}
 				return try await group.next()!
@@ -238,33 +248,50 @@ enum HTTPGet {
 		headers: [(String, String)],
 		maximumBytes: Int,
 		trustRoots: NIOSSLTrustRoots,
-		proxies: ProxyConfiguration?
+		proxies: ProxyConfiguration?,
+		attempt: HTTPGetAttempt
 	) async throws -> Response {
-		var tls: NIOSSLContext?
-		if target.usesTLS {
-			var configuration = TLSConfiguration.makeClientConfiguration()
-			// Go crypto/tls clients require TLS 1.2; NIOSSL defaults to TLS 1.0.
-			configuration.minimumTLSVersion = .tlsv12
-			configuration.trustRoots = trustRoots
-			configuration.applicationProtocols = ["http/1.1"]
-			configuration.shutdownTimeout = .nanoseconds(0)
-			tls = try NIOSSLContext(configuration: configuration)
-		}
-		let context = tls
 		// Go's http.DefaultClient (ProxyFromEnvironment): https targets through a
 		// CONNECT tunnel, http targets as absolute-form requests to the proxy.
 		let proxy = proxies?.httpProxy(scheme: target.usesTLS ? "https" : "http", host: target.host, port: target.port)
 		let uri: String
-		let channel: NIOAsyncChannel<HTTPClientResponsePart, HTTPClientRequestPart>
+		let channel: any Channel
 		if let proxy {
-			channel = try await proxiedChannel(target, through: proxy, tls: context)
+			channel = try await ProxyTunnel.connect(to: proxy) { try attempt.register($0) }
 			uri = target.usesTLS ? target.path : "http://\(target.authority)\(target.path)"
 		} else {
 			uri = target.path
-			channel = try await directChannel(target, tls: context)
+			channel = try await ClientBootstrap(group: MultiThreadedEventLoopGroup.singleton)
+				.channelInitializer { channel in
+					channel.eventLoop.makeCompletedFuture { try attempt.register(channel) }
+				}
+				.connect(host: target.host, port: target.port)
+				.getAbandoningOnCancel()
+		}
+		let http: NIOAsyncChannel<HTTPClientResponsePart, HTTPClientRequestPart>
+		do {
+			if let proxy, target.usesTLS {
+				// Go's Transport tunnels to the canonical host:port.
+				let name = target.host.contains(":") ? "[\(target.host)]" : target.host
+				try await channel.eventLoop.submit {
+					try ProxyTunnel.installConnect(on: channel, target: "\(name):\(target.port)", proxy: proxy)
+				}.getAbandoningOnCancel().getAbandoningOnCancel()
+			}
+			if target.usesTLS {
+				try await secure(channel, target: target, trustRoots: trustRoots)
+			}
+			http = try await channel.eventLoop.submit {
+				try channel.pipeline.syncOperations.addHTTPClientHandlers()
+				return try NIOAsyncChannel<HTTPClientResponsePart, HTTPClientRequestPart>(
+					wrappingChannelSynchronously: channel
+				)
+			}.getAbandoningOnCancel()
+		} catch {
+			channel.close(promise: nil)
+			throw error
 		}
 		return try await exchange(
-			on: channel,
+			on: http,
 			target: target,
 			uri: uri,
 			headers: headers
@@ -273,73 +300,32 @@ enum HTTPGet {
 		)
 	}
 
-	private static func directChannel(
-		_ target: Target,
-		tls context: NIOSSLContext?
-	) async throws -> NIOAsyncChannel<HTTPClientResponsePart, HTTPClientRequestPart> {
-		try await ClientBootstrap(group: MultiThreadedEventLoopGroup.singleton)
-			.connect(host: target.host, port: target.port) { channel in
-				channel.eventLoop.makeCompletedFuture {
-					if let context {
-						try channel.pipeline.syncOperations.addHandler(
-							NIOSSLClientHandler(context: context, serverHostname: target.host)
-						)
-					}
-					try channel.pipeline.syncOperations.addHTTPClientHandlers()
-					return try NIOAsyncChannel<HTTPClientResponsePart, HTTPClientRequestPart>(
-						wrappingChannelSynchronously: channel
-					)
-				}
+	/// Completes TLS to the URL's host before any request byte is sent, as Go's
+	/// crypto/tls verifies the URL host. NIOSSL's SNI accepts DNS names only and
+	/// matches an IP against the socket's remote address, which is the proxy's
+	/// inside a CONNECT tunnel; an IP-literal host is therefore sent without SNI
+	/// and checked against the certificate's IP SANs after chain verification.
+	private static func secure(
+		_ channel: any Channel,
+		target: Target,
+		trustRoots: NIOSSLTrustRoots
+	) async throws {
+		let address = HTTPSProbe.identityAddress(target.host)
+		let context = try NIOSSLContext(
+			configuration: HTTPSProbe.tlsConfiguration(trustRoots: trustRoots, verifyingHostname: address == nil)
+		)
+		let handshake = try await channel.eventLoop.submit {
+			try HTTPSProbe.installTLS(
+				on: channel,
+				context: context,
+				serverName: address == nil ? target.host : nil
+			)
+		}.getAbandoningOnCancel()
+		try await handshake.getAbandoningOnCancel()
+		if let address {
+			guard try await HTTPSProbe.peerCertificate(on: channel, matches: address) else {
+				throw TailcatError.derpMapUnavailable
 			}
-	}
-
-	private static func proxiedChannel(
-		_ target: Target,
-		through proxy: ProxyURL,
-		tls context: NIOSSLContext?
-	) async throws -> NIOAsyncChannel<HTTPClientResponsePart, HTTPClientRequestPart> {
-		var proxyTLS: NIOSSLContext?
-		if proxy.scheme == "https" {
-			var configuration = TLSConfiguration.makeClientConfiguration()
-			// Go crypto/tls clients require TLS 1.2; NIOSSL defaults to TLS 1.0.
-			configuration.minimumTLSVersion = .tlsv12
-			configuration.shutdownTimeout = .nanoseconds(0)
-			proxyTLS = try NIOSSLContext(configuration: configuration)
-		}
-		let outer = proxyTLS
-		let channel = try await ClientBootstrap(group: MultiThreadedEventLoopGroup.singleton)
-			.channelInitializer { channel in
-				channel.eventLoop.makeCompletedFuture {
-					if let outer {
-						try channel.pipeline.syncOperations.addHandler(
-							NIOSSLClientHandler(context: outer, serverHostname: proxy.host)
-						)
-					}
-				}
-			}
-			.connect(host: proxy.host, port: proxy.effectivePort).get()
-		do {
-			if target.usesTLS {
-				// Go's Transport tunnels to the canonical host:port.
-				let name = target.host.contains(":") ? "[\(target.host)]" : target.host
-				try await channel.eventLoop.submit {
-					try ProxyTunnel.installConnect(on: channel, target: "\(name):\(target.port)", proxy: proxy)
-				}.get().get()
-			}
-			return try await channel.eventLoop.submit {
-				if let context {
-					try channel.pipeline.syncOperations.addHandler(
-						NIOSSLClientHandler(context: context, serverHostname: target.host)
-					)
-				}
-				try channel.pipeline.syncOperations.addHTTPClientHandlers()
-				return try NIOAsyncChannel<HTTPClientResponsePart, HTTPClientRequestPart>(
-					wrappingChannelSynchronously: channel
-				)
-			}.get()
-		} catch {
-			channel.close(promise: nil)
-			throw error
 		}
 	}
 

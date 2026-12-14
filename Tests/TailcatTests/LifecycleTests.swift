@@ -90,6 +90,42 @@ struct LifecycleTests {
 		}
 	}
 
+	@Test("Shutdown before run wakes callers already waiting for startup and refuses later ones")
+	func shutdownBeforeRun() async throws {
+		let pair = try RelayPair()
+		let runtime = await pair.server.runtime
+		let outcomes = try await withThrowingTaskGroup(of: NodeError?.self) { group in
+			for _ in 0..<2 {
+				group.addTask {
+					do throws(NodeError) {
+						try await runtime.waitUntilRunning()
+						return nil
+					} catch {
+						return error
+					}
+				}
+			}
+			// A third waiter that is cancelled removes only its own registration.
+			try await withThrowingTaskGroup(of: Void.self) { cancelled in
+				cancelled.addTask { try? await runtime.waitUntilRunning() }
+				try await withTimeLimit(.seconds(30)) {
+					while await runtime.phaseWaiterCount < 3 { try await Task.sleep(for: .milliseconds(1)) }
+				}
+				cancelled.cancelAll()
+				try await cancelled.waitForAll()
+			}
+			#expect(await runtime.phaseWaiterCount == 2)
+			await runtime.shutdown()
+			await runtime.shutdown()
+			var outcomes: [NodeError?] = []
+			for try await outcome in group { outcomes.append(outcome) }
+			return outcomes
+		}
+		#expect(outcomes.count == 2 && outcomes.allSatisfy { $0 == .stopped })
+		await #expect(throws: NodeError.stopped) { try await runtime.waitUntilRunning() }
+		#expect(await runtime.phaseWaiterCount == 0)
+	}
+
 	@Test("Streams resume after the relay drops both nodes")
 	func relayRestart() async throws {
 		let pair = try RelayPair()

@@ -13,6 +13,7 @@ import DNSNative
 import NIOCore
 import NIOEmbedded
 import NIOSSL
+import Synchronization
 import TailscaleTestSupport
 import Testing
 
@@ -86,6 +87,58 @@ struct DoHExchangeTests {
 		_ = await served
 	}
 
+	@Test(
+		"An IP-literal https resolver is verified against its own address, without SNI",
+		arguments: ["https://192.0.2.10/dns-query", "https://[2001:db8::10]:8443/dns-query"]
+	)
+	func ipLiteral(url: String) async throws {
+		let query = try DNSQuery(id: 0x1010, name: "literal.example", type: .a)
+		let target = try #require(DoHTarget(url, secure: true))
+		let (client, server) = MemoryStream.pair()
+		async let head = Self.answerTLS(over: server, with: Self.response(body: Self.reply(to: query)), identity: .ip)
+		let body = try await DoHExchange.run(
+			query.bytes,
+			target: target,
+			tls: Self.clientContext(identity: .ip),
+			over: client
+		)
+		#expect(try DNSResponse(body, answering: query).addresses(for: query).addresses == [address("192.0.2.7")])
+		_ = try await head
+	}
+
+	@Test(
+		"A certificate without the resolver's IP is refused",
+		arguments: ["https://192.0.2.11/dns-query", "https://[2001:db8::11]/dns-query"]
+	)
+	func wrongAddress(url: String) async throws {
+		let target = try #require(DoHTarget(url, secure: true))
+		let (client, server) = MemoryStream.pair()
+		async let served = try? await Self.answerTLS(over: server, with: [], identity: .ip)
+		await #expect(throws: DNSExchangeError<Never>.self) {
+			try await DoHExchange.run([1, 2, 3], target: target, tls: Self.clientContext(identity: .ip), over: client)
+		}
+		await client.close()
+		_ = await served
+	}
+
+	@Test("The pipeline's handlers see the connection end once before it is finished", arguments: [false, true])
+	func singleEnd(peerClosed: Bool) async throws {
+		let recorder = InactiveRecorder()
+		let pipeline = try await ConfinedPipeline.make { channel in
+			try channel.pipeline.syncOperations.addHandler(recorder)
+		}
+		if peerClosed {
+			_ = try await pipeline.step(inbound: [1], closed: true, as: ByteBuffer.self)
+			#expect(recorder.count.withLock { $0 } == 1)
+			// A repeated close step is not a second end.
+			_ = try await pipeline.step(inbound: nil, closed: true, as: ByteBuffer.self)
+			#expect(recorder.count.withLock { $0 } == 1)
+		}
+		await pipeline.close()
+		// The manual end, then the embedded channel's own close in finish().
+		#expect(recorder.count.withLock { $0 } == 2)
+	}
+
 	@Test("DNS over TCP sends a length-prefixed query and reads a split reply")
 	func tcp() async throws {
 		let query = try DNSQuery(id: 0x0BAD, name: "big.example", type: .a)
@@ -142,10 +195,10 @@ struct DoHExchangeTests {
 		) + body
 	}
 
-	static func clientContext() throws -> NIOSSLContext {
+	static func clientContext(identity: Identity = .localhost) throws -> NIOSSLContext {
 		var configuration = TLSConfiguration.makeClientConfiguration()
 		configuration.trustRoots = try .certificates([
-			NIOSSLCertificate(bytes: Array(TLSFixtures.ca.utf8), format: .pem)
+			NIOSSLCertificate(bytes: Array(identity.ca.utf8), format: .pem)
 		])
 		return try NIOSSLContext(configuration: configuration)
 	}
@@ -164,14 +217,29 @@ struct DoHExchangeTests {
 		return []
 	}
 
-	/// The same over TLS, with the shared localhost certificate.
-	static func answerTLS(over stream: MemoryStream, with response: [UInt8]) async throws -> [String] {
+	/// The server certificate: the shared localhost one, or one naming
+	/// 192.0.2.10 and 2001:db8::10.
+	enum Identity {
+		case localhost
+		case ip
+
+		var ca: String { self == .ip ? IPTLSFixtures.ca : TLSFixtures.ca }
+		var certificate: String { self == .ip ? IPTLSFixtures.certificate : TLSFixtures.certificate }
+		var privateKey: String { self == .ip ? IPTLSFixtures.privateKey : TLSFixtures.privateKey }
+	}
+
+	/// The same over TLS.
+	static func answerTLS(
+		over stream: MemoryStream,
+		with response: [UInt8],
+		identity: Identity = .localhost
+	) async throws -> [String] {
 		let context = try NIOSSLContext(
 			configuration: .makeServerConfiguration(
 				certificateChain: [
-					.certificate(NIOSSLCertificate(bytes: Array(TLSFixtures.certificate.utf8), format: .pem))
+					.certificate(NIOSSLCertificate(bytes: Array(identity.certificate.utf8), format: .pem))
 				],
-				privateKey: .privateKey(NIOSSLPrivateKey(bytes: Array(TLSFixtures.privateKey.utf8), format: .pem))
+				privateKey: .privateKey(NIOSSLPrivateKey(bytes: Array(identity.privateKey.utf8), format: .pem))
 			)
 		)
 		let pipeline = try await ConfinedPipeline.make { channel in
@@ -265,5 +333,16 @@ struct MemoryStream: DNSByteStream {
 	/// Finishes sending, as a TCP half-close does.
 	func close() async {
 		await outbound.close()
+	}
+}
+
+/// Counts the inactive events that reach the end of a pipeline.
+private final class InactiveRecorder: ChannelInboundHandler, Sendable {
+	typealias InboundIn = ByteBuffer
+	let count = Mutex(0)
+
+	func channelInactive(context: ChannelHandlerContext) {
+		count.withLock { $0 += 1 }
+		context.fireChannelInactive()
 	}
 }

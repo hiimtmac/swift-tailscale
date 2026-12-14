@@ -14,7 +14,7 @@ A node needs its control connection for as long as it runs: the map stream deliv
 - `onAuthorization` receives the authorized, interactive and rejected-key outcomes in order. A rejected key ends the run with `ControlLifecycleError.registration(.machineNotAuthorized(authURL: nil))` and an expired node key with `.registration(.nodeKeyExpired)`; both would repeat on every retry.
 - Cancelling the runner closes the transport and ends with `.cancelled`. A second `run` on the same instance fails with `.alreadyStarted`.
 - The first registration on a connection runs under the setup deadline. An interactive followup does not: it long-polls until a person approves the device, and slow approval must not count as a failed connection.
-- Connection attempts, successes, failures and setup time are recorded through the optional `MetricsFactory`; messages go at debug level to the `Logger` given at initialization, by default the task-local `Logger.current`.
+- Connection attempts, successes, failures and setup time are recorded through the optional `MetricsFactory`; `TailscaleNode` passes swift-metrics' bootstrapped `MetricsSystem.factory`, so the application's backend receives them; messages go at debug level to the `Logger` given at initialization, by default the task-local `Logger.current`.
 
 `ControlSessionTransport` is the internal seam between the actor and the network, so tests can drive reconnects deterministically. It is an existential because it is used once per control update, not per packet. NIO owns the socket and HTTP/2 multiplexer; the single-owner Noise codecs own the cipher state.
 

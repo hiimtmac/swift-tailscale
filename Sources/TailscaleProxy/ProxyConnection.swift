@@ -30,17 +30,8 @@ struct ProxyConnection: Sendable {
 					return true
 				}
 				tasks.addTask {
-					try await clock.sleep(until: handshakeDeadline, tolerance: nil)
-					switch await establishment.phase {
-					case .connected:
-						return false
-					case .handshake:
-						throw ProxyConnectionError.timedOut
-					case .dialing(let dialDeadline):
-						try await clock.sleep(until: dialDeadline, tolerance: nil)
-						if await !(establishment.connected) { throw ProxyConnectionError.timedOut }
-						return false
-					}
+					try await watch(establishment: establishment, handshakeDeadline: handshakeDeadline, clock: clock)
+					return false
 				}
 				while let finished = try await tasks.next() {
 					if finished { break }
@@ -52,6 +43,42 @@ struct ProxyConnection: Sendable {
 		}
 	}
 
+	/// Closes the connection when its current phase outlives that phase's
+	/// deadline. One sleep at a time: it wakes at the earliest moment a deadline
+	/// could fall, which is the handshake deadline or, when the dial allowance is
+	/// shorter, the soonest a dial could expire, then sleeps to the dial's own
+	/// deadline once dialing. With the default allowances that is one sleep per
+	/// phase and no extra tasks; the establishment refuses a dial that completes
+	/// after its deadline.
+	private func watch<C: Clock<Duration>>(
+		establishment: ProxyEstablishment<C.Instant>,
+		handshakeDeadline: C.Instant,
+		clock: C
+	) async throws(any Error) {
+		var wake = Swift.min(handshakeDeadline, clock.now.advanced(by: dialTimeout))
+		while true {
+			try await clock.sleep(until: wake, tolerance: nil)
+			let now = clock.now
+			switch await establishment.phase {
+			case .handshake:
+				if now >= handshakeDeadline {
+					if await establishment.expireHandshake() { throw ProxyConnectionError.timedOut }
+				} else {
+					// A dial that started now would expire no sooner than this.
+					wake = Swift.min(handshakeDeadline, now.advanced(by: dialTimeout))
+				}
+			case .dialing(let dialDeadline):
+				if now >= dialDeadline {
+					if await establishment.expireDial() { throw ProxyConnectionError.timedOut }
+				} else {
+					wake = dialDeadline
+				}
+			case .connected, .expired:
+				return
+			}
+		}
+	}
+
 	private func handle<C: Clock<Duration>>(
 		node: TailscaleNode,
 		establishment: ProxyEstablishment<C.Instant>,
@@ -60,11 +87,14 @@ struct ProxyConnection: Sendable {
 		try await connection.executeThenClose { inbound, outbound in
 			let input = ProxyInput(inbound)
 			let destination = try await handshake(input: input, output: outbound)
-			await establishment.beginDial(deadline: clock.now.advanced(by: dialTimeout))
+			guard await establishment.beginDial(deadline: clock.now.advanced(by: dialTimeout)) else {
+				throw ProxyConnectionError.timedOut
+			}
 			do {
 				try await node.withTCPConnection(to: destination.host, port: destination.port) { stream in
 					try await stream.setNoDelay(true)
-					await establishment.complete()
+					// A dial that completes after its deadline is not reported as success.
+					guard await establishment.complete() else { throw ProxyConnectionError.timedOut }
 					try await write(output: outbound, bytes: successReply(local: stream.localEndpoint))
 					try await forward(input: input, output: outbound, stream: stream, clock: clock)
 				}

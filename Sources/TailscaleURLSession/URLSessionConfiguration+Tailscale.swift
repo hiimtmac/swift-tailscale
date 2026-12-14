@@ -16,7 +16,8 @@ extension URLSessionConfiguration {
 	/// `LocalProxy.endpoint`. An empty domain list uses the native API's
 	/// all-destinations behavior. Explicit domains opt into split routing;
 	/// unmatched destinations use the session's ordinary networking. Keep the
-	/// proxy running for the session's lifetime. Linux FoundationNetworking
+	/// proxy running for the session's lifetime. This replaces any existing
+	/// `proxyConfigurations` entries. Linux FoundationNetworking
 	/// lacks the required per-session proxy API and throws `platformUnsupported`
 	/// without changing this configuration.
 	public func useTailscaleProxy(

@@ -8,6 +8,7 @@ import ControlNative
 import Dataplane
 import DataplaneNative
 import Keys
+import Metrics
 import Netstack
 import NIOCore
 import NIOSSL
@@ -135,7 +136,9 @@ actor NodeRuntime<C: Clock<Duration>>: NodeServices {
 		)
 		// Go reports a selected exit node in Hostinfo from the first request.
 		request.hostInfo?.exitNodeId = configuration.preferences.selectedExitNodeID ?? ""
-		let control = ControlLifecycle(request: request)
+		// Instruments use the application's bootstrapped swift-metrics backend, read
+		// once per run; without one, `MetricsSystem.factory` discards them.
+		let control = ControlLifecycle(request: request, metrics: MetricsSystem.factory)
 		self.control = control
 		peers = PeerRuntime(
 			key: keys.nodeKeys.privateKey.clone(),
@@ -146,9 +149,10 @@ actor NodeRuntime<C: Clock<Duration>>: NodeServices {
 			hybridHandshakes: .advertising(.current),
 			advertisesDiscoKeys: true
 		)
-		relays = MultiDERP(clock: clock, firstTransportID: 2)
+		relays = MultiDERP(clock: clock, firstTransportID: 2, metrics: MetricsSystem.factory)
 		stun = STUNRuntime(clock: clock, control: control, transport: .init(1))
 		let proxies = configuration.proxyConfiguration
+		let contexts = HTTPSProbeContexts(trustRoots: trustRoots)
 		checks = NetworkCheckRuntime(
 			clock: clock,
 			control: control,
@@ -158,7 +162,7 @@ actor NodeRuntime<C: Clock<Duration>>: NodeServices {
 					server: server,
 					configuration: configuration,
 					clock: clock,
-					trustRoots: trustRoots,
+					contexts: contexts,
 					proxies: proxies
 				)
 			}

@@ -38,6 +38,9 @@ final class BrowserByteChannel<C: Clock<Duration>>: Channel, ChannelCore {
 		var inFlight: Pending?
 		var queuedBytes = 0
 		var error: BrowserChannelError?
+
+		/// Writes held by the channel, including the one the transport is sending.
+		var writeCount: Int { pending.count + flushed.count + (inFlight == nil ? 0 : 1) }
 	}
 
 	let loop: BrowserEventLoop<C>
@@ -75,7 +78,12 @@ final class BrowserByteChannel<C: Clock<Duration>>: Channel, ChannelCore {
 	var parent: any Channel? { nil }
 	var _channelCore: any ChannelCore { self }
 	var isActive: Bool { state.withLock { $0.active } }
-	var isWritable: Bool { state.withLock { $0.open && $0.queuedBytes < highWaterBytes } }
+	/// Writable while one more write is admitted by count and the queued bytes
+	/// are below the high water mark, so a writer that respects writability
+	/// never meets the hard write-count limit.
+	var isWritable: Bool {
+		state.withLock { $0.open && $0.queuedBytes < highWaterBytes && $0.writeCount < maximumWrites }
+	}
 	var queuedBytes: Int { state.withLock { $0.queuedBytes } }
 
 	func checkError() throws(BrowserChannelError) {
@@ -193,7 +201,7 @@ final class BrowserByteChannel<C: Clock<Duration>>: Channel, ChannelCore {
 		let error: BrowserChannelError? = state.withLock { state in
 			guard state.open else { return .closed }
 			guard bytes.readableBytes <= maximumBufferedBytes - state.queuedBytes,
-				state.pending.count + state.flushed.count + (state.inFlight == nil ? 0 : 1) < maximumWrites
+				state.writeCount < maximumWrites
 			else { return .bufferLimit }
 			state.pending.append(
 				Pending(

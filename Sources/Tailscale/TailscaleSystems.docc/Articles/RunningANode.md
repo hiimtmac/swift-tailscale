@@ -155,6 +155,26 @@ Split-DNS routes apply as in Go: with an exit node that resolves names, only `Us
 
 `state` and `stateUpdates()` expose `NodeState`: the phase, the latest authorization outcome, `lastNetworkIssue` for a recoverable transport problem, and `failure` for the terminal error. Recoverable transport loss stays with the component that reconnects it and appears only as `lastNetworkIssue`; an unavailable optional IPv6 socket is reported the same way. Failing to bind the required IPv4 socket is terminal.
 
+### Metrics
+
+The node reports connection metrics through swift-metrics' global backend, the one the application bootstraps with `MetricsSystem.bootstrap(_:)` before starting the node; without a bootstrap they are discarded. The library never bootstraps a backend itself. The labels are stable and carry no dimensions, so no peer, key or address reaches a backend:
+
+| Label | Kind | Meaning |
+| --- | --- | --- |
+| `swift_tailscale.control.connection.attempts` | Counter | Control connection attempts |
+| `swift_tailscale.control.connection.ready` | Counter | Control sessions that completed registration and authorization |
+| `swift_tailscale.control.connection.failures` | Counter | Control attempts that failed and sessions that ended, including a long poll the server closed |
+| `swift_tailscale.control.connection.exhausted` | Counter | Not used by control; kept for symmetry with DERP |
+| `swift_tailscale.control.connection.setup` | Timer | Time from attempt to an authorized session |
+| `swift_tailscale.derp.connection.attempts` | Counter | DERP relay connection attempts |
+| `swift_tailscale.derp.connection.ready` | Counter | DERP relay connections that completed setup |
+| `swift_tailscale.derp.connection.failures` | Counter | DERP relay setup failures and lost connections |
+| `swift_tailscale.derp.connection.exhausted` | Counter | Regions that exhausted their restart budget |
+| `swift_tailscale.derp.connection.setup` | Timer | DERP relay connection setup time |
+| `swift_tailscale.derp.send.dropped` | Counter | Relay batches dropped from a full 32-batch region queue |
+
+A Tailcat endpoint reports the DERP metrics.
+
 ### Restarts
 
 A node-key regeneration or `logout()` restarts the node's network services while `run()` keeps running and `state.phase` stays `.running`. Sockets opened before the restart fail with `NodeError.restarted`, and `NodeState.restartCount` increases. A long-running server opens its listener again:

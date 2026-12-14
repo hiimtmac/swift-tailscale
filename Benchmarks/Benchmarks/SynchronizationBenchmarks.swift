@@ -24,6 +24,7 @@ enum SynchronizationBenchmarks {
 			]
 		)
 		StackIngressBenchmarks.register(configuration: configuration)
+		UDPWaiterBenchmarks.register(configuration: configuration)
 		Benchmark("sync.udpBatch16x16", configuration: configuration) { _ in
 			let count = try await UDPBatchWorkload.run()
 			precondition(count == 256 * 128)

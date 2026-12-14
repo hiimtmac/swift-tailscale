@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 // ts_netcheck::https and ts_derp::dial at tailscale-rs 850e4b73, using scoped SwiftNIO I/O.
-import BART
+package import BART
 package import Control
 package import ControlNative
-import NIOCore
+package import NIOCore
 import NIOHTTP1
 import NIOPosix
 package import NIOSSL
@@ -17,6 +17,7 @@ package enum HTTPSProbe {
 		configuration: HTTPSLatencyConfiguration = .init(),
 		clock: C,
 		trustRoots: NIOSSLTrustRoots = .default,
+		contexts: HTTPSProbeContexts? = nil,
 		proxies: ProxyConfiguration? = nil
 	) async -> ServerLatency? {
 		guard configuration.sampleCount > 0, configuration.warmupCount >= 0,
@@ -32,9 +33,12 @@ package enum HTTPSProbe {
 				let channel = await race(server, ipv4: attempts[0], ipv6: attempts[1], proxies: proxies)
 				guard let channel, !Task.isCancelled, let remote = channel.remoteAddress else { return nil }
 				for attempt in attempts { attempt.closeExcept(channel) }
-				let context = try NIOSSLContext(
-					configuration: tlsConfiguration(trustRoots: trustRoots, verifyingHostname: ipIdentity == nil)
-				)
+				// `contexts` carries its own trust roots, replacing `trustRoots`.
+				let context =
+					try contexts?.context(verifyingHostname: ipIdentity == nil)
+					?? NIOSSLContext(
+						configuration: tlsConfiguration(trustRoots: trustRoots, verifyingHostname: ipIdentity == nil)
+					)
 				let (socket, handshake) = try await channel.eventLoop.submit {
 					try configure(
 						on: channel,
@@ -149,7 +153,7 @@ package enum HTTPSProbe {
 	/// address; Rust instead verifies the configured CertName IP. Without
 	/// hostname verification, `peerCertificate(on:matches:)` is mandatory
 	/// before any HTTP request.
-	static func tlsConfiguration(
+	package static func tlsConfiguration(
 		trustRoots: NIOSSLTrustRoots,
 		verifyingHostname: Bool
 	) -> TLSConfiguration {
@@ -161,6 +165,16 @@ package enum HTTPSProbe {
 		tls.applicationProtocols = ["http/1.1"]
 		tls.shutdownTimeout = .nanoseconds(0)
 		return tls
+	}
+
+	/// Event-loop-only. Installs verified TLS; the future completes with the
+	/// handshake and fails if it fails or the channel closes first.
+	package static func installTLS(
+		on channel: any Channel,
+		context: NIOSSLContext,
+		serverName: String?
+	) throws -> EventLoopFuture<Void> {
+		try installTLS(on: channel, context: context, serverName: serverName, pin: nil).completion
 	}
 
 	/// Event-loop-only. Installs TLS, its handshake observer and `handlers`.
@@ -199,7 +213,7 @@ package enum HTTPSProbe {
 	}
 
 	/// The exact IP SAN check for a configured IP certificate identity.
-	static func peerCertificate(
+	package static func peerCertificate(
 		on channel: any Channel,
 		matches address: IPAddress
 	) async throws -> Bool {
@@ -302,7 +316,7 @@ package enum HTTPSProbe {
 
 	/// An IP-literal certificate identity is verified against IP SANs instead
 	/// of being sent as SNI.
-	static func identityAddress(_ identity: String) -> IPAddress? {
+	package static func identityAddress(_ identity: String) -> IPAddress? {
 		do {
 			return try IPAddressText(identity).address
 		} catch {

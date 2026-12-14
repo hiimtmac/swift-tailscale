@@ -46,7 +46,8 @@ extension StreamChannel {
 			state.value.allowRemoteHalfClosure = value as! Bool
 		case is ChannelOptions.Types.WriteBufferWaterMarkOption:
 			let marks = value as! ChannelOptions.Types.WriteBufferWaterMark
-			guard marks.low >= 0, marks.high > marks.low, marks.high <= limits.pendingWriteBytes else {
+			// NIO guarantees `1 <= low <= high`; the bridge adds only its byte limit.
+			guard marks.low >= 1, marks.high >= marks.low, marks.high <= limits.pendingWriteBytes else {
 				throw .operationUnsupported
 			}
 			state.value.watermarks = marks

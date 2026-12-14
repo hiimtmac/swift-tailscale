@@ -21,15 +21,13 @@ extension StreamChannel {
 		} else if let value = tryUnwrapData(data, as: IOData.self), case .byteBuffer(let bytes) = value {
 			buffer = bytes
 		} else {
-			promise?.fail(BridgeError.unsupportedOutboundType)
-			fail(BridgeError.unsupportedOutboundType)
+			fail(BridgeError.unsupportedOutboundType, failing: promise)
 			return
 		}
 		guard buffer.readableBytes <= limits.pendingWriteBytes - state.value.pendingBytes,
 			state.value.pendingCount < limits.pendingWriteCount
 		else {
-			promise?.fail(BridgeError.writeLimitExceeded)
-			fail(BridgeError.writeLimitExceeded)
+			fail(BridgeError.writeLimitExceeded, failing: promise)
 			return
 		}
 		// Full compact buffers can retain NIO's COW storage. Compact sparse or
@@ -61,9 +59,7 @@ extension StreamChannel {
 	}
 
 	func scheduleWrite() {
-		guard !state.value.writerBusy else { return }
-		let action = nextWrite()
-		if case .idle = action { return }
+		guard !state.value.writerBusy, let action = nextWrite() else { return }
 		state.value.writerBusy = true
 		state.value.writeHandoff.publish(action)
 	}
@@ -78,8 +74,11 @@ extension StreamChannel {
 				state.value.pendingBytes < min(state.value.watermarks.high, limits.pendingWriteBytes)
 				&& state.value.pendingCount < limits.pendingWriteCount
 		} else {
+			// Equal watermarks (NIO allows them) leave one threshold: recovering
+			// at `low` itself would report writable at the level that just stopped it.
+			let marks = state.value.watermarks
 			writable =
-				state.value.pendingBytes <= state.value.watermarks.low
+				state.value.pendingBytes <= min(marks.low, marks.high - 1)
 				&& state.value.pendingCount < limits.pendingWriteCount
 		}
 		queries.withLock { $0.writable = writable }
@@ -107,10 +106,6 @@ extension StreamChannel {
 					try await sender.finishSending()
 					eventLoop.execute { self.finishedSending() }
 					break writeLoop
-				case .stop:
-					break writeLoop
-				case .idle:
-					preconditionFailure("Idle is never a published write action")
 				}
 			}
 		} catch {
@@ -138,32 +133,31 @@ extension StreamChannel {
 		// An abort has already failed the write in flight and cleared it.
 		if let inFlight { remaining.append((inFlight, current == nil ? 0 : offset)) }
 		remaining += flushed.map { ($0, 0) }
-		var sent: [StreamChannelState.Write] = []
-		var unsent: [StreamChannelState.Write] = []
-		var full = false
-		for (write, start) in remaining {
+		// Writes complete in queue order: every write before the first one TCP
+		// did not fully accept succeeds, and that write and every later one fail,
+		// including empty barriers, which would otherwise report a gap as sent.
+		var firstIncomplete = remaining.endIndex
+		handoff: for (index, (write, start)) in remaining.enumerated() {
 			var position = start
-			// Never send a later write after a gap.
-			while !full, position < write.bytes.readableBytes {
+			while position < write.bytes.readableBytes {
+				let accepted: Int
 				do {
-					let accepted = try await sender.writeAvailable(write.bytes, from: position)
-					if accepted == 0 { full = true }
-					position += accepted
+					accepted = try await sender.writeAvailable(write.bytes, from: position)
 				} catch {
-					full = true
+					accepted = 0
 				}
-			}
-			if position == write.bytes.readableBytes {
-				sent.append(write)
-			} else {
-				full = true
-				unsent.append(write)
+				guard accepted > 0 else {
+					firstIncomplete = index
+					break handoff
+				}
+				position += accepted
 			}
 		}
-		guard !sent.isEmpty || !unsent.isEmpty else { return }
-		eventLoop.execute { [sent, unsent] in
-			for write in sent { write.promise?.succeed(()) }
-			for write in unsent { write.promise?.fail(ChannelError.ioOnClosedChannel) }
+		guard !remaining.isEmpty else { return }
+		let writes = remaining.map(\.write)
+		eventLoop.execute { [firstIncomplete] in
+			for write in writes[..<firstIncomplete] { write.promise?.succeed(()) }
+			for write in writes[firstIncomplete...] { write.promise?.fail(ChannelError.ioOnClosedChannel) }
 		}
 	}
 
@@ -205,12 +199,13 @@ extension StreamChannel {
 		}
 	}
 
-	private func nextWrite() -> StreamChannelState.WriteAction {
+	/// The pump's next action, or nil when there is none.
+	private func nextWrite() -> StreamChannelState.WriteAction? {
 		// A closed channel keeps sending the writes flushed before the close.
-		guard !state.value.aborted else { return .idle }
+		guard !state.value.aborted else { return nil }
 		guard state.value.flushed > 0 else {
 			return !state.value.closed && state.value.outputClosing && !state.value.outputClosed
-				&& state.value.pendingCount == 0 ? .finish : .idle
+				&& state.value.pendingCount == 0 ? .finish : nil
 		}
 		let write = state.value.writes.popFirst()!
 		state.value.flushed -= 1

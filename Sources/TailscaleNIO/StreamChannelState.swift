@@ -10,11 +10,11 @@ struct StreamChannelState {
 		let promise: EventLoopPromise<Void>?
 	}
 
+	/// Work for the write pump. No work leaves the pump parked; stopping the
+	/// handoff resumes it with nil instead.
 	enum WriteAction: Sendable {
 		case write(Write)
 		case finish
-		case stop
-		case idle
 	}
 
 	var registered = false
@@ -30,6 +30,13 @@ struct StreamChannelState {
 	var readPending = false
 	/// Set once the peer has closed: read to EOF without waiting for demand.
 	var readingToEOF = false
+	/// Set by the pipeline's first read. Reading through to EOF after a peer
+	/// close only resumes reads the pipeline has paused; before its first read
+	/// (handlers not yet installed, auto-read off) bytes would reach no consumer.
+	var readDemanded = false
+	/// Set when an abort begins, before its callbacks run, so a reentrant
+	/// full close discards queued writes too.
+	var aborting = false
 	var readInFlight = false
 	var writes: Deque<Write> = []
 	var flushed = 0

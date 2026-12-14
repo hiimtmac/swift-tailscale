@@ -9,7 +9,7 @@ These standalone SwiftPM packages consume the public root libraries across a rea
 | [AsyncHTTPClientFetch](https://github.com/hiimtmac/swift-tailscale-async-http-client/tree/main/Validation/AsyncHTTPClientFetch) | AHC `fetch` client and the live managed-proxy acceptance runner | `AsyncHTTPClient`, `ServiceLifecycle` |
 | [URLSessionFetch](URLSessionFetch) | URLSession `fetch` client and the native Apple 27 acceptance consumer | None (core `TailscaleProxy` and `TailscaleURLSession`) |
 
-`scripts/test-tsan.py` and, in the monorepo, the root `scripts/interop.py run http-examples`, `run managed-proxy` and `run tcp-bridge` build or read these packages; keep their paths in step with any move.
+`scripts/test-tsan.py`, the adapters' own interop scenarios (`make interop SCENARIO=managed-proxy` in the AsyncHTTPClient adapter, `SCENARIO=tcp-bridge` in the Hummingbird adapter) and, in the monorepo, the root `scripts/interop.py run http-examples` build or read these packages; keep their paths in step with any move.
 
 ## Client commands
 

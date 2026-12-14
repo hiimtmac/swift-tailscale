@@ -21,7 +21,7 @@ Run commands from the package root. Run one build, test, sanitizer or benchmark 
 | `make bench SUITE=… CANDIDATE=…`, `make bench-list`, `make bench-guard BASELINE=… CANDIDATE=…` | Matched Swift/Rust component benchmarks (`benchmarks/bench.py`) |
 | `make reference`, `make go-toolchain` | The pinned tailscale-rs checkout and Go validation compiler |
 | `make fixtures`, `make reference-check` | Reference fixture reproduction (`references/fixtures.py`); everything to rerun after a reference pin update |
-| `make interop-list`, `make interop SCENARIO=… ARGS=…` | One live interoperability scenario (`interop/live.py`) |
+| `make interop-list`, `make interop SCENARIO=… ARGS=…` | One live interoperability scenario (`interop/live.py`); an adapter's own `make interop` adds its `scripts/interop_*.py` scenarios through `SWIFT_TAILSCALE_INTEROP_SCENARIOS` |
 | `make docker TARGET='…'` | Any of these targets inside the official Swift image, with only Docker on the host (`container.py`; [CI guide](../docs/CI.md#without-installing-toolchains-make-docker)) |
 | `make build-android`, `make test-android`, `make wasm-sdk`, `make test-wasm-filter` | Android cross-build and adb test run (`android.py`), the pinned Wasm SDK and the ordinary-Wasm filter check |
 | `make ci` | The full local correctness gate, in order, stopping at the first failure |
