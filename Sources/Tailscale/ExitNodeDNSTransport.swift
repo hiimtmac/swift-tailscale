@@ -26,6 +26,13 @@ struct NodeDNSExchange: DNSExchange {
 	let tlsContext: NIOSSLContext?
 	var timers: NodeTimers = .continuous
 
+	/// Whether any of `resolvers` is reached over TLS.
+	static func needsTLS(_ resolvers: [DNSResolver]) -> Bool {
+		resolvers.contains { resolver in
+			if case .https = resolver.addr { true } else { false }
+		}
+	}
+
 	func exchange(_ query: DNSQuery, with resolver: DNSResolver) async throws(NodeError) -> DNSResponse {
 		let node = node
 		let tlsContext = tlsContext

@@ -36,7 +36,7 @@ After a 101 response, every remaining byte belongs to DERP, including bytes that
 
 ## Pipeline ordering
 
-The internal `HTTPUpgrade` handler stays on the channel's event loop. Two ordering rules keep the first DERP bytes from being lost or stalled:
+The internal `UpgradeHandler` stays on the channel's event loop. It owns the pipeline changes and cleanup for both upgrades; a small request type supplies each protocol's request head, response check and framing (`HTTPUpgrade` adds none, `WebSocketUpgrade` adds the WebSocket frame handlers). Two ordering rules keep the first DERP bytes from being lost or stalled:
 
 - Removing the decoder can be deferred until its current parse finishes, so the handler keeps forwarding raw bytes and delivers read-complete *after* that removal replays them.
 - That read-complete starts downstream of TLS, because NIOSSL suppresses a read-complete when it produced no new plaintext itself.
@@ -64,7 +64,7 @@ Followed: Go, for the DERP upgrade request only. Like Go, Swift does not require
 
 ## Validation
 
-`HTTPUpgradeTests`, `HTTPTransportTests`, `TLSVerificationTests` and `HTTPUpgradeFuzzTests` in `Tests/DERPTests` cover every response split, DERP bytes coalesced with the response, bare and mismatched upgrade headers, malformed, truncated and oversized responses, status rejection, certificate trust and hostname mismatch, closure cleanup, and, with a manual clock, stalled TLS and HTTP peers, cancellation and timer cleanup. The fuzz harness feeds arbitrary bytes through the real NIO parser and upgrade pipeline and requires that EOF resolves every setup promise; the fuzz build instruments NIO's C HTTP parser as well. It does not reimplement HTTP grammar as an oracle. The harness must drain its in-memory channel with `finish(acceptAlreadyClosed: true)` and wait for `closeFuture`: an earlier version let `finish()` throw `alreadyClosed` before queued teardown ran, and ASan replay reported about 365 MB of leaked `EmbeddedChannel` state until the scope reached its memory cap. No corpus reduction or sanitizer suppression was used to fix it.
+`HTTPUpgradeTests`, `UpgradeHandlerTests` (the setup and cleanup rules above, run for both upgrades), `HTTPTransportTests`, `TLSVerificationTests` and `HTTPUpgradeFuzzTests` in `Tests/DERPTests` cover every response split, DERP bytes coalesced with the response, bare and mismatched upgrade headers, malformed, truncated and oversized responses, status rejection, certificate trust and hostname mismatch, closure cleanup, and, with a manual clock, stalled TLS and HTTP peers, cancellation and timer cleanup. The fuzz harness feeds arbitrary bytes through the real NIO parser and upgrade pipeline and requires that EOF resolves every setup promise; the fuzz build instruments NIO's C HTTP parser as well. It does not reimplement HTTP grammar as an oracle. The harness must drain its in-memory channel with `finish(acceptAlreadyClosed: true)` and wait for `closeFuture`: an earlier version let `finish()` throw `alreadyClosed` before queued teardown ran, and ASan replay reported about 365 MB of leaked `EmbeddedChannel` state until the scope reached its memory cap. No corpus reduction or sanitizer suppression was used to fix it.
 
 ```sh
 scripts/validation-swift.py test --no-parallel --filter DERPTests

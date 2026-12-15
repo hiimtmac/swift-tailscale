@@ -75,7 +75,7 @@ private func peerReplacement() -> Int {
 /// What one unchanged netmap re-application costs the
 /// packet actor at 1,000 peers. Before the keepalive guard every control
 /// keepalive, about once a minute, paid this; it is the cost the guard removes.
-private func runtimeSnapshot(peers count: Int) -> NetmapSnapshot {
+private func runtimeSnapshot(peers count: Int, homeDERP: Int = 0) -> NetmapSnapshot {
 	func node(_ index: Int) -> Control::Node {
 		var node = Control::Node()
 		node.id = Int64(index)
@@ -90,6 +90,7 @@ private func runtimeSnapshot(peers count: Int) -> NetmapSnapshot {
 		let b = UInt8(truncatingIfNeeded: index)
 		node.addresses = [try! IPPrefixText("100.64.\(a).\(b)/32")]
 		node.allowedIps = node.addresses
+		node.homeDerp = homeDERP
 		return node
 	}
 	return NetmapSnapshot(
@@ -99,6 +100,9 @@ private func runtimeSnapshot(peers count: Int) -> NetmapSnapshot {
 }
 
 private let unchangedNetmap = runtimeSnapshot(peers: 1000)
+
+/// 1,000 relayed peers, so every route rebuild installs each peer's routes.
+private let relayedNetmap = runtimeSnapshot(peers: 1000, homeDERP: 1)
 
 extension Runner {
 	static func registerPeerBenchmarks() {
@@ -115,6 +119,27 @@ extension Runner {
 			await runtime.apply(unchangedNetmap)
 			benchmark.startMeasurement()
 			for _ in benchmark.scaledIterations { await runtime.apply(unchangedNetmap) }
+		}
+		// The full route rebuild that one peer's path change also pays
+		// (`selectUnderlay` needs a peer-work token, so a relay transport change
+		// prices the same rebuild); diagnostic, not guarded.
+		Benchmark(
+			"peer.routeRebuild1000",
+			configuration: .init(metrics: [.wallClock, .mallocCountTotal], maxDuration: .seconds(3))
+		) { benchmark in
+			let runtime = PeerRuntime(
+				key: NodePrivateKey(),
+				clock: ContinuousClock(),
+				overlay: OverlayTransportID(1),
+				relayEndpoint: { DiscoAddress.relay($0) }
+			)
+			await runtime.apply(relayedNetmap)
+			var transport: UInt32 = 10
+			benchmark.startMeasurement()
+			for _ in benchmark.scaledIterations {
+				transport = transport == 10 ? 11 : 10
+				await runtime.updateDERPTransports([1: UnderlayTransportID(transport)])
+			}
 		}
 		let config = Benchmark.Configuration(
 			metrics: [.wallClock, .mallocCountTotal, .mallocBytesCount],

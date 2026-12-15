@@ -25,6 +25,10 @@ package struct StateWithAead: ~Copyable, Sendable {
 		try state.mixDH(privateKey: privateKey, publicKey: publicKey)
 	}
 
+	package consuming func mixDH(sharedSecret: borrowing SharedSecret) -> StateWithAead {
+		state.mixDH(sharedSecret: sharedSecret)
+	}
+
 	package consuming func mixPSK(_ psk: InlineArray<32, UInt8>) -> StateWithAead {
 		state.mixPSK(psk)
 	}

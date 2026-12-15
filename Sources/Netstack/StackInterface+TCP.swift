@@ -563,6 +563,9 @@ extension StackInterface {
 		tcpPollChanged = false
 		var output = UniqueArray<Packet>()
 		for index in 0..<tcpSockets.count {
+			// A quiet connection would send nothing: skipping it keeps a pass
+			// proportional to the active connections, not to every socket.
+			if !tcpPollsEverySocket, tcpSockets[index].isQuiet(at: now) { continue }
 			if tcpSockets[index].connection.remote != nil {
 				// A forwarded connection is bound to the destination its client
 				// addressed, never one of the stack's addresses.
@@ -580,6 +583,7 @@ extension StackInterface {
 			while let packet = tcpSockets[index].connection.poll(now: now, mtu: configuration.mtu) {
 				appendTCPPacket(packet, to: &output)
 			}
+			tcpSockets[index].markQuiet()
 			tcpPollChanged = tcpPollChanged || previousState != tcpSockets[index].connection.state
 		}
 		if tcpPollChanged { reapTCPListeners() }

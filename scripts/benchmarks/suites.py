@@ -391,7 +391,7 @@ def tunnel_handshake(run):
         'tunnelHandshake.mac128': 1024, 'tunnelHandshake.macs': 1024, 'tunnelHandshake.cookie': 128,
         'tunnelHandshake.exchangeTransport': 16},
         # Hybrid (W10) has no Rust counterpart: measured, not matched or guarded.
-        controls=frozenset({'tunnelHandshake.hybridExchangeTransport', PLACEHOLDER}))
+        controls=frozenset({'tunnelHandshake.hybridExchangeTransport', 'tunnelHandshake.repeatedExchange', PLACEHOLDER}))
 
 
 @suite('tunnel-timers', 'Tunnel timer dispatch')

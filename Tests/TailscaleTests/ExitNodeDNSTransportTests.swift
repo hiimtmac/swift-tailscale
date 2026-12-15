@@ -12,6 +12,16 @@ import Testing
 
 @Suite("Forwarded DNS transports over tailnet sockets", .timeLimit(.minutes(1)))
 struct ExitNodeDNSTransportTests {
+	@Test("Only a resolver list with an https resolver needs the TLS context")
+	func tlsOnlyForHTTPS() throws {
+		let udp = DNSResolver(addr: .plaintext(try SocketAddressText("192.0.2.53:53")))
+		let peerAPI = DNSResolver(addr: .httpWireguard("http://100.64.0.1:4567/dns-query"))
+		let https = DNSResolver(addr: .https("https://dns.example/dns-query"))
+		#expect(!NodeDNSExchange.needsTLS([]))
+		#expect(!NodeDNSExchange.needsTLS([udp, peerAPI]))
+		#expect(NodeDNSExchange.needsTLS([udp, https]))
+	}
+
 	@Test("DoH posts the query over HTTP/1.1 and returns the reply body")
 	func doh() async throws {
 		try await TailscaleNode.withLocalTestRuntime { node in

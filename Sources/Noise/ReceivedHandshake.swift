@@ -23,30 +23,27 @@ package struct ReceivedHandshake<Purpose: KeyAgreementPurpose>: ~Copyable, Senda
 		prologue: Span<UInt8>,
 		staticKey: borrowing PrivateKey<Purpose>
 	) throws(HandshakeError) {
-		try pattern.validatePayload(count: payloadCount, packetCount: packet.count)
-		let peerEphemeralKey = PublicKey<Purpose>(bytes: InlineArray { packet[$0] })
-		var state = pattern.initialState(
+		let identity = try InitiationIdentity(
+			pattern: pattern,
+			packet: &packet,
+			payloadCount: payloadCount,
 			prologue: prologue,
-			responder: staticKey.publicKey,
-			ephemeral: peerEphemeralKey
+			staticKey: staticKey
 		)
-		let identityTag = InlineArray<16, UInt8> { packet[64 + $0] }
-		do {
-			var identity = packet._mutatingExtracting(32..<64)
-			state = try state.handshakeDH(staticKey, peerEphemeralKey)
-				.handshakeOpen(&identity, tag: identityTag)
-		}
-		let peerStaticKey = PublicKey<Purpose>(bytes: InlineArray { packet[32 + $0] })
-		let payloadTag = InlineArray<16, UInt8> { packet[80 + payloadCount + $0] }
-		do {
-			var payload = packet._mutatingExtracting(80..<(80 + payloadCount))
-			state = try state.handshakeDH(staticKey, peerStaticKey)
-				.handshakeOpen(&payload, tag: payloadTag)
-		}
+		let staticSecret = try staticKey.handshakeSecret(with: identity.peerStaticKey)
+		self = try identity.authenticate(packet: &packet, staticSecret: staticSecret)
+	}
+
+	init(
+		state: consuming State,
+		pattern: HandshakePattern,
+		peerEphemeralKey: PublicKey<Purpose>,
+		peerStaticKey: PublicKey<Purpose>
+	) {
+		self.state = state
 		self.pattern = pattern
 		self.peerEphemeralKey = peerEphemeralKey
 		self.peerStaticKey = peerStaticKey
-		self.state = state
 	}
 
 	/// Writes exactly 48 bytes, consuming the handshake even on failure.
@@ -80,5 +77,72 @@ package struct ReceivedHandshake<Purpose: KeyAgreementPurpose>: ~Copyable, Senda
 	}
 
 	package var description: String { "ReceivedHandshake([redacted])" }
+	package var debugDescription: String { description }
+}
+
+/// An initiation whose sender identity is decrypted but whose payload is not
+/// yet authenticated. The caller looks up the sender, then completes it with
+/// that peer's static-static agreement, which can be computed once per peer.
+/// Until ``authenticate(packet:staticSecret:)`` succeeds, the identity is
+/// only the claim of someone who knows this node's public key.
+package struct InitiationIdentity<Purpose: KeyAgreementPurpose>: ~Copyable, Sendable {
+	private var state: State
+	private let pattern: HandshakePattern
+	private let payloadCount: Int
+	private let peerEphemeralKey: PublicKey<Purpose>
+	package let peerStaticKey: PublicKey<Purpose>
+
+	/// Requires exactly 96 + payloadCount bytes (and zero payload for IK), and
+	/// decrypts the identity at 32..<64 in place.
+	package init(
+		pattern: HandshakePattern,
+		packet: inout MutableSpan<UInt8>,
+		payloadCount: Int = 0,
+		prologue: Span<UInt8>,
+		staticKey: borrowing PrivateKey<Purpose>
+	) throws(HandshakeError) {
+		try pattern.validatePayload(count: payloadCount, packetCount: packet.count)
+		let peerEphemeralKey = PublicKey<Purpose>(bytes: InlineArray { packet[$0] })
+		var state = pattern.initialState(
+			prologue: prologue,
+			responder: staticKey.publicKey,
+			ephemeral: peerEphemeralKey
+		)
+		let identityTag = InlineArray<16, UInt8> { packet[64 + $0] }
+		do {
+			var identity = packet._mutatingExtracting(32..<64)
+			state = try state.handshakeDH(staticKey, peerEphemeralKey)
+				.handshakeOpen(&identity, tag: identityTag)
+		}
+		self.state = state
+		self.pattern = pattern
+		self.payloadCount = payloadCount
+		self.peerEphemeralKey = peerEphemeralKey
+		peerStaticKey = PublicKey<Purpose>(bytes: InlineArray { packet[32 + $0] })
+	}
+
+	/// Authenticates the payload at 80..<(80+payloadCount) of the same packet
+	/// and decrypts it in place. `staticSecret` must be this node's agreement
+	/// with ``peerStaticKey``.
+	package consuming func authenticate(
+		packet: inout MutableSpan<UInt8>,
+		staticSecret: borrowing SharedSecret
+	) throws(HandshakeError) -> ReceivedHandshake<Purpose> {
+		guard packet.count == HandshakePattern.initiationOverhead + payloadCount else { throw .invalidPacketSize }
+		let payloadTag = InlineArray<16, UInt8> { packet[80 + payloadCount + $0] }
+		let opened: State
+		do {
+			var payload = packet._mutatingExtracting(80..<(80 + payloadCount))
+			opened = try state.mixDH(sharedSecret: staticSecret).handshakeOpen(&payload, tag: payloadTag)
+		}
+		return ReceivedHandshake(
+			state: opened,
+			pattern: pattern,
+			peerEphemeralKey: peerEphemeralKey,
+			peerStaticKey: peerStaticKey
+		)
+	}
+
+	package var description: String { "InitiationIdentity([redacted])" }
 	package var debugDescription: String { description }
 }

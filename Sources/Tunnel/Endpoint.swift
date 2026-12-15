@@ -260,10 +260,14 @@ package struct Endpoint<C: Clock<Duration>>: ~Copyable, Sendable {
 			return
 		}
 		do {
-			let received = try ReceivedHandshake(packet: bytes, staticKey: state.key, macs: defenses.macs)
-			guard let id = keys[received.peerStaticKey], let index = indices[id] else { return }
+			// The sender is identified before its payload is authenticated, so an
+			// unknown sender costs no static-static agreement and a known one's
+			// is reused, as in wireguard-go.
+			let initiation = try ReceivedInitiation(packet: bytes, staticKey: state.key, macs: defenses.macs)
+			guard let id = keys[initiation.peerStaticKey], let index = indices[id] else { return }
 			// The peer's configured handshake type must match, as in wireguard-go.
-			guard received.isHybrid == peers[index].config.hybrid else { return }
+			guard initiation.isHybrid == peers[index].config.hybrid else { return }
+			let received = try peers[index].handshake.authenticate(initiation, staticKey: state.key)
 			defer { settleTraffic(index) }
 			let response: Packet
 			if received.isHybrid {

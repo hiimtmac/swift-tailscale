@@ -57,10 +57,32 @@ package struct HybridSentHandshake<Purpose: KeyAgreementPurpose>: ~Copyable, Sen
 		payload: Span<UInt8>,
 		output: inout MutableSpan<UInt8>
 	) throws(HandshakeError) {
+		let staticSecret = try staticKey.handshakeSecret(with: peerStaticKey)
+		try self.init(
+			staticKey: staticKey,
+			staticSecret: staticSecret,
+			peerStaticKey: peerStaticKey,
+			prologue: prologue,
+			payload: payload,
+			output: &output
+		)
+	}
+
+	/// As ``init(staticKey:peerStaticKey:prologue:payload:output:)``, with the
+	/// static-static agreement from `staticKey.handshakeSecret(with: peerStaticKey)`.
+	package init(
+		staticKey: borrowing PrivateKey<Purpose>,
+		staticSecret: borrowing SharedSecret,
+		peerStaticKey: PublicKey<Purpose>,
+		prologue: Span<UInt8>,
+		payload: Span<UInt8>,
+		output: inout MutableSpan<UInt8>
+	) throws(HandshakeError) {
 		let kemKey: MLKEMDecapsulationKey
 		do { kemKey = try MLKEMDecapsulationKey() } catch { throw .invalidKEM }
 		try self.init(
 			staticKey: staticKey,
+			staticSecret: staticSecret,
 			ephemeralKey: PrivateKey<Purpose>(),
 			kemKey: kemKey,
 			peerStaticKey: peerStaticKey,
@@ -73,6 +95,32 @@ package struct HybridSentHandshake<Purpose: KeyAgreementPurpose>: ~Copyable, Sen
 	// Deterministic key injection for @testable reference fixtures only.
 	init(
 		staticKey: borrowing PrivateKey<Purpose>,
+		ephemeralKey: consuming PrivateKey<Purpose>,
+		kemKey: consuming MLKEMDecapsulationKey,
+		peerStaticKey: PublicKey<Purpose>,
+		prologue: Span<UInt8>,
+		payload: Span<UInt8>,
+		output: inout MutableSpan<UInt8>
+	) throws(HandshakeError) {
+		guard output.count == HybridHandshake.initiationOverhead + payload.count else {
+			throw .invalidPacketSize
+		}
+		let staticSecret = try staticKey.handshakeSecret(with: peerStaticKey)
+		try self.init(
+			staticKey: staticKey,
+			staticSecret: staticSecret,
+			ephemeralKey: ephemeralKey,
+			kemKey: kemKey,
+			peerStaticKey: peerStaticKey,
+			prologue: prologue,
+			payload: payload,
+			output: &output
+		)
+	}
+
+	init(
+		staticKey: borrowing PrivateKey<Purpose>,
+		staticSecret: borrowing SharedSecret,
 		ephemeralKey: consuming PrivateKey<Purpose>,
 		kemKey: consuming MLKEMDecapsulationKey,
 		peerStaticKey: PublicKey<Purpose>,
@@ -118,7 +166,7 @@ package struct HybridSentHandshake<Purpose: KeyAgreementPurpose>: ~Copyable, Sen
 		for i in 0..<16 { output[staticStart + 32 + i] = tag[i] }
 		do {
 			var payloadBytes = output._mutatingExtracting(payloadStart..<(payloadStart + payload.count))
-			state = try state.handshakeDH(staticKey, peerStaticKey).handshakeSeal(&payloadBytes, tag: &tag)
+			state = try state.mixDH(sharedSecret: staticSecret).handshakeSeal(&payloadBytes, tag: &tag)
 		}
 		for i in 0..<16 { output[payloadStart + payload.count + i] = tag[i] }
 		pending = Pending(state: state, ephemeralKey: ephemeralKey, kemKey: kemKey)
@@ -184,44 +232,26 @@ package struct HybridReceivedHandshake<Purpose: KeyAgreementPurpose>: ~Copyable,
 		prologue: Span<UInt8>,
 		staticKey: borrowing PrivateKey<Purpose>
 	) throws(HandshakeError) {
-		guard payloadCount >= 0, packet.count == HybridHandshake.initiationOverhead + payloadCount else {
-			throw .invalidPacketSize
-		}
-		let kemKeyEnd = HybridHandshake.kemKeyEnd
-		let staticStart = HybridHandshake.staticStart
-		let payloadStart = HybridHandshake.payloadStart
-		let peerEphemeralKey = PublicKey<Purpose>(bytes: InlineArray { packet[$0] })
-		var state = HybridHandshake.initialState(
+		let identity = try HybridInitiationIdentity(
+			packet: &packet,
+			payloadCount: payloadCount,
 			prologue: prologue,
-			responder: staticKey.publicKey,
-			ephemeral: peerEphemeralKey
+			staticKey: staticKey
 		)
-		let second: StateWithSecondNonce
-		do {
-			let tag = InlineArray<16, UInt8> { packet[kemKeyEnd + $0] }
-			var kemBytes = packet._mutatingExtracting(32..<kemKeyEnd)
-			second = try state.handshakeDH(staticKey, peerEphemeralKey).handshakeOpenKeepingKey(&kemBytes, tag: tag)
-		}
-		// Validated as soon as it is decrypted, as Go's NewEncapsulationKey768.
-		let peerKEMKey: MLKEMEncapsulationKey
-		do { peerKEMKey = try MLKEMEncapsulationKey(packet.span.extracting(32..<kemKeyEnd)) } catch {
-			throw .invalidKEM
-		}
-		do {
-			let tag = InlineArray<16, UInt8> { packet[staticStart + 32 + $0] }
-			var identity = packet._mutatingExtracting(staticStart..<(staticStart + 32))
-			state = try second.handshakeOpen(&identity, tag: tag)
-		}
-		let peerStaticKey = PublicKey<Purpose>(bytes: InlineArray { packet[staticStart + $0] })
-		do {
-			let tag = InlineArray<16, UInt8> { packet[payloadStart + payloadCount + $0] }
-			var payload = packet._mutatingExtracting(payloadStart..<(payloadStart + payloadCount))
-			state = try state.handshakeDH(staticKey, peerStaticKey).handshakeOpen(&payload, tag: tag)
-		}
+		let staticSecret = try staticKey.handshakeSecret(with: identity.peerStaticKey)
+		self = try identity.authenticate(packet: &packet, staticSecret: staticSecret)
+	}
+
+	init(
+		state: consuming State,
+		peerEphemeralKey: PublicKey<Purpose>,
+		peerKEMKey: consuming MLKEMEncapsulationKey,
+		peerStaticKey: PublicKey<Purpose>
+	) {
+		self.state = state
 		self.peerEphemeralKey = peerEphemeralKey
 		self.peerKEMKey = peerKEMKey
 		self.peerStaticKey = peerStaticKey
-		self.state = state
 	}
 
 	/// Writes exactly `HybridHandshake.responseSize` bytes, consuming the
@@ -262,5 +292,82 @@ package struct HybridReceivedHandshake<Purpose: KeyAgreementPurpose>: ~Copyable,
 	}
 
 	package var description: String { "HybridReceivedHandshake([redacted])" }
+	package var debugDescription: String { description }
+}
+
+/// A hybrid initiation whose ML-KEM key and sender identity are decrypted but
+/// whose payload is not yet authenticated, as ``InitiationIdentity``.
+package struct HybridInitiationIdentity<Purpose: KeyAgreementPurpose>: ~Copyable, Sendable {
+	private var state: State
+	private let payloadCount: Int
+	private let peerEphemeralKey: PublicKey<Purpose>
+	private let peerKEMKey: MLKEMEncapsulationKey
+	package let peerStaticKey: PublicKey<Purpose>
+
+	/// Requires exactly `HybridHandshake.initiationOverhead + payloadCount`
+	/// bytes, and decrypts the KEM key and identity in place.
+	package init(
+		packet: inout MutableSpan<UInt8>,
+		payloadCount: Int,
+		prologue: Span<UInt8>,
+		staticKey: borrowing PrivateKey<Purpose>
+	) throws(HandshakeError) {
+		guard payloadCount >= 0, packet.count == HybridHandshake.initiationOverhead + payloadCount else {
+			throw .invalidPacketSize
+		}
+		let kemKeyEnd = HybridHandshake.kemKeyEnd
+		let staticStart = HybridHandshake.staticStart
+		let peerEphemeralKey = PublicKey<Purpose>(bytes: InlineArray { packet[$0] })
+		var state = HybridHandshake.initialState(
+			prologue: prologue,
+			responder: staticKey.publicKey,
+			ephemeral: peerEphemeralKey
+		)
+		let second: StateWithSecondNonce
+		do {
+			let tag = InlineArray<16, UInt8> { packet[kemKeyEnd + $0] }
+			var kemBytes = packet._mutatingExtracting(32..<kemKeyEnd)
+			second = try state.handshakeDH(staticKey, peerEphemeralKey).handshakeOpenKeepingKey(&kemBytes, tag: tag)
+		}
+		// Validated as soon as it is decrypted, as Go's NewEncapsulationKey768.
+		let peerKEMKey: MLKEMEncapsulationKey
+		do { peerKEMKey = try MLKEMEncapsulationKey(packet.span.extracting(32..<kemKeyEnd)) } catch {
+			throw .invalidKEM
+		}
+		do {
+			let tag = InlineArray<16, UInt8> { packet[staticStart + 32 + $0] }
+			var identity = packet._mutatingExtracting(staticStart..<(staticStart + 32))
+			state = try second.handshakeOpen(&identity, tag: tag)
+		}
+		self.state = state
+		self.payloadCount = payloadCount
+		self.peerEphemeralKey = peerEphemeralKey
+		self.peerKEMKey = peerKEMKey
+		peerStaticKey = PublicKey<Purpose>(bytes: InlineArray { packet[staticStart + $0] })
+	}
+
+	/// Authenticates and decrypts the payload of the same packet. `staticSecret`
+	/// must be this node's agreement with ``peerStaticKey``.
+	package consuming func authenticate(
+		packet: inout MutableSpan<UInt8>,
+		staticSecret: borrowing SharedSecret
+	) throws(HandshakeError) -> HybridReceivedHandshake<Purpose> {
+		guard packet.count == HybridHandshake.initiationOverhead + payloadCount else { throw .invalidPacketSize }
+		let payloadStart = HybridHandshake.payloadStart
+		let opened: State
+		do {
+			let tag = InlineArray<16, UInt8> { packet[payloadStart + payloadCount + $0] }
+			var payload = packet._mutatingExtracting(payloadStart..<(payloadStart + payloadCount))
+			opened = try state.mixDH(sharedSecret: staticSecret).handshakeOpen(&payload, tag: tag)
+		}
+		return HybridReceivedHandshake(
+			state: opened,
+			peerEphemeralKey: peerEphemeralKey,
+			peerKEMKey: peerKEMKey,
+			peerStaticKey: peerStaticKey
+		)
+	}
+
+	package var description: String { "HybridInitiationIdentity([redacted])" }
 	package var debugDescription: String { description }
 }

@@ -39,7 +39,7 @@ try await withThrowingDiscardingTaskGroup { tasks in
 
 | Adapter | Argument |
 | --- | --- |
-| `TailscaleHummingbird` | `HTTPConnectionHandler(responder:transportSecurity:)` with `TransportSecurity<TLSConfiguration>` |
+| `TailscaleHummingbird` | `HTTPServerBuilder.tailscale(node:port:transportSecurity:…)` with `TransportSecurity<TLSConfiguration>` |
 | `TailscaleGRPC` | `TailnetServerTransport(node:at:on:transportSecurity:)` with `TransportSecurity<NIOSSLContext>` |
 | `TailscaleVapor` | `transportSecurity:` with `TransportSecurity<NIOHTTPServerConfiguration.TransportSecurity>` |
 

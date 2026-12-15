@@ -56,8 +56,10 @@ The runner loop:
 1. applies queued address commands;
 2. expires IPv4 reassembly datagrams past their deadline;
 3. processes queued ingress packets, handing replies to the output queue in groups of up to 64 and yielding after each full group so control and cancellation can run;
-4. drains UDP transmit rings and polls every TCP connection;
+4. drains UDP transmit rings and polls the TCP connections that may have something to send;
 5. when nothing is pending, waits on a single wake stream, arming a timer child for the earliest TCP or fragment deadline.
+
+A TCP connection that had nothing to send is marked quiet until its earliest timer: retransmission, keepalive, probe, zero-window probe, close or delayed ACK. Passes skip it until that moment, or until any change to the connection or its slot, or an address update, clears the mark. smoltcp's `poll` visits every socket on every pass, so 1,000 idle connections made each pass about 33 µs longer. The output is unchanged: a connection is skipped only while its own `poll` would return nothing, and `TCPQuietSocketTests` checks this by running a randomized workload against an identical pair of stacks that polls every socket, packet for packet.
 
 Timer children live in one discarding task group for the life of the loop. A deadline that moves later reuses the pending timer, which wakes early and re-arms; an earlier deadline adds a new child. Every wake re-evaluates all deadlines, so a spurious one is harmless. No unstructured or detached task is created.
 

@@ -21,6 +21,9 @@ package struct StackInterface: ~Copyable {
 	var tcpSequenceSecret: UInt64? = nil
 	var tcpNow: Duration = .zero
 	var tcpPollChanged = false
+	/// Tests only: poll every TCP socket on each pass, as before quiet
+	/// sockets were skipped, to check that skipping changes no output.
+	var tcpPollsEverySocket = false
 	/// Overlay addresses of peers currently on a direct underlay path.
 	var directAddresses: Set<IPAddress> = []
 	/// The slot a full scan last found for each connection's 4-tuple.
@@ -49,6 +52,8 @@ package struct StackInterface: ~Copyable {
 		// Netmap addresses arrive here unchecked: a multicast or broadcast
 		// address from control is an error, not a trap. Rust panics.
 		guard addresses.allSatisfy({ $0.stackUnicast || $0.stackUnspecified }) else { throw .unaddressable }
+		// A connection whose local address leaves is reset on the next pass.
+		for index in 0..<tcpSockets.count { tcpSockets[index].quiet = false }
 		self.addresses.removeAll(keepingCapacity: true)
 		for address in addresses {
 			guard self.addresses.count < configuration.addressCapacity else { throw .bufferFull }

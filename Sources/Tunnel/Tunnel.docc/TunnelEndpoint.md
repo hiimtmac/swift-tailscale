@@ -16,7 +16,7 @@ The queue keeps the newest 1,024 packets in arrival order and drops the oldest b
 
 ``Endpoint/receive(_:unixTime:from:)`` takes a batch of datagrams from one underlay sender. Each passes the receive gate below, then:
 
-- initiations are handled first, in order: MAC1 is verified, the under-load guard (W8) may answer with a cookie or drop the initiation, and otherwise the endpoint finds the peer with the authenticated static key and responds;
+- initiations are handled first, in order: MAC1 is verified, the under-load guard (W8) may answer with a cookie or drop the initiation, and otherwise the endpoint decrypts the sender's static key, finds that peer, authenticates the rest with the peer's cached static-static agreement (<doc:WireGuardHandshake>) and responds;
 - every other message is grouped by receiver session ID; within a group, responses and cookie replies are handled before transport data;
 - the peer's keepalive timer is armed once per group if any of the group's transport packets authenticated, including groups that contained only empty keepalives.
 

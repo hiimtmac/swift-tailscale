@@ -24,6 +24,12 @@ package struct Handshake<C: Clock<Duration>>: ~Copyable, Sendable {
 	private var carriedRetry: CarriedRetry?
 	/// Epoch offset at which `responded` was created.
 	private var respondedAt: Duration?
+	/// The static-static agreement with `peerKey`, computed at the first
+	/// handshake in either direction and reused by every later one, as
+	/// wireguard-go's `precomputedStaticStatic`. It lives as long as this
+	/// peer's handshake state, so a removed or re-keyed peer (W5) and a new
+	/// local key (a new endpoint) never reuse it.
+	private var staticSecret: SharedSecret?
 
 	struct CarriedRetry: Sendable {
 		let retryRange: Deadline
@@ -65,6 +71,28 @@ package struct Handshake<C: Clock<Duration>>: ~Copyable, Sendable {
 		self.epoch = epoch
 		self.peerKey = peerKey
 		cookies = MACSender(peerKey: peerKey, clock: epoch.clock)
+	}
+
+	/// Computes ``staticSecret`` if this is the peer's first handshake. A
+	/// low-order peer key fails here, as its agreement did before caching.
+	private mutating func prepareStaticSecret(staticKey: borrowing NodePrivateKey) throws(TunnelHandshakeError) {
+		guard staticSecret == nil else { return }
+		do { staticSecret = try staticKey.handshakeSecret(with: peerKey) } catch {
+			throw .noise(error)
+		}
+	}
+
+	/// Authenticates an initiation from this peer with the cached agreement.
+	package mutating func authenticate(
+		_ initiation: consuming ReceivedInitiation,
+		staticKey: borrowing NodePrivateKey
+	) throws(TunnelHandshakeError) -> ReceivedHandshake {
+		guard initiation.peerStaticKey == peerKey else { throw .wrongPeer }
+		try prepareStaticSecret(staticKey: staticKey)
+		switch staticSecret {
+		case .some(let secret): return try initiation.authenticate(staticSecret: secret)
+		case .none: throw .wrongState
+		}
 	}
 
 	/// Sleep until the end; another event may coalesce this wakeup at its start.
@@ -210,18 +238,24 @@ package struct Handshake<C: Clock<Duration>>: ~Copyable, Sendable {
 		let noise: SentHandshake<Node>
 		let prologue = wireGuardPrologue
 		let payload = timestamp.bytes
-		do {
-			var bytes = initiation.noise.mutableSpan
-			noise = try SentHandshake(
-				pattern: .ikpsk2,
-				staticKey: staticKey,
-				peerStaticKey: peerKey,
-				prologue: prologue.span,
-				payload: payload.span,
-				output: &bytes
-			)
-		} catch {
-			throw .noise(error)
+		try prepareStaticSecret(staticKey: staticKey)
+		switch staticSecret {
+		case .none: throw .wrongState
+		case .some(let secret):
+			do {
+				var bytes = initiation.noise.mutableSpan
+				noise = try SentHandshake(
+					pattern: .ikpsk2,
+					staticKey: staticKey,
+					staticSecret: secret,
+					peerStaticKey: peerKey,
+					prologue: prologue.span,
+					payload: payload.span,
+					output: &bytes
+				)
+			} catch {
+				throw .noise(error)
+			}
 		}
 		var packet = InlineArray<148, UInt8>(initializingWith: { initiation.append(to: &$0) })
 		let mac1: InlineArray<16, UInt8>
@@ -273,17 +307,23 @@ package struct Handshake<C: Clock<Duration>>: ~Copyable, Sendable {
 		let noise: HybridSentHandshake<Node>
 		let prologue = wireGuardPrologue
 		let payload = timestamp.bytes
-		do {
-			var bytes = initiation.noise.mutableSpan
-			noise = try HybridSentHandshake(
-				staticKey: staticKey,
-				peerStaticKey: peerKey,
-				prologue: prologue.span,
-				payload: payload.span,
-				output: &bytes
-			)
-		} catch {
-			throw .noise(error)
+		try prepareStaticSecret(staticKey: staticKey)
+		switch staticSecret {
+		case .none: throw .wrongState
+		case .some(let secret):
+			do {
+				var bytes = initiation.noise.mutableSpan
+				noise = try HybridSentHandshake(
+					staticKey: staticKey,
+					staticSecret: secret,
+					peerStaticKey: peerKey,
+					prologue: prologue.span,
+					payload: payload.span,
+					output: &bytes
+				)
+			} catch {
+				throw .noise(error)
+			}
 		}
 		var packet = Packet(count: HybridHandshakeInitiation.size) { initiation.append(to: &$0) }
 		let mac1 = packet.writeMACs(with: cookies)

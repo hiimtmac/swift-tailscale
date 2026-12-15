@@ -42,7 +42,9 @@ NIO async writers can queue a burst before the event loop publishes a writabilit
 
 `flushAndWaitForWrites()` sends a bridge-specific outbound user event. The channel turns it into an empty write followed by a flush; the empty write is ordered after all earlier output and counts toward `pendingWriteCount`. Its promise completes once the write pump has drained everything before it. Other transports reject the event with `operationUnsupported`. Cancelling the enclosing bridge closes the channel and fails pending barriers.
 
-Framework adapters in this package use the barrier to pace large bodies. The Hummingbird adapter, for example, writes at most 16 KiB per chunk and waits for the previous chunk's barrier after handing over the next one, so at most two chunks are ahead of TCP while normal HTTP framing is unchanged.
+### Write slicing
+
+HTTP servers write a buffered body as one buffer and may close in the same event-loop turn as the last write, as an OS socket allows. `addWriteSlicing(to:closeDrainTimeout:)`, called during setup before protocol handlers are added, gives a bridged channel those semantics. It sets the high watermark one slice (`min(16.5 KiB, limit / 3)`, room for a full TLS record) below `pendingWriteBytes`, so a writable channel always has room for a slice and streamed bodies keep their backpressure. An internal handler next to the channel passes a write of at most one slice straight through when the channel is writable and nothing is held back, so streamed bodies cost no queueing. It passes larger writes on in slices while the channel is writable, sharing the caller's storage, and holds the rest back in order. A second handler holds a full close, for at most `closeDrainTimeout` (10 seconds by default), until held-back bytes have entered TCP through the write barrier. Writes and half-closes still held when the channel goes inactive, or that a protocol handler makes while it handles inactivity (TLS sends its alert then), fail by the time the handlers are removed, so no unresolved promise keeps a closed pipeline alive. The Hummingbird and Vapor adapters install both.
 
 ## Close, half-close and teardown
 

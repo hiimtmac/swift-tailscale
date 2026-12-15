@@ -87,7 +87,15 @@ extension TailscaleNode {
 		cacheKey: String,
 		all: Bool
 	) async throws(NodeError) -> [IPAddress] {
-		let exchange = dnsExchange ?? NodeDNSExchange(node: self, tlsContext: dohTLSContext(), timers: timers)
+		// The TLS context loads the system trust roots, so only a list with
+		// an https resolver builds it.
+		let exchange =
+			dnsExchange
+			?? NodeDNSExchange(
+				node: self,
+				tlsContext: NodeDNSExchange.needsTLS(resolvers) ? dohTLSContext() : nil,
+				timers: timers
+			)
 		var answers: [IPAddress] = []
 		if publicAnswers.selection != cacheKey { publicAnswers = PublicAnswerCache(selection: cacheKey) }
 		for type in types {

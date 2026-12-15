@@ -20,6 +20,22 @@ extension TCPConnection {
 		return Self.earlier(result, tailProbe)
 	}
 
+	/// The earliest moment `poll` can act on a timer: every deadline it
+	/// compares with `now`, including the probe timeout and delayed ACK that
+	/// ``nextDeadline`` omits when they cannot send. Once `poll` has returned
+	/// nil, it returns nil again before this moment unless the connection
+	/// changes; nil means never.
+	var pollWake: Duration? {
+		if remote == nil { return nil }
+		if fastRetransmit || recoveryRetransmit { return .zero }
+		var result = retransmitAt
+		result = Self.earlier(result, keepaliveAt)
+		result = Self.earlier(result, probeTimeout)
+		result = Self.earlier(result, probeAt)
+		result = Self.earlier(result, closeAt)
+		return Self.earlier(result, delayedACK)
+	}
+
 	/// The earlier of two optional deadlines; `nil` means no deadline.
 	private static func earlier(
 		_ current: Duration?,

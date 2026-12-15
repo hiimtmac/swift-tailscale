@@ -21,82 +21,21 @@ package enum DERPUpgrade: Sendable, Equatable {
 	case webSocket
 }
 
-/// Event-loop-confined WebSocket client handshake (RFC 6455 section 4.1).
-/// After a verified 101 response it leaves ``WebSocketByteStream`` in place,
-/// so the caller's socket carries raw DERP bytes, as after ``HTTPUpgrade``.
-final class WebSocketUpgrade: ChannelInboundHandler, RemovableChannelHandler {
-	typealias InboundIn = HTTPClientResponsePart
-	typealias OutboundOut = HTTPClientRequestPart
-
+/// The WebSocket client handshake (RFC 6455 section 4.1). After a verified
+/// 101 response, ``WebSocketByteStream`` stays in place, so the caller's
+/// socket carries raw DERP bytes, as after ``HTTPUpgrade``.
+struct WebSocketUpgrade: UpgradeRequest {
 	private static let guid = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 
-	private let authority: String
-	private let key: String
-	private let encoder: HTTPRequestEncoder
-	private let responseDecoder: UpgradeResponseDecoder
-	private let decoder: ByteToMessageHandler<UpgradeResponseDecoder>
-	private let result: EventLoopPromise<HTTPTransport.Socket>
-	private var completed = false
-	private var requested = false
-	private var accepted = false
+	/// The random `Sec-WebSocket-Key`.
+	let key: String
+	let head: HTTPRequestHead
 
-	private init(
-		authority: String,
-		encoder: HTTPRequestEncoder,
-		responseDecoder: UpgradeResponseDecoder,
-		decoder: ByteToMessageHandler<UpgradeResponseDecoder>,
-		result: EventLoopPromise<HTTPTransport.Socket>
-	) {
-		self.authority = authority
+	init(authority: String) {
 		var generator = SystemRandomNumberGenerator()
-		key = Base64.encode((0..<16).map { _ in UInt8.random(in: .min ... .max, using: &generator) })
-		self.encoder = encoder
-		self.responseDecoder = responseDecoder
-		self.decoder = decoder
-		self.result = result
-	}
-
-	/// Must run on the channel's event loop before activation.
-	static func install(
-		on channel: any Channel,
-		authority: String
-	) throws(ConnectionError) -> EventLoopFuture<HTTPTransport.Socket> {
-		let result = channel.eventLoop.makePromise(of: HTTPTransport.Socket.self)
-		let encoder = HTTPRequestEncoder()
-		let responseDecoder = UpgradeResponseDecoder()
-		let decoder = ByteToMessageHandler(responseDecoder)
-		let handler = WebSocketUpgrade(
-			authority: authority,
-			encoder: encoder,
-			responseDecoder: responseDecoder,
-			decoder: decoder,
-			result: result
-		)
-		do { try channel.pipeline.syncOperations.addHandlers(encoder, decoder, handler) } catch {
-			result.fail(ConnectionError.io(String(describing: error)))
-			throw .io(String(describing: error))
-		}
-		return result.futureResult
-	}
-
-	/// RFC 6455 `Sec-WebSocket-Accept` for a request key.
-	static func acceptValue(forKey key: String) -> String {
-		Base64.encode(Array(Insecure.SHA1.hash(data: Array((key + guid).utf8))))
-	}
-
-	func handlerAdded(context: ChannelHandlerContext) {
-		if context.channel.isActive { request(context: context) }
-	}
-
-	func channelActive(context: ChannelHandlerContext) {
-		request(context: context)
-		context.fireChannelActive()
-	}
-
-	private func request(context: ChannelHandlerContext) {
-		guard !requested else { return }
-		requested = true
-		let request = HTTPRequestHead(
+		let key = Base64.encode((0..<16).map { _ in UInt8.random(in: .min ... .max, using: &generator) })
+		self.key = key
+		head = HTTPRequestHead(
 			version: .http1_1,
 			method: .GET,
 			uri: "/derp",
@@ -105,14 +44,17 @@ final class WebSocketUpgrade: ChannelInboundHandler, RemovableChannelHandler {
 				("Sec-WebSocket-Version", "13"), ("Sec-WebSocket-Key", key), ("Sec-WebSocket-Protocol", "derp"),
 			])
 		)
-		context.write(wrapOutboundOut(.head(request)), promise: nil)
-		context.writeAndFlush(wrapOutboundOut(.end(nil)), promise: nil)
+	}
+
+	/// RFC 6455 `Sec-WebSocket-Accept` for a request key.
+	static func acceptValue(forKey key: String) -> String {
+		Base64.encode(Array(Insecure.SHA1.hash(data: Array((key + guid).utf8))))
 	}
 
 	/// coder/websocket `verifyServerResponse`: status 101, the Upgrade and
 	/// Connection tokens, the accept value, an offered subprotocol and no
 	/// extension (compression is disabled).
-	private func verify(_ response: HTTPResponseHead) -> ConnectionError? {
+	func verify(_ response: HTTPResponseHead) -> ConnectionError? {
 		guard response.status.code == 101 else { return .httpStatus(Int(response.status.code)) }
 		let headers = response.headers
 		func hasToken(_ name: String, _ token: String) -> Bool {
@@ -130,82 +72,12 @@ final class WebSocketUpgrade: ChannelInboundHandler, RemovableChannelHandler {
 		return nil
 	}
 
-	func channelRead(
-		context: ChannelHandlerContext,
-		data: NIOAny
-	) {
-		guard !completed else {
-			if responseDecoder.upgraded { context.fireChannelRead(data) }
-			return
-		}
-		switch unwrapInboundIn(data) {
-		case .head(let response):
-			if let error = verify(response) {
-				fail(error, context: context)
-			} else {
-				accepted = true
-			}
-		case .body:
-			fail(.unexpectedEOF, context: context)
-		case .end:
-			guard accepted else {
-				fail(.unexpectedEOF, context: context)
-				return
-			}
-			responseDecoder.upgraded = true
-			completed = true
-			do {
-				// Frames follow this handler; the raw-byte forwarding below feeds them
-				// any bytes that arrived with the response.
-				try context.pipeline.syncOperations.addHandlers(
-					[
-						ByteToMessageHandler(WebSocketFrameDecoder(maxFrameSize: WebSocketByteStream.maximumFrameSize)),
-						WebSocketFrameEncoder(),
-						WebSocketByteStream(),
-					],
-					position: .after(self)
-				)
-				context.pipeline.syncOperations.removeHandler(encoder, promise: nil)
-				let socket = try HTTPTransport.Socket(wrappingChannelSynchronously: context.channel)
-				let result = self.result
-				let boundContext = NIOLoopBound(context, eventLoop: context.eventLoop)
-				context.pipeline.syncOperations.removeHandler(decoder).map {
-					let context = boundContext.value
-					context.fireChannelReadComplete()
-					context.pipeline.syncOperations.removeHandler(context: context, promise: nil)
-					return socket
-				}.cascade(to: result)
-			} catch {
-				result.fail(ConnectionError.io(String(describing: error)))
-				context.close(promise: nil)
-			}
-		}
-	}
-
-	func channelInactive(context: ChannelHandlerContext) {
-		fail(.unexpectedEOF, context: context)
-		context.fireChannelInactive()
-	}
-
-	func errorCaught(
-		context: ChannelHandlerContext,
-		error: any Error
-	) {
-		if responseDecoder.upgraded {
-			context.fireErrorCaught(error)
-		} else {
-			fail(.io(String(describing: error)), context: context)
-		}
-	}
-
-	private func fail(
-		_ error: ConnectionError,
-		context: ChannelHandlerContext
-	) {
-		guard !completed else { return }
-		completed = true
-		result.fail(error)
-		context.close(promise: nil)
+	func framingHandlers() -> [any ChannelHandler] {
+		[
+			ByteToMessageHandler(WebSocketFrameDecoder(maxFrameSize: WebSocketByteStream.maximumFrameSize)),
+			WebSocketFrameEncoder(),
+			WebSocketByteStream(),
+		]
 	}
 }
 

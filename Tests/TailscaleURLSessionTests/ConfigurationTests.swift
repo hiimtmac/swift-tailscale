@@ -78,6 +78,33 @@ struct ConfigurationTests {
 		#expect(configuration.httpAdditionalHeaders?["X-Application"] as? String == "retained")
 	}
 
+	/// A rejected call leaves a preconfigured session unchanged; an accepted
+	/// one replaces its proxy entries and keeps everything else.
+	@Test
+	func preconfiguredSession() throws(any Error) {
+		let configuration = URLSessionConfiguration.ephemeral
+		configuration.timeoutIntervalForRequest = 23
+		#if canImport(Network)
+			var existing = ProxyConfiguration(httpCONNECTProxy: .hostPort(host: "192.0.2.1", port: 8080))
+			existing.matchDomains = ["existing.example"]
+			configuration.proxyConfigurations = [existing]
+		#endif
+		let endpoint = try Self.endpoint(LocalProxy(protocol: .httpConnect), host: "127.0.0.1")
+		#expect(throws: URLSessionProxyError.invalidMatchDomain) {
+			try configuration.useTailscaleProxy(endpoint, matchingDomains: ["example.ts.net", "host:80"])
+		}
+		#expect(configuration.timeoutIntervalForRequest == 23)
+		#if canImport(Network)
+			#expect(configuration.proxyConfigurations.map(\.matchDomains) == [["existing.example"]])
+			try configuration.useTailscaleProxy(endpoint)
+			#expect(configuration.proxyConfigurations.map(\.matchDomains) == [[]])
+			#expect(configuration.proxyConfigurations.map(\.allowFailover) == [false])
+		#else
+			#expect(throws: URLSessionProxyError.platformUnsupported) { try configuration.useTailscaleProxy(endpoint) }
+		#endif
+		#expect(configuration.timeoutIntervalForRequest == 23)
+	}
+
 	private static func endpoint(_ proxy: LocalProxy, host: String) throws(any Error) -> ProxyEndpoint {
 		try #require(try ProxyEndpoint(proxy: proxy, at: SocketAddress(ipAddress: host, port: 1234)))
 	}

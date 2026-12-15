@@ -732,6 +732,7 @@ let package = Package(
 				.target(name: "Tailscale"),
 				.target(name: "TailscaleNIO"),
 				.product(name: "NIOCore", package: "swift-nio"),
+				.product(name: "NIOEmbedded", package: "swift-nio"),
 				.product(name: "NIOPosix", package: "swift-nio"),
 			],
 			swiftSettings: languageSettings

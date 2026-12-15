@@ -22,7 +22,7 @@ package actor STUNRuntime<C: Clock<Duration>> {
 	let clock: C
 	let control: ControlLifecycle
 	let transport: UnderlayTransportID
-	let resolve: STUNServers.Resolve
+	let resolve: STUNServers.Resolve?
 	private var map = DerpMap()
 	private(set) var revision: UInt64 = 0
 	private var endpointsRevision: UInt64 = 0
@@ -53,7 +53,7 @@ package actor STUNRuntime<C: Clock<Duration>> {
 		clock: C,
 		control: ControlLifecycle,
 		transport: UnderlayTransportID,
-		resolve: @escaping STUNServers.Resolve = STUNServers.resolve
+		resolve: STUNServers.Resolve? = nil
 	) {
 		self.clock = clock
 		self.control = control

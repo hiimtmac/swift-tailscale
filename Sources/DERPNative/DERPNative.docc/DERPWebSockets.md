@@ -8,7 +8,7 @@ Some sandboxes, such as ChatGPT Work's, reach the internet only through an HTTP 
 
 ## The handshake
 
-After TLS, the internal `WebSocketUpgrade` handler sends, in place of the DERP upgrade:
+After TLS, the internal upgrade handler, configured by `WebSocketUpgrade`, sends, in place of the DERP upgrade:
 
 ```
 GET /derp HTTP/1.1

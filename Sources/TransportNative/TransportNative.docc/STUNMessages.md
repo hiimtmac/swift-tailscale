@@ -50,7 +50,7 @@ Decoding borrows the datagram as a `Span<UInt8>` and reads integers with bounds-
 - A node with STUN disabled, or with IPv4 disabled, is skipped. STUN-only nodes are eligible.
 - A fixed IPv4 address is used directly. A hostname is resolved, and DNS may return either address family.
 
-``STUNServers/resolve(_:port:)`` runs the blocking `getaddrinfo` call on its own one-thread NIO pool and shuts the pool down on every exit, including cancellation. Lookups happen only when the DERP map changes, so the pool is not worth keeping alive: a process-wide pool was reported as a leak by LeakSanitizer. An OS lookup that has already started cannot be interrupted; the pool's shutdown waits for it, and a cancelled caller discards the result. Lookups are injectable so lifecycle tests stay deterministic.
+Hostnames are resolved one at a time with the blocking `getaddrinfo` call on a one-thread NIO pool. ``STUNServers/endpoints(in:resolve:)`` starts one pool per map only when the map names a server, shares it across that map's lookups, and shuts it down before returning, including on cancellation; starting a pool per hostname cost about three times as much per lookup (about 100 µs against 33 µs for a numeric name in a debug build). ``STUNServers/resolve(_:port:)`` resolves one name on its own pool the same way. Lookups happen only when the DERP map changes, so no pool is kept alive between maps: a process-wide pool was reported as a leak by LeakSanitizer. An OS lookup that has already started cannot be interrupted; the pool's shutdown waits for it, and a cancelled caller discards the result. Lookups are injectable so lifecycle tests stay deterministic.
 
 ## Reference behavior
 

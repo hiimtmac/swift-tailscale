@@ -95,7 +95,8 @@ let package = Package(
 		.testTarget(
 			name: "BitsTests",
 			dependencies: [
-				.target(name: "Bits")
+				.target(name: "Bits"),
+				.target(name: "Compatibility"),
 			],
 			swiftSettings: languageSettings
 		),
@@ -221,6 +222,7 @@ let package = Package(
 				.product(name: "NIOCore", package: "swift-nio"),
 				.product(name: "NIOEmbedded", package: "swift-nio"),
 				.product(name: "NIOSSL", package: "swift-nio-ssl"),
+				.target(name: "Keys"),
 			],
 			swiftSettings: languageSettings
 		),
@@ -334,7 +336,6 @@ let package = Package(
 			name: "TunnelIO",
 			dependencies: [
 				.target(name: "Compatibility"),
-				.target(name: "Keys"),
 				.target(name: "PlatformLibc"),
 				.target(name: "RuntimeSupport"),
 				.target(name: "Tunnel"),
@@ -379,7 +380,6 @@ let package = Package(
 				.target(name: "WireFuzzSupport"),
 				.product(name: "NIOCore", package: "swift-nio"),
 				.product(name: "NIOEmbedded", package: "swift-nio"),
-				.product(name: "NIOHTTP1", package: "swift-nio"),
 				.product(name: "NIOPosix", package: "swift-nio"),
 				.product(name: "NIOSSL", package: "swift-nio-ssl"),
 			],
@@ -405,6 +405,7 @@ let package = Package(
 				.target(name: "Disco"),
 				.target(name: "Keys"),
 				.target(name: "WireFuzzSupport"),
+				.target(name: "Compatibility"),
 			],
 			resources: [
 				.copy("Resources")
@@ -472,6 +473,8 @@ let package = Package(
 				.product(name: "NIOHTTP1", package: "swift-nio"),
 				.product(name: "NIOPosix", package: "swift-nio"),
 				.product(name: "NIOSSL", package: "swift-nio-ssl"),
+				.target(name: "BART"),
+				.product(name: "Logging", package: "swift-log"),
 			],
 			swiftSettings: languageSettings
 		),
@@ -519,6 +522,7 @@ let package = Package(
 				.product(name: "NIOEmbedded", package: "swift-nio"),
 				.product(name: "NIOPosix", package: "swift-nio"),
 				.product(name: "NIOSSL", package: "swift-nio-ssl"),
+				.target(name: "Compatibility"),
 			],
 			resources: [
 				.copy("Resources")
@@ -625,6 +629,8 @@ let package = Package(
 				.product(name: "NIOCore", package: "swift-nio"),
 				.product(name: "NIOEmbedded", package: "swift-nio"),
 				.product(name: "NIOSSL", package: "swift-nio-ssl"),
+				.product(name: "Logging", package: "swift-log"),
+				.target(name: "Wire"),
 			],
 			resources: [
 				.copy("Resources")
@@ -660,6 +666,7 @@ let package = Package(
 		.target(
 			name: "Tailscale",
 			dependencies: [
+				.product(name: "Metrics", package: "swift-metrics"),
 				.target(name: "BART"),
 				.target(name: "Compatibility"),
 				.target(name: "Control"),
@@ -679,6 +686,7 @@ let package = Package(
 				.product(name: "AsyncAlgorithms", package: "swift-async-algorithms"),
 				.product(name: "NIOCore", package: "swift-nio"),
 				.product(name: "NIOSSL", package: "swift-nio-ssl"),
+				.product(name: "Logging", package: "swift-log"),
 			],
 			swiftSettings: languageSettings
 		),
@@ -702,6 +710,8 @@ let package = Package(
 				.product(name: "NIOCore", package: "swift-nio"),
 				.product(name: "NIOEmbedded", package: "swift-nio"),
 				.product(name: "NIOSSL", package: "swift-nio-ssl"),
+				.target(name: "Dataplane"),
+				.target(name: "TunnelIO"),
 			],
 			swiftSettings: languageSettings
 		),
@@ -711,7 +721,6 @@ let package = Package(
 				.target(name: "Tailscale"),
 				.product(name: "DequeModule", package: "swift-collections"),
 				.product(name: "NIOCore", package: "swift-nio"),
-				.product(name: "NIOTLS", package: "swift-nio"),
 			],
 			swiftSettings: languageSettings
 		),
@@ -724,6 +733,7 @@ let package = Package(
 				.target(name: "Tailscale"),
 				.target(name: "TailscaleNIO"),
 				.product(name: "NIOCore", package: "swift-nio"),
+				.product(name: "NIOEmbedded", package: "swift-nio"),
 				.product(name: "NIOPosix", package: "swift-nio"),
 			],
 			swiftSettings: languageSettings
@@ -834,7 +844,6 @@ let package = Package(
 			name: "TailscaleURLSession",
 			dependencies: [
 				.target(name: "TailscaleProxy"),
-				.product(name: "NIOCore", package: "swift-nio"),
 			],
 			swiftSettings: languageSettings
 		),
@@ -842,6 +851,8 @@ let package = Package(
 			name: "TailscaleURLSessionTests",
 			dependencies: [
 				.target(name: "TailscaleURLSession"),
+				.product(name: "NIOCore", package: "swift-nio"),
+				.target(name: "TailscaleProxy"),
 			],
 			swiftSettings: languageSettings
 		),
@@ -852,7 +863,6 @@ let package = Package(
 				.target(name: "BART"),
 				.target(name: "Compatibility"),
 				.target(name: "Control"),
-				.target(name: "CryptoPrimitives"),
 				.target(name: "Dataplane"),
 				.target(name: "DERP"),
 				.target(name: "JSONSupport"),
@@ -864,7 +874,6 @@ let package = Package(
 				.target(name: "RuntimeSupport"),
 				.target(name: "Transport"),
 				.target(name: "Tunnel"),
-				.product(name: "Crypto", package: "swift-crypto"),
 				.product(name: "Serialization", package: "swift-serialization"),
 				.product(name: "SerializationJSON", package: "swift-serialization"),
 				.product(name: "NIOCore", package: "swift-nio"),
@@ -889,6 +898,7 @@ let package = Package(
 		.target(
 			name: "Tailcat",
 			dependencies: [
+				.product(name: "Metrics", package: "swift-metrics"),
 				.target(name: "BART"),
 				.target(name: "Compatibility"),
 				.target(name: "Control"),
@@ -934,11 +944,12 @@ let package = Package(
 			name: "TailcatTests",
 			dependencies: [
 				.target(name: "BART"),
-				.target(name: "DataplaneNative"),
+				.target(name: "ControlNative"),
 				.target(name: "Keys"),
 				.target(name: "PlatformFoundation"),
 				.target(name: "Tailcat"),
 				.target(name: "TailcatTestSupport"),
+				.target(name: "TailscaleTestSupport"),
 				.target(name: "Tailscale"),
 				.product(name: "NIOCore", package: "swift-nio"),
 				.product(name: "NIOHTTP1", package: "swift-nio"),

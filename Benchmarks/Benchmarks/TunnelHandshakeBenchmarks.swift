@@ -45,6 +45,47 @@ private func tunnelHandshakeBatch() -> Int {
 	return count
 }
 
+/// Sixteen exchanges between the same two peers, as rekeying repeats them.
+/// The responder identifies the sender before authenticating its payload, as
+/// an endpoint does, so both sides reuse their static-static agreement after
+/// the first exchange.
+@inline(never)
+private func repeatedHandshakeBatch() -> Int {
+	var count = 0
+	var first = Handshake(peerKey: tunnelB.publicKey, clock: SuspendingClock())
+	var second = Handshake(peerKey: tunnelA.publicKey, clock: SuspendingClock())
+	for exchange in 0..<16 {
+		let initPacket = try! first.initiate(
+			staticKey: tunnelA,
+			senderID: SessionID(UInt32(2 * exchange + 1)),
+			timestamp: TAI64N(unixTime: .seconds(exchange))
+		)
+		blackHole(initPacket)
+		let initiation = try! ReceivedInitiation(packet: initPacket.span, staticKey: tunnelB)
+		let received = try! second.authenticate(initiation, staticKey: tunnelB)
+		let response = try! second.respond(
+			to: received,
+			senderID: SessionID(UInt32(2 * exchange + 2)),
+			psk: InlineArray(repeating: 11)
+		)
+		blackHole(response)
+		var initiator = BidiSession(
+			try! first.finish(
+				packet: response.span,
+				staticKey: tunnelA,
+				psk: InlineArray(repeating: 11)
+			),
+			clock: SuspendingClock()
+		)
+		var packet = InlineArray<32, UInt8>(repeating: 0)
+		var bytes = packet.mutableSpan
+		try! initiator.encrypt(inPlace: &bytes)
+		let confirmed = try! second.confirm(inPlace: &bytes)
+		if confirmed.localID == SessionID(UInt32(2 * exchange + 2)) { count += 1 }
+	}
+	return count
+}
+
 /// The same exchange with tailscale/wireguard-go's hybrid IKhfs+psk2 (ML-KEM-768)
 /// handshake: Tailcat `--hybrid` cost, with no classic baseline to guard.
 @inline(never)
@@ -154,6 +195,14 @@ extension Runner {
 		precondition(tunnelHandshakeBatch() == 16)
 		Benchmark("tunnelHandshake.exchangeTransport", configuration: configuration) { _ in
 			blackHole(tunnelHandshakeBatch())
+		}
+		precondition(repeatedHandshakeBatch() == 16)
+		// Measured, not guarded: no Rust counterpart; tailscale-rs repeats the
+		// static-static agreement on every handshake.
+		var repeated = configuration
+		repeated.thresholds = [:]
+		Benchmark("tunnelHandshake.repeatedExchange", configuration: repeated) { _ in
+			blackHole(repeatedHandshakeBatch())
 		}
 		precondition(hybridHandshakeBatch() == 16)
 		// Measured, not guarded: a new workload with nothing to compare against.

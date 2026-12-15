@@ -60,7 +60,12 @@ package struct State: ~Copyable, Sendable {
 		publicKey: PublicKey<Purpose>
 	) throws(KeyAgreementError) -> StateWithAead {
 		let shared = try privateKey.sharedSecret(with: publicKey)
-		let derived: InlineArray<64, UInt8> = shared.withBytes { derive($0) }
+		return mixDH(sharedSecret: shared)
+	}
+
+	/// MixKey of an agreement already computed, such as a cached static-static one.
+	package consuming func mixDH(sharedSecret: borrowing SharedSecret) -> StateWithAead {
+		let derived: InlineArray<64, UInt8> = sharedSecret.withBytes { derive($0) }
 		chainingKey = StateBytes(InlineArray { derived[$0] })
 		return StateWithAead(state: self, aead: ChaCha20Poly1305(key: InlineArray { derived[32 + $0] }))
 	}

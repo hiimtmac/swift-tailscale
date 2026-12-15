@@ -31,6 +31,30 @@ package struct SentHandshake<Purpose: KeyAgreementPurpose>: ~Copyable, Sendable 
 		)
 	}
 
+	/// As ``init(pattern:staticKey:peerStaticKey:prologue:payload:output:)``,
+	/// with the static-static agreement from
+	/// `staticKey.handshakeSecret(with: peerStaticKey)`, computed once per peer.
+	package init(
+		pattern: HandshakePattern,
+		staticKey: borrowing PrivateKey<Purpose>,
+		staticSecret: borrowing SharedSecret,
+		peerStaticKey: PublicKey<Purpose>,
+		prologue: Span<UInt8>,
+		payload: Span<UInt8> = Span(),
+		output: inout MutableSpan<UInt8>
+	) throws(HandshakeError) {
+		try self.init(
+			pattern: pattern,
+			staticKey: staticKey,
+			staticSecret: staticSecret,
+			ephemeralKey: PrivateKey<Purpose>(),
+			peerStaticKey: peerStaticKey,
+			prologue: prologue,
+			payload: payload,
+			output: &output
+		)
+	}
+
 	// Deterministic ephemeral injection is internal and available to @testable
 	// tests only; ordinary callers always obtain a fresh native random key.
 	init(
@@ -40,6 +64,30 @@ package struct SentHandshake<Purpose: KeyAgreementPurpose>: ~Copyable, Sendable 
 		peerStaticKey: PublicKey<Purpose>,
 		prologue: Span<UInt8>,
 		payload: Span<UInt8> = Span(),
+		output: inout MutableSpan<UInt8>
+	) throws(HandshakeError) {
+		try pattern.validatePayload(count: payload.count, packetCount: output.count)
+		let staticSecret = try staticKey.handshakeSecret(with: peerStaticKey)
+		try self.init(
+			pattern: pattern,
+			staticKey: staticKey,
+			staticSecret: staticSecret,
+			ephemeralKey: ephemeralKey,
+			peerStaticKey: peerStaticKey,
+			prologue: prologue,
+			payload: payload,
+			output: &output
+		)
+	}
+
+	init(
+		pattern: HandshakePattern,
+		staticKey: borrowing PrivateKey<Purpose>,
+		staticSecret: borrowing SharedSecret,
+		ephemeralKey: consuming PrivateKey<Purpose>,
+		peerStaticKey: PublicKey<Purpose>,
+		prologue: Span<UInt8>,
+		payload: Span<UInt8>,
 		output: inout MutableSpan<UInt8>
 	) throws(HandshakeError) {
 		try pattern.validatePayload(count: payload.count, packetCount: output.count)
@@ -65,7 +113,7 @@ package struct SentHandshake<Purpose: KeyAgreementPurpose>: ~Copyable, Sendable 
 		for i in 0..<16 { output[64 + i] = tag[i] }
 		do {
 			var payloadBytes = output._mutatingExtracting(80..<(80 + payload.count))
-			state = try state.handshakeDH(staticKey, peerStaticKey)
+			state = try state.mixDH(sharedSecret: staticSecret)
 				.handshakeSeal(&payloadBytes, tag: &tag)
 		}
 		for i in 0..<16 { output[80 + payload.count + i] = tag[i] }

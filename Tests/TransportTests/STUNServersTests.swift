@@ -57,4 +57,39 @@ struct STUNServersTests {
 		}
 		#expect(await STUNServers.resolve("", port: 12345) == nil)
 	}
+
+	@Test("Without an injected resolver, named servers share one worker, and fixed-only maps start none")
+	func sharedWorker() async throws {
+		var fixed = DerpServer()
+		fixed.ipv4 = try .fixed(IPAddressText("192.0.2.1"))
+		fixed.stunPort = .port(1234)
+		var fixedRegion = DerpRegion()
+		fixedRegion.nodes = [fixed]
+		var map = DerpMap()
+		map.regions[1] = fixedRegion
+		#expect(!STUNServers.needsResolution(map))
+		#expect(try await STUNServers.endpoints(in: map) == [SocketAddress(ipAddress: "192.0.2.1", port: 1234)])
+
+		var first = DerpServer()
+		first.hostname = "127.0.0.1"
+		var second = first
+		second.hostname = "127.0.0.2"
+		var disabled = first
+		disabled.stunPort = .disabled
+		var namedRegion = DerpRegion()
+		namedRegion.nodes = [first, disabled, second]
+		map.regions[2] = namedRegion
+		#expect(STUNServers.needsResolution(map))
+		#expect(
+			try await STUNServers.endpoints(in: map) == [
+				SocketAddress(ipAddress: "192.0.2.1", port: 1234),
+				SocketAddress(ipAddress: "127.0.0.1", port: 3478),
+				SocketAddress(ipAddress: "127.0.0.2", port: 3478),
+			]
+		)
+		var onlyDisabled = DerpMap()
+		onlyDisabled.regions[1] = DerpRegion()
+		onlyDisabled.regions[1]!.nodes = [disabled]
+		#expect(!STUNServers.needsResolution(onlyDisabled))
+	}
 }
