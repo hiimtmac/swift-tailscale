@@ -35,10 +35,10 @@ import json, re, subprocess, sys
 binary, output, scratch = map(Path, sys.argv[1:])
 crypto = scratch / 'checkouts/swift-crypto'
 pin = next(p for p in json.loads(Path('Package.resolved').read_text())['pins'] if p['identity'] == 'swift-crypto')
-# Crypto 5.1.2 review: the five cleanup boundary files and BoringSSL are
-# unchanged since 5.1.1, which matched the 5.0.3 review. Retain full-capacity
-# cleanup and every compiled check.
-assert pin['state']['revision'] == '3280a5f72874d2f73bf25551bbb64f524c76d834', 'review cleanup evidence when updating Crypto'
+# Crypto 5.2.0 review: the five cleanup boundary files and BoringSSL are
+# unchanged since 5.1.2 (and 5.1.1, which matched the 5.0.3 review). Retain
+# full-capacity cleanup and every compiled check.
+assert pin['state']['revision'] == 'b0b1963823fe828065ef49c09c8c9489f43cf7be', 'review cleanup evidence when updating Crypto'
 secure = (crypto/'Sources/Crypto/Util/SecureBytes.swift').read_text()
 shared = (crypto/'Sources/Crypto/Key Agreement/DH.swift').read_text()
 symmetric = (crypto/'Sources/Crypto/Keys/Symmetric/SymmetricKeys.swift').read_text()

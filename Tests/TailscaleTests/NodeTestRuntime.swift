@@ -11,10 +11,13 @@ import Tunnel
 
 extension TailscaleNode {
 	static func withLocalTestRuntime(
+		snapshot: NetmapSnapshot? = nil,
 		body: @Sendable (TailscaleNode) async throws(any Error) -> Void
 	) async throws(any Error) {
 		let node = try TailscaleNode()
-		let snapshot = try NetmapSnapshot.nodeTestFixture()
+		let snapshot = try snapshot ?? NetmapSnapshot.nodeTestFixture()
+		// Names no tailnet route covers never reach the test host's resolver.
+		await node.useHostAddressLookup { _ in nil }
 		let stack = UserspaceStack()
 		try await withThrowingTaskGroup(of: Void.self) { group async throws(any Error) in
 			defer { group.cancelAll() }

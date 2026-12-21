@@ -41,6 +41,8 @@ public actor TailscaleNode {
 	var services: any NodeServices?
 	var certificateDNS: DNSConfig?
 	var stack: UserspaceStack?
+	/// The Tailscale Services this node's listeners host, across restarts.
+	var serviceHosting = ServiceHosting()
 	/// Shared by every socket opened on `stack`; replaced at each restart.
 	var socketLifetime = SocketLifetime()
 	/// Counts from runtimes that ended, so statistics survive a restart.
@@ -72,6 +74,8 @@ public actor TailscaleNode {
 	var dohContext: NIOSSLContext?
 	/// Replaces the forwarded-lookup transport in tests.
 	var dnsExchange: any DNSExchange?
+	/// Replaces the host resolver in tests.
+	var hostAddressLookup: (@Sendable (String) async -> IPAddress?)?
 	/// Lookup and connection timers; tests replace them with a manual clock.
 	var timers = NodeTimers.continuous
 	private var authorizationResult: AuthCompletion?

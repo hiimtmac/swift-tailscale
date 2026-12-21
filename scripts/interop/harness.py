@@ -50,7 +50,7 @@ class Scenario:
     skip_build: bool
     options: tuple
     check: object
-    replaces: str
+    replaces: str | None
 
 
 SCENARIOS = {}
@@ -63,7 +63,7 @@ def option(*names, **keywords):
     return names, keywords
 
 
-def scenario(name, summary, *, replaces, requires=(), profiles=(), default_profile='debug', skip_build=False,
+def scenario(name, summary, *, replaces=None, requires=(), profiles=(), default_profile='debug', skip_build=False,
              options=(), check=None):
     """Register a scenario. `check(args, error)` validates options before anything runs."""
     def register(function):

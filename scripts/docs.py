@@ -31,7 +31,7 @@ HOST_EXCLUDED_TARGETS = {WASI_TARGET}
 # The documented package's own combined browser consumer, within that package.
 WASI_PROVIDERS = Path('Validation/WasmBrowser')
 WASI_OVERRIDES = ('swift-nio', 'swift-nio-ssl')
-WASI_SDK = 'swift-6.4.3-RELEASE_wasm'
+WASI_SDK = 'swift-6.4.4-RELEASE_wasm'
 # Test-only support modules are omitted from both documentation audiences.
 TEST_SUPPORT_TARGETS = {'WireFuzzSupport', 'TailscaleTestSupport'}
 

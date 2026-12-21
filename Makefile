@@ -151,10 +151,5 @@ interop: ## Run one live interop scenario: SCENARIO=... [ARGS='--profile asan --
 ci: ## Full local correctness gate (debug/release/ASan/TSan, lint, checks, fuzz replay)
 	swift --version
 	$(MAKE) dependencies tooling-test doc-links build tooling-packages test
-	scripts/checks/check-serialization.sh debug --regressions-only
 	$(MAKE) lint checks test-release
-	scripts/checks/check-serialization.sh release --regressions-only
-	$(MAKE) test-asan
-	scripts/checks/check-serialization.sh asan --regressions-only
-	scripts/checks/check-serialization.sh tsan --regressions-only
-	$(MAKE) test-tsan fuzz-replay
+	$(MAKE) test-asan test-tsan fuzz-replay

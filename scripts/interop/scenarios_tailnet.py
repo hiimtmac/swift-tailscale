@@ -15,6 +15,7 @@ from pathlib import Path
 import platform
 import re
 import shutil
+import socket
 import ssl
 import subprocess
 import threading
@@ -340,6 +341,217 @@ def core_api_fixture(fixture_path, control_port):
         if proxy:
             proxy.shutdown()
             proxy.server_close()
+        for process in reversed(processes):
+            fixture.stop(process)
+        shutil.rmtree(scenario_work / 'go-state', ignore_errors=True)
+        for secret in (work / 'localhost.key', scenario_work / 'derper.json', scenario_work / 'swift-identity.json'):
+            secret.unlink(missing_ok=True)
+
+
+# Node key expiry ------------------------------------------------------------------------------------
+
+KEY_EXPIRY_NODES = ('swift-key-expiry', 'go-key-expiry')
+
+
+class ControlCut:
+    """A TCP relay in front of control that the test can cut, so control is unreachable.
+
+    Cutting closes the open connections and refuses new ones until restored;
+    Headscale itself keeps running for the Go peer and the CLI.
+    """
+
+    def __init__(self, control_port):
+        self.control_port = control_port
+        self.server = socket.create_server(('127.0.0.1', 0))
+        self.port = self.server.getsockname()[1]
+        self.lock = threading.Lock()
+        self.cut = False
+        self.open = set()
+
+    def serve_forever(self):
+        while True:
+            try:
+                client, _ = self.server.accept()
+            except OSError:
+                return
+            with self.lock:
+                if self.cut:
+                    client.close()
+                    continue
+            try:
+                upstream = socket.create_connection(('127.0.0.1', self.control_port))
+            except OSError:
+                client.close()
+                continue
+            with self.lock:
+                self.open.update((client, upstream))
+            for source, destination in ((client, upstream), (upstream, client)):
+                threading.Thread(target=self.pump, args=(source, destination), daemon=True).start()
+
+    def pump(self, source, destination):
+        try:
+            while data := source.recv(65536):
+                destination.sendall(data)
+        except OSError:
+            pass
+        finally:
+            for end in (source, destination):
+                self.close(end)
+
+    def close(self, end):
+        with self.lock:
+            self.open.discard(end)
+        try:
+            end.shutdown(socket.SHUT_RDWR)
+        except OSError:
+            pass
+        end.close()
+
+    def set_cut(self, cut):
+        with self.lock:
+            self.cut = cut
+            ends = list(self.open) if cut else []
+        for end in ends:
+            self.close(end)
+
+    def shutdown(self):
+        self.set_cut(True)
+        self.server.close()
+
+
+@scenario('key-expiry', 'Node key expiry and extension at Headscale against a Go tsnet peer, with restarts',
+          requires=('docker or sudo -n docker', 'openssl', 'curl'), skip_build=True,
+          options=[option('--runner', type=Path, help='an already built sanitizer or release TailscaleTests runner')])
+def key_expiry(run):
+    """Headscale's `nodes expire` against a live Swift node and Go peer.
+
+    The Swift test asks the fixture, through request files, to expire or extend
+    either node's key and to cut its control connection, then restarts with the
+    expired key persisted, with and without an auth key.
+    """
+    args = run.args
+    work = run.work('key-expiry-')
+    print(f'Key expiry artifacts: {work}', flush=True)
+    if not args.skip_build and args.runner is None:
+        run.call([*swift_test('debug', package_path=True), '--filter', 'NodeKeyExpiryLiveTests'])
+    if args.runner:
+        runner = args.runner.resolve()
+        if not runner.is_file():
+            raise RuntimeError(f'missing test runner: {runner}')
+    else:
+        runner = run.test_runner('TailscaleTests', per_target='TailscaleTests')
+    go = run.go()
+    env = fixture.go_build_environment()
+    run.peer_and_relay(go, work, 'peer', 'key-expiry', env)
+    run.live()
+    artifacts = [runner, work / 'peer', work / 'derper']
+    artifacts += [runner.parent / ('TailscaleTests' + suffix) for suffix in ('.so', '.dylib')
+                  if (runner.parent / ('TailscaleTests' + suffix)).is_file()]
+    (work / 'provenance.json').write_text(json.dumps({
+        'sha256': {str(path): sha256(path) for path in artifacts},
+        'go_build_info': go_build_info(go, work, ('peer', 'derper'), env),
+        'go_compiler_sha256': sha256(go),
+        'go_toolchain': json.loads((ROOT / 'Validation/Interop/GoDERP/toolchain.json').read_text()),
+        'gvisor_recovery': gvisor_reference.provenance(go),
+    }, indent=2) + '\n')
+    environment = fixture_environment(env, 'key-expiry', 'SWIFT_TAILSCALE_FIXTURE_RUNNER',
+                                      SWIFT_TAILSCALE_KEY_EXPIRY_TEST_RUNNER=str(runner),
+                                      SWIFT_TAILSCALE_KEY_EXPIRY_BINARIES=str(work),
+                                      SWIFT_TAILSCALE_CORE_API_RELAY_PORT=str(free_port()))
+    try:
+        with (work / 'fixture.log').open('w') as log:
+            fixture.run_control_map(environment, log)
+    finally:
+        print((work / 'fixture.log').read_text(), flush=True)
+
+
+@callback('key-expiry')
+def key_expiry_fixture(fixture_path, control_port):
+    work = fixture.fixture_directory(fixture_path)
+    binaries = Path(os.environ['SWIFT_TAILSCALE_KEY_EXPIRY_BINARIES'])
+    port = int(os.environ['SWIFT_TAILSCALE_CORE_API_RELAY_PORT'])
+    scenario_work = work / 'key-expiry'
+    requests = scenario_work / 'requests'
+    requests.mkdir(parents=True)
+    fixture.install_relay_certificate(work)
+    env = fixture.relay_environment(work, 'key-expiry')
+    headscale = json.loads((work / 'headscale-argv.json').read_text())
+    cut = ControlCut(control_port)
+    threading.Thread(target=cut.serve_forever, daemon=True).start()
+    actions = []
+
+    def node_id(name):
+        nodes = json.loads(subprocess.check_output([*headscale, 'nodes', 'list', '--output', 'json'], text=True))
+        return next(str(node['id']) for node in nodes if name in (node['given_name'], node['name']))
+
+    def act(body):
+        action = body['action']
+        if action in ('cut', 'restore'):
+            cut.set_cut(action == 'cut')
+            return
+        if body.get('node') not in KEY_EXPIRY_NODES:
+            raise RuntimeError(f'unknown node {body.get("node")}')
+        command = [*headscale, 'nodes', 'expire', '--identifier', node_id(body['node'])]
+        if action == 'extend' or body.get('seconds'):
+            at = time.time() + (3600 if action == 'extend' else int(body['seconds']))
+            command += ['--expiry', time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(at))]
+        elif action != 'expire':
+            raise RuntimeError(f'unknown action {action}')
+        subprocess.run(command, check=True, capture_output=True)
+
+    stop_event = threading.Event()
+
+    def serve():
+        while not stop_event.is_set():
+            for request in sorted(requests.glob('*.json')):
+                done = request.with_suffix('.done')
+                if done.exists():
+                    continue
+                body = json.loads(request.read_text())
+                try:
+                    act(body)
+                    result = {'ok': True}
+                except Exception as error:
+                    result = {'ok': False, 'error': str(error)}
+                actions.append({'request': body, 'result': result, 'at': time.time()})
+                done.write_text(json.dumps(result))
+            time.sleep(.05)
+
+    processes = []
+    try:
+        with (scenario_work / 'derper.log').open('w') as relay_log, (scenario_work / 'go.log').open('w') as go_log:
+            relay = subprocess.Popen(fixture.derper_command(binaries / 'derper', f'127.0.0.1:{port}', work,
+                                                            scenario_work / 'derper.json'),
+                                     env=env, stdout=relay_log, stderr=relay_log)
+            processes.append(relay)
+            fixture.wait_for(lambda: fixture.port_open(port), processes)
+            control = f'https://localhost:{control_port}/'
+            peer = subprocess.Popen([str(binaries / 'peer'), str(scenario_work), control, str(work / 'auth.key'),
+                                     'key-expiry'], env=env, stdout=go_log, stderr=go_log)
+            processes.append(peer)
+            fixture.wait_for(lambda: (scenario_work / 'go-ready.json').exists(), processes)
+            threading.Thread(target=serve, daemon=True).start()
+            env.update(SWIFT_TAILSCALE_KEY_EXPIRY_DIR=str(scenario_work),
+                       SWIFT_TAILSCALE_KEY_EXPIRY_CONTROL=f'https://localhost:{cut.port}/',
+                       SWIFT_TAILSCALE_KEY_EXPIRY_CA=str(work / 'ca.pem'),
+                       SWIFT_TAILSCALE_KEY_EXPIRY_AUTH=str(work / 'auth.key'))
+            with (scenario_work / 'swift.log').open('w') as swift_log:
+                subprocess.run([os.environ['SWIFT_TAILSCALE_KEY_EXPIRY_TEST_RUNNER'], '--testing-library',
+                                'swift-testing', '--filter', 'TailscaleTests.NodeKeyExpiryLiveTests', '--no-parallel'],
+                               env=env, stdout=swift_log, stderr=swift_log, timeout=200, check=True)
+            peer.wait(timeout=10)
+            if peer.returncode != 0:
+                raise RuntimeError(f'Go fixture exited {peer.returncode}')
+        if not one_test_passed((scenario_work / 'swift.log').read_text()):
+            raise RuntimeError('expected exactly one enabled passing key expiry test')
+        if any(not entry['result']['ok'] for entry in actions):
+            raise RuntimeError(f'failed fixture actions: {actions}')
+        print(json.dumps({'scenario': 'key-expiry', 'actions': [entry['request'] for entry in actions],
+                          'artifacts': str(scenario_work)}), flush=True)
+    finally:
+        stop_event.set()
+        cut.shutdown()
+        (scenario_work / 'actions.json').write_text(json.dumps(actions, indent=2) + '\n')
         for process in reversed(processes):
             fixture.stop(process)
         shutil.rmtree(scenario_work / 'go-state', ignore_errors=True)

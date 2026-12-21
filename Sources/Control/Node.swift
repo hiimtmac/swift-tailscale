@@ -7,7 +7,7 @@ package import Keys
 package import Serialization
 package import SerializationJSON
 
-package struct Node: ControlRecord, Sendable {
+package struct Node: ControlRecord, Equatable, Sendable {
 	package var id: Int64 = 0
 	package var stableId: String = ""
 	package var name: String = ""

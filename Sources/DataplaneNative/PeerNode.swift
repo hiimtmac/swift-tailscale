@@ -26,10 +26,16 @@ package struct PeerNode: Sendable {
 			fqdn = nil
 		}
 		acceptedRoutes = (node.allowedIps ?? node.addresses).map(\.prefix)
-		derpRegion =
-			Self.region(node.homeDerp)
-			?? Self.legacyRegion(node.legacyDerpString)
-			?? Self.region(node.hostInfo.netInfo?.preferredDerp ?? 0)
+		// Go's magicsock sends nothing to an expired peer, relay included; the
+		// legacy and Hostinfo regions must not stand in for its cleared home region.
+		if node.expired {
+			derpRegion = nil
+		} else {
+			derpRegion =
+				Self.region(node.homeDerp)
+				?? Self.legacyRegion(node.legacyDerpString)
+				?? Self.region(node.hostInfo.netInfo?.preferredDerp ?? 0)
+		}
 	}
 
 	var discoKey: DiscoPublicKey? {

@@ -93,7 +93,7 @@ struct TCPPreacceptEOFTests {
 		#expect(try server.acceptTCP(listener) != nil)
 	}
 
-	@Test("Listener closure preserves accepted half-closes and releases queued ones", arguments: [false, true])
+	@Test("Listener closure preserves accepted half-closes and resets queued ones", arguments: [false, true])
 	func listenerScope(_ acceptBeforeClose: Bool) throws {
 		var client = StackInterface(configuration: .nodeRuntime)
 		var server = StackInterface(configuration: .nodeRuntime)
@@ -123,6 +123,9 @@ struct TCPPreacceptEOFTests {
 			#expect(reply == [10])
 			let state = server.tcpSockets[pending.index].connection.state
 			#expect(state == .lastAck)
+		} else {
+			// gVisor and tailscale-rs reset an unaccepted connection; its request is not answered.
+			#expect(try client.tcpState(connection) == .closed)
 		}
 		// A data-bearing FIN uses the existing 10 ms delayed ACK. Advance the
 		// injected time so the reply is acknowledged before checking reclamation.

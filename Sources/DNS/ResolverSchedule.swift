@@ -7,6 +7,11 @@ package import Control
 package struct ScheduledResolver: Sendable {
 	package let resolver: DNSResolver
 	package let delay: Duration
+
+	package init(resolver: DNSResolver, delay: Duration) {
+		self.resolver = resolver
+		self.delay = delay
+	}
 }
 
 /// The order and start delays Go's forwarder uses to race a route's resolvers.

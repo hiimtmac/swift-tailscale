@@ -45,5 +45,4 @@ The rules above are Go's, taken from `encoding/json` as used by Go tailscale v1.
 
 ```sh
 scripts/validation-swift.py test --no-parallel --filter JSONSupportTests
-scripts/checks/check-serialization.sh debug --regressions-only
 ```

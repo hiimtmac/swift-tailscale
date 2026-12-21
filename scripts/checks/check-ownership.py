@@ -102,7 +102,9 @@ def module_maps(bin_path):
     """C module maps for the build's system and dependency modules (NIO, Crypto, System)."""
     scratch = subprocess.run([sys.executable, str(ROOT / 'scripts/validation_cache.py'), 'packages', 'build'],
                              cwd=ROOT, check=True, stdout=subprocess.PIPE, text=True).stdout.strip()
-    patterns = [f'{bin_path}/C*.build/module.modulemap',
+    # Swift 6.4.4 also loads the module maps of C targets that dependencies
+    # import internally, such as swift-serialization's `_SerializationCShims`.
+    patterns = [f'{bin_path}/C*.build/module.modulemap', f'{bin_path}/_*CShims.build/module.modulemap',
                 f'{scratch}/out/Intermediates.noindex/GeneratedModuleMaps*/C*.modulemap',
                 *(f'{scratch}/checkouts/{package}/Sources/*/include/module.modulemap'
                   for package in ('swift-atomics', 'swift-nio', 'swift-nio-ssl', 'swift-crypto', 'swift-system')),

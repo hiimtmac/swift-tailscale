@@ -184,8 +184,18 @@ struct DiscoExchange<C: Clock<Duration>>: ~Copyable, Sendable {
 		do { header = try Packet(bytes).header } catch {
 			throw .wire(error)
 		}
-		guard let peer = database.get(.discoKey(header.senderPublicKey)) else { throw .unknownPeer }
-		if case .relay(let node) = source.endpoint, node != peer.node.key { throw .wrongPeer }
+		// Several peers can hold one disco key (Go's `nodesOfDisco`). A relayed
+		// message names its node; a UDP message identifies a peer only when the
+		// key has one owner, or, for a Ping, by the node key it carries.
+		guard let owners = database.owners(ofDiscoKey: header.senderPublicKey) else { throw .unknownPeer }
+		let relayed: Transport::PeerID?
+		if case .relay(let node) = source.endpoint {
+			guard let id = database.lookup(.nodeKey(node)), owners.contains(id) else { throw .wrongPeer }
+			relayed = id
+		} else {
+			relayed = nil
+		}
+		let identified = relayed ?? owners.sole
 		let authenticated: [UInt8]
 		// DX3: the agreement is computed once per admitted peer and then reused.
 		do { authenticated = try sharedKeys.open(bytes, from: header.senderPublicKey, using: key) } catch {
@@ -195,9 +205,11 @@ struct DiscoExchange<C: Clock<Duration>>: ~Copyable, Sendable {
 		do { message = try Plaintext(authenticated.span) } catch {
 			throw .wire(error)
 		}
-		output.senders.append((peer: peer.id, key: header.senderPublicKey))
-		if case .udp(let endpoint) = source.endpoint {
-			output.observations.append(DiscoObservation(peer: peer.id, endpoint: endpoint))
+		if let identified {
+			output.senders.append((peer: identified, key: header.senderPublicKey))
+			if case .udp(let endpoint) = source.endpoint {
+				output.observations.append(DiscoObservation(peer: identified, endpoint: endpoint))
+			}
 		}
 		switch message.type {
 		case .ping:
@@ -205,15 +217,27 @@ struct DiscoExchange<C: Clock<Duration>>: ~Copyable, Sendable {
 			do { ping = try message.ping() } catch {
 				throw .wire(error)
 			}
-			// The authenticated Disco key selects the peer. Like Rust and Go's
-			// unambiguous Disco-key fallback, never trust Ping.nodeKey as identity.
 			let endpoint: Endpoint
 			switch source.endpoint {
 			case .udp(let observed):
+				if identified == nil {
+					// Go's handlePingLocked: a shared key's Ping is a candidate source for
+					// every owner, and Go's unambiguousNodeKeyOfPingLocked accepts the
+					// carried node key only when that node holds the authenticating key.
+					for owner in owners {
+						output.observations.append(DiscoObservation(peer: owner, endpoint: observed))
+					}
+					if let named = database.lookup(.nodeKey(ping.nodeKey)), owners.contains(named) {
+						output.senders.append((peer: named, key: header.senderPublicKey))
+					}
+				}
 				// DX5, Go's lastGotPingTxID: the same transaction from the same source is
-				// a duplicate or a replay and gets no second Pong.
-				guard !isRepeatedPing(DiscoTransaction(ping.transactionID), from: observed, peer: peer.id)
-				else { return }
+				// a duplicate or a replay and gets no second Pong. With a shared key,
+				// Go stops at the first owner that has already seen it.
+				for owner in owners
+				where isRepeatedPing(DiscoTransaction(ping.transactionID), from: observed, peer: owner) {
+					return
+				}
 				endpoint = observed
 			case .relay:
 				// Approved D10 correction: Go encodes the receiving DERP region as a
@@ -237,29 +261,39 @@ struct DiscoExchange<C: Clock<Duration>>: ~Copyable, Sendable {
 				throw .wire(error)
 			}
 			let transaction = DiscoTransaction(pong.transactionID)
-			if let ping = pings[transaction], ping.peer == peer.id {
+			// Go asks each owner of a shared key in turn; the transaction names one.
+			let sentBy = { (peer: Transport::PeerID) in relayed.map { $0 == peer } ?? owners.contains(peer) }
+			if let ping = pings[transaction], sentBy(ping.peer) {
 				pings.removeValue(forKey: transaction)
+				if identified == nil, case .udp(let observed) = source.endpoint {
+					output.senders.append((peer: ping.peer, key: header.senderPublicKey))
+					output.observations.append(DiscoObservation(peer: ping.peer, endpoint: observed))
+				}
 				output.pingReplies.append(
 					DiscoPingReply(
 						request: ping.request,
-						peer: peer.id,
+						peer: ping.peer,
 						path: ping.path,
 						latency: ping.sent.duration(to: clock.now)
 					)
 				)
 				return
 			}
-			guard let probe = pending[transaction], probe.peer == peer.id else { return }
+			guard let probe = pending[transaction], sentBy(probe.peer) else { return }
 			// DX4: as Go's handlePongConnLocked, a Pong that arrived over DERP is no
 			// evidence that a UDP path works. The probe stays pending for the UDP reply.
 			guard !source.endpoint.isRelay else { return }
 			pending.removeValue(forKey: transaction)
-			current[peer.id]?.removeValue(forKey: probe.endpoint)
-			if current[peer.id]?.isEmpty == true { current.removeValue(forKey: peer.id) }
+			if identified == nil, case .udp(let observed) = source.endpoint {
+				output.senders.append((peer: probe.peer, key: header.senderPublicKey))
+				output.observations.append(DiscoObservation(peer: probe.peer, endpoint: observed))
+			}
+			current[probe.peer]?.removeValue(forKey: probe.endpoint)
+			if current[probe.peer]?.isEmpty == true { current.removeValue(forKey: probe.peer) }
 			if let deadline = probe.deadline, clock.now >= deadline { return }
 			output.pongs.append(
 				DiscoPong(
-					peer: peer.id,
+					peer: probe.peer,
 					endpoint: probe.endpoint,
 					transport: source.transport,
 					observedSource: pong.source,

@@ -37,6 +37,9 @@ runner = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(runner)
 
 
+# A suite with no checks of its own verifies only the shared provider objects.
+PROVIDER_ONLY = "provider-only"
+
 class CompilerWrapperTests(unittest.TestCase):
     def test_only_basiccontainers_loses_thread_instrumentation(self):
         for module in ["BasicContainers", "SerializationJSON", "Control", "DERP", "Dataplane", "ControlNative", "DERPNative", "DataplaneNative", "TransportNative", "JSONSupportTests", "NewCodableMacros",
@@ -125,8 +128,8 @@ class SanitizerRunnerTests(unittest.TestCase):
             options = []
             if suite in ADAPTER_SUITES:
                 options = ["--package-path", str((adapter / ADAPTER_SUITES[suite]).resolve())]
-            elif suite == "runtime":
-                options = ["--package-path", str(root / suite), "--upstream-suite", suite]
+            elif suite == "unknown":
+                options = ["--package-path", str(root / "Validation/Unknown")]
             elif suite == "benchmarks":
                 options = ["--package-path", str(root / "Benchmarks")]
             elif suite == "interop":
@@ -163,7 +166,7 @@ class SanitizerRunnerTests(unittest.TestCase):
 
     @patch.dict(os.environ, {"SWIFT_TAILSCALE_JOBS": "1"})
     def test_routine_suites_allow_prebuilts_and_keep_runtime_verification(self):
-        for suite in ["project", "runtime", "interop", "benchmarks", *ADAPTER_SUITES, "urlsession-examples", "proxy-consumer"]:
+        for suite in ["project", "interop", "benchmarks", *ADAPTER_SUITES, "urlsession-examples", "proxy-consumer"]:
             with self.subTest(suite=suite):
                 result, calls, checks = self.run_runner(suite=suite)
                 self.assertEqual(result, 0)
@@ -174,7 +177,7 @@ class SanitizerRunnerTests(unittest.TestCase):
                 self.assertEqual(command[command.index("--jobs") + 1], "1")
                 if suite != "interop":
                     self.assertIn("--no-parallel", command)
-                self.assertEqual("-DSWIFT_TAILSCALE_TSAN" in command, suite != "runtime")
+                self.assertIn("-DSWIFT_TAILSCALE_TSAN", command)
                 self.assertIn("SWIFT_EXEC", calls[0].kwargs["env"])
                 self.assertEqual(len(checks), 1)
                 expected = ("project" if suite == "benchmarks" else "adapter-validation"
@@ -220,11 +223,10 @@ class SanitizerRunnerTests(unittest.TestCase):
         self.assertEqual(command[command.index('--configuration') + 1], 'release')
         self.assertEqual(checks[0].kwargs['interop_product'], 'ControlMapInterop')
 
-    def test_project_proof_cannot_bypass_its_instrumentation_checks(self):
-        for suite in ["project", *ADAPTER_SUITES, "urlsession-examples", "proxy-consumer"]:
-            with self.subTest(suite=suite), self.assertRaises(SystemExit) as error:
-                self.run_runner(["--upstream-suite", "runtime"], suite=suite)
-            self.assertEqual(error.exception.code, 2)
+    def test_packages_without_instrumentation_checks_are_rejected(self):
+        with self.assertRaises(SystemExit) as error:
+            self.run_runner(suite="unknown")
+        self.assertEqual(error.exception.code, 2)
 
     def test_benchmark_reference_tests_use_the_instrumented_root_cache(self):
         result, calls, checks = self.run_runner(suite="benchmarks")
@@ -296,7 +298,6 @@ class SanitizerRunnerTests(unittest.TestCase):
             objects = {
                 "BasicContainers": "_HTable+Bitmap.swift.o",
                 "SerializationJSON": "JSONParserDeserializer.swift.o",
-                "SerializationRegressionTests": "RegressionTests.swift.o",
             }
             records = []
             for module, filename in objects.items():
@@ -313,12 +314,12 @@ class SanitizerRunnerTests(unittest.TestCase):
                 return "" if "BasicContainers.build" in str(command[-1]) else "U __tsan_read8"
 
             # A host SwiftSyntax prebuilt supplies no local source objects.
-            # The runtime and its tests must still contain sanitizer calls.
+            # The provider runtime must still contain sanitizer calls.
             with patch.object(runner.subprocess, "check_output", side_effect=symbols):
-                runner.check_instrumentation(scratch, log, suite="runtime", output=io.StringIO())
+                runner.check_instrumentation(scratch, log, suite=PROVIDER_ONLY, output=io.StringIO())
             with patch.object(runner.subprocess, "check_output", return_value=""):
                 with self.assertRaisesRegex(ValueError, "Unexpected TSan instrumentation.*SerializationJSON"):
-                    runner.check_instrumentation(scratch, log, suite="runtime", output=io.StringIO())
+                    runner.check_instrumentation(scratch, log, suite=PROVIDER_ONLY, output=io.StringIO())
 
 
     def test_dequemodule_omission_requires_its_trait_and_keeps_collections_instrumented(self):
@@ -327,7 +328,6 @@ class SanitizerRunnerTests(unittest.TestCase):
             objects = {
                 "BasicContainers": "_HTable+Bitmap.swift.o",
                 "SerializationJSON": "JSONParserDeserializer.swift.o",
-                "SerializationRegressionTests": "RegressionTests.swift.o",
                 "DequeModule": "RigidDeque+Consumption.swift.o",
                 "ContainersPreview": "BidirectionalContainer.swift.o",
             }
@@ -352,15 +352,15 @@ class SanitizerRunnerTests(unittest.TestCase):
                 return "" if any(name + ".build" in str(command[-1]) for name in stripped) else "U __tsan_read8"
 
             with patch.object(runner.subprocess, "check_output", side_effect=symbols):
-                runner.check_instrumentation(scratch, write("UnstableContainersPreview"), suite="runtime",
+                runner.check_instrumentation(scratch, write("UnstableContainersPreview"), suite=PROVIDER_ONLY,
                                              output=io.StringIO())
                 with self.assertRaisesRegex(ValueError, "Out-of-scope"):
-                    runner.check_instrumentation(scratch, write(None), suite="runtime", output=io.StringIO())
+                    runner.check_instrumentation(scratch, write(None), suite=PROVIDER_ONLY, output=io.StringIO())
             # Omitting more of Collections than DequeModule must fail the object check.
             stripped.add("ContainersPreview")
             with patch.object(runner.subprocess, "check_output", side_effect=symbols):
                 with self.assertRaisesRegex(ValueError, "Unexpected TSan instrumentation.*ContainersPreview"):
-                    runner.check_instrumentation(scratch, write("UnstableContainersPreview"), suite="runtime",
+                    runner.check_instrumentation(scratch, write("UnstableContainersPreview"), suite=PROVIDER_ONLY,
                                                  output=io.StringIO())
 
 
@@ -370,7 +370,6 @@ class SanitizerRunnerTests(unittest.TestCase):
             objects = {
                 "BasicContainers": "_HTable+Bitmap.swift.o",
                 "SerializationJSON": "JSONParserDeserializer.swift.o",
-                "SerializationRegressionTests": "RegressionTests.swift.o",
                 "DequeModule": "RigidDeque+Consumption.swift.o",
             }
             for module, filename in objects.items():
@@ -387,7 +386,6 @@ class SanitizerRunnerTests(unittest.TestCase):
             log = scratch / "compiler-invocations.jsonl"
             log.write_text("\n".join(json.dumps(item) for item in [
                 record("BasicContainers", True), record("SerializationJSON", False),
-                record("SerializationRegressionTests", False),
                 record("DequeModule", True), record("DequeModule", False),
             ]))
 
@@ -395,13 +393,33 @@ class SanitizerRunnerTests(unittest.TestCase):
                 return "" if "BasicContainers.build" in str(command[-1]) else "U __tsan_read8"
 
             with patch.object(runner.subprocess, "check_output", side_effect=symbols):
-                runner.check_instrumentation(scratch, log, suite="runtime", output=io.StringIO())
+                runner.check_instrumentation(scratch, log, suite=PROVIDER_ONLY, output=io.StringIO())
             with patch.object(runner.subprocess, "check_output",
                               side_effect=lambda command, **kwargs: "" if any(
                                   name in str(command[-1]) for name in ["BasicContainers.build", "DequeModule.build"])
                               else "U __tsan_read8"):
                 with self.assertRaisesRegex(ValueError, "Unexpected TSan instrumentation.*DequeModule"):
-                    runner.check_instrumentation(scratch, log, suite="runtime", output=io.StringIO())
+                    runner.check_instrumentation(scratch, log, suite=PROVIDER_ONLY, output=io.StringIO())
+
+    def test_basiccontainers_omission_is_required_only_when_it_was_compiled(self):
+        with tempfile.TemporaryDirectory() as directory:
+            scratch = Path(directory)
+            target = scratch / "SerializationJSON.build/JSONParserDeserializer.swift.o"
+            target.parent.mkdir()
+            target.touch()
+            log = scratch / "compiler-invocations.jsonl"
+            log.write_text(json.dumps({"module": "SerializationJSON", "requested": ["thread"],
+                                       "effective": ["thread"], "omitted": [], "condition": None}))
+            # A cold shared cache for an adapter whose graph never reaches BasicContainers.
+            with patch.object(runner.subprocess, "check_output", return_value="U __tsan_read8"):
+                runner.check_instrumentation(scratch, log, suite=PROVIDER_ONLY, output=io.StringIO())
+            # BasicContainers objects without a logged omission were compiled some other way.
+            stray = scratch / "BasicContainers.build/_HTable+Bitmap.swift.o"
+            stray.parent.mkdir()
+            stray.touch()
+            with patch.object(runner.subprocess, "check_output", return_value=""):
+                with self.assertRaisesRegex(ValueError, "Missing BasicContainers instrumentation omission"):
+                    runner.check_instrumentation(scratch, log, suite=PROVIDER_ONLY, output=io.StringIO())
 
 
 if __name__ == "__main__":

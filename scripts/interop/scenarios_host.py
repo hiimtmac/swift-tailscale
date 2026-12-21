@@ -708,6 +708,8 @@ EXIT_SUITE = 'TailscaleProxyTests.ExitNodeAcceptanceTests'
 # the private namespaces.
 PUBLIC4, PUBLIC6 = '203.0.113.80', '2001:db8::80'
 EXITS = {'exit-a': 1, 'exit-b': 2}
+# The name the suite resolves with no exit node selected, which only the host resolver is asked for.
+OFF_NAME = 'off.exit.test'
 EXIT_POLICY = {'acls': [{'action': 'accept', 'src': ['*'], 'dst': ['*:*']},
                         {'action': 'accept', 'src': ['*'], 'dst': ['autogroup:internet:*']}]}
 
@@ -805,12 +807,18 @@ def exit_node_fixture(fixture_path, control_port):
 def summarize_exit(work):
     """Checks the evidence the Swift suite cannot see: egress and DNS sources."""
     internet = [json.loads(line) for line in (work / 'internet.jsonl').read_text().splitlines()]
-    trap = (work / 'host-resolver.jsonl').read_text().splitlines() if (work / 'host-resolver.jsonl').exists() else []
+    trap = read_trap(work)
     result = json.loads((work / 'swift-result.json').read_text())
     sources = {kind: sorted({entry['peer'] for entry in internet if entry['kind'] == kind})
                for kind in ('http', 'udp', 'dns')}
-    if trap:
-        raise RuntimeError(f'the Swift node used the host resolver: {trap}')
+    # Without an exit node, a name no DNS route covers falls back to the host
+    # resolver, as in Go (D2); the suite asks for off.exit.test only then, which
+    # control's search domain (registration.test) also extends.
+    # With an exit node selected, nothing may reach the host resolver (EX3).
+    leaked = [entry for entry in trap
+              if entry.get('name') != OFF_NAME and not str(entry.get('name')).startswith(OFF_NAME + '.')]
+    if leaked or not trap:
+        raise RuntimeError(f'expected host-resolver queries for {OFF_NAME} only: {trap}')
     exit_a = {'10.90.1.2', 'fd90:1::2'}
     exit_b = {'10.90.2.2', 'fd90:2::2'}
     if not set(sources['http']) <= exit_a | exit_b or not set(sources['http']) & exit_a:
@@ -821,6 +829,12 @@ def summarize_exit(work):
         raise RuntimeError(f"expected the {work.name} path to exit-a, observed {result.get('path')}")
     return {'scenario': work.name, 'egress_sources': sources, 'host_resolver_queries': len(trap),
             'swift': result, 'artifacts': str(work)}
+
+
+def read_trap(work):
+    """The host-resolver trap's records."""
+    path = work / 'host-resolver.jsonl'
+    return [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
 
 
 # Services in the internet namespace (run as root inside it).
@@ -916,7 +930,7 @@ def serve_internet(argv):
 
 @internal('exit-node-trap')
 def serve_trap(argv):
-    """Records any DNS query sent to the host stub resolver's address."""
+    """Records every DNS query sent to the host stub resolver's address and denies it (NXDOMAIN)."""
     log_path, = argv
     log = open(log_path, 'a', buffering=1)
 
@@ -925,7 +939,11 @@ def serve_trap(argv):
         sock.bind(('127.0.0.53', 53))
         while True:
             data, peer = sock.recvfrom(4096)
-            log.write(json.dumps({'proto': 'udp', 'peer': peer[0], 'time': time.time(), 'bytes': data.hex()}) + '\n')
+            answer = dns_answer(data, {})
+            log.write(json.dumps({'proto': 'udp', 'peer': peer[0], 'time': time.time(), 'bytes': data.hex(),
+                                  'name': answer[1] if answer else None}) + '\n')
+            if answer:
+                sock.sendto(answer[0], peer)
 
     def tcp():
         server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -1034,10 +1052,10 @@ async def bridge(reader, writer, connect):
 
 
 class Exit:
-    """One userspace tailscaled exit node in its namespace."""
+    """One userspace tailscaled node in its namespace: an exit node unless `up_args` say otherwise."""
 
-    def __init__(self, harness, name):
-        self.harness, self.name, self.process = harness, name, None
+    def __init__(self, harness, name, up_args=('--advertise-exit-node',)):
+        self.harness, self.name, self.process, self.up_args = harness, name, None, up_args
         self.directory = harness.work / name
         self.directory.mkdir(exist_ok=True)
         os.chown(self.directory, harness.uid, harness.gid)
@@ -1062,7 +1080,7 @@ class Exit:
         wait_for(lambda: self.socket.exists(), [self.process], what=f'{self.name} socket')
         self.cli('up', f'--login-server=https://localhost:{self.harness.control_port}',
                  f'--authkey={(self.harness.fixture / "auth.key").read_text().strip()}',
-                 '--advertise-exit-node', f'--hostname={self.name}', '--timeout=60s')
+                 *self.up_args, f'--hostname={self.name}', '--timeout=60s')
 
     def cli(self, *args):
         holder = self.harness.topology.holders[self.name].pid

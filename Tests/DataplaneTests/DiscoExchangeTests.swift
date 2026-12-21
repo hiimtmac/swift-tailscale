@@ -688,3 +688,139 @@ extension DiscoExchangeTests {
 		return result.toPeers.batches.count
 	}
 }
+
+// Go v1.106.3 magicsock: several nodes may hold one disco key (`nodesOfDisco`,
+// `forEachEndpointWithDiscoKey`); tailscale-rs #578 found such tailnets.
+extension DiscoExchangeTests {
+	/// Two peers that control reports with the same disco key.
+	private static func addSharedKeyPeers(
+		key: DiscoPublicKey,
+		to database: inout PeerDatabase
+	) throws -> (first: Control::Node, second: Control::Node) {
+		var first = try Control::Node.peerNode(2)
+		first.discoKey = key
+		var second = try Control::Node.peerNode(3)
+		second.discoKey = key
+		database.upsert(first)
+		database.upsert(second)
+		return (first, second)
+	}
+
+	@Test("A shared key's UDP Ping is a candidate for every owner; its node key names the sender (Go handlePingLocked)")
+	func sharedKeyPing() throws {
+		let remote = DiscoKeyPair()
+		let local = DiscoKeyPair()
+		let localPublic = local.publicKey
+		var database = PeerDatabase()
+		let (first, second) = try Self.addSharedKeyPeers(key: remote.publicKey, to: &database)
+		let firstLookup = database.lookup(.nodeKey(first.key))
+		let firstID = try #require(firstLookup)
+		let secondLookup = database.lookup(.nodeKey(second.key))
+		let secondID = try #require(secondLookup)
+		#expect(database.lookup(.discoKey(remote.publicKey)) == nil)
+		var exchange = DiscoExchange(key: local, nodeKey: NodePrivateKey().publicKey, clock: PeerManualClock())
+		// A node key that holds the disco key names the sender; any other names no one.
+		for (claimed, sender, transaction) in [
+			(second.key, Optional(secondID), UInt8(1)),
+			(NodePrivateKey().publicKey, nil, 2),
+		] {
+			var output = DiscoExchangeResult()
+			try exchange.receive(
+				Self.seal(Self.pingBody(node: claimed, transaction: transaction), from: remote, to: localPublic),
+				from: .init(transport: udp, endpoint: .udp(address)),
+				udpTransport: udp,
+				relayRegion: nil,
+				database: database,
+				into: &output
+			)
+			#expect(output.toPeers.batches.count == 1)
+			#expect(Set(output.observations.map(\.peer)) == [firstID, secondID])
+			#expect(output.senders.map(\.peer) == (sender.map { [$0] } ?? []))
+		}
+		// DX5: the last transaction again from the same source gets no second Pong.
+		var repeated = DiscoExchangeResult()
+		try exchange.receive(
+			Self.seal(Self.pingBody(node: second.key, transaction: 2), from: remote, to: localPublic),
+			from: .init(transport: udp, endpoint: .udp(address)),
+			udpTransport: udp,
+			relayRegion: nil,
+			database: database,
+			into: &repeated
+		)
+		let unanswered = repeated.toPeers.batches.isEmpty
+		#expect(unanswered)
+	}
+
+	@Test("A shared key's Pong reaches the owner that sent the transaction")
+	func sharedKeyPong() throws {
+		let remote = DiscoKeyPair()
+		let local = DiscoKeyPair()
+		let localPublic = local.publicKey
+		var database = PeerDatabase()
+		let (_, second) = try Self.addSharedKeyPeers(key: remote.publicKey, to: &database)
+		let secondLookup = database.lookup(.nodeKey(second.key))
+		let secondID = try #require(secondLookup)
+		var exchange = DiscoExchange(key: local, nodeKey: NodePrivateKey().publicKey, clock: PeerManualClock())
+		let probe = try exchange.ping(to: secondID, endpoint: address, database: database, discoveryRound: 1)
+		let opened = try Self.openPacket(probe, using: remote.privateKey)
+		let transaction = try Plaintext(opened.span).ping().transactionID
+		var unknown = DiscoExchangeResult()
+		try exchange.receive(
+			Self.seal(Self.pongBody(transaction: .init(repeating: 9)), from: remote, to: localPublic),
+			from: .init(transport: udp, endpoint: .udp(address)),
+			udpTransport: udp,
+			relayRegion: nil,
+			database: database,
+			into: &unknown
+		)
+		#expect(unknown.pongs.isEmpty && unknown.senders.isEmpty && unknown.observations.isEmpty)
+		var output = DiscoExchangeResult()
+		try exchange.receive(
+			Self.seal(Self.pongBody(transaction: transaction), from: remote, to: localPublic),
+			from: .init(transport: udp, endpoint: .udp(address)),
+			udpTransport: udp,
+			relayRegion: nil,
+			database: database,
+			into: &output
+		)
+		#expect(output.pongs.map(\.peer) == [secondID])
+		#expect(output.senders.map(\.peer) == [secondID])
+		#expect(output.observations.map(\.peer) == [secondID])
+	}
+
+	@Test("A relayed message under a shared key belongs to the relaying owner")
+	func sharedKeyRelay() throws {
+		let remote = DiscoKeyPair()
+		let local = DiscoKeyPair()
+		let localPublic = local.publicKey
+		var database = PeerDatabase()
+		let (first, _) = try Self.addSharedKeyPeers(key: remote.publicKey, to: &database)
+		let firstLookup = database.lookup(.nodeKey(first.key))
+		let firstID = try #require(firstLookup)
+		var exchange = DiscoExchange(key: local, nodeKey: NodePrivateKey().publicKey, clock: PeerManualClock())
+		let body = try Self.callMeMaybeBody([address])
+		var output = DiscoExchangeResult()
+		try exchange.receive(
+			Self.seal(body, from: remote, to: localPublic),
+			from: .init(transport: relay, endpoint: .relay(first.key)),
+			udpTransport: udp,
+			relayRegion: 1,
+			database: database,
+			into: &output
+		)
+		#expect(output.senders.map(\.peer) == [firstID])
+		#expect(output.observations.isEmpty)
+		// A relay that holds no such key is not one of the owners.
+		#expect(throws: DiscoExchangeError.wrongPeer) {
+			var ignored = DiscoExchangeResult()
+			try exchange.receive(
+				Self.seal(body, from: remote, to: localPublic),
+				from: .init(transport: relay, endpoint: .relay(NodePrivateKey().publicKey)),
+				udpTransport: udp,
+				relayRegion: 1,
+				database: database,
+				into: &ignored
+			)
+		}
+	}
+}

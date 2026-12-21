@@ -162,7 +162,18 @@ package actor UserspaceStack: NetStack {
 		)
 	}
 
+	/// Replaces the interface addresses; the stack then has no Tailscale
+	/// Service addresses.
 	package func setAddresses(_ addresses: [IPAddress]) async throws(NetstackError) {
+		try await setAddresses(addresses, services: [:])
+	}
+
+	/// Replaces the interface addresses and the Tailscale Service addresses,
+	/// each with its Service's name (see ``TCPCatchAllScope/service(_:port:)``).
+	package func setAddresses(
+		_ addresses: [IPAddress],
+		services: [IPAddress: String]
+	) async throws(NetstackError) {
 		while !canSubmitCommand {
 			guard !Task.isCancelled else { throw .cancelled }
 			guard !closed else { throw .closed }
@@ -179,7 +190,7 @@ package actor UserspaceStack: NetStack {
 		let (response, completion) = AsyncStream<NetstackError?>.makeStream(
 			bufferingPolicy: .bufferingNewest(1)
 		)
-		commands.append(AddressCommand(addresses: addresses, completion: completion))
+		commands.append(AddressCommand(addresses: addresses, services: services, completion: completion))
 		wake?.yield()
 		var iterator = response.makeAsyncIterator()
 		let result = await iterator.next()
@@ -381,6 +392,7 @@ package actor UserspaceStack: NetStack {
 		for command in pending {
 			do {
 				try interface.setAddresses(command.addresses)
+				interface.setServiceAddresses(command.services)
 				command.completion.yield(nil)
 			} catch {
 				command.completion.yield(error)
@@ -393,5 +405,6 @@ package actor UserspaceStack: NetStack {
 
 private struct AddressCommand {
 	let addresses: [IPAddress]
+	let services: [IPAddress: String]
 	let completion: AsyncStream<NetstackError?>.Continuation
 }

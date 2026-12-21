@@ -55,6 +55,7 @@ Each guide begins with the problem and a mental model, then describes this repos
 
 - <doc:RunningANode>
 - <doc:NodeSockets>
+- <doc:HostingServices>
 - <doc:NodeQueries>
 - <doc:ResolvingNames>
 - <doc:NodeShutdown>

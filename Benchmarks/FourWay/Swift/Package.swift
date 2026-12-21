@@ -18,7 +18,7 @@ let package = Package(
 		// macOS local-fixture trust only (Driver.swift); already pinned through swift-tailscale.
 		.package(url: "https://github.com/apple/swift-nio-ssl.git", from: "2.37.6"),
 		// Development-only in-process sampler; serves only when PROFILE_RECORDER_SERVER_URL_PATTERN is set.
-		.package(url: "https://github.com/apple/swift-profile-recorder.git", exact: "0.3.24"),
+		.package(url: "https://github.com/apple/swift-profile-recorder.git", exact: "0.3.27"),
 		.package(url: "https://github.com/apple/swift-log.git", from: "1.16.2"),
 	],
 	targets: [

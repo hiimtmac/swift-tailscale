@@ -3,7 +3,7 @@
 
 The swiftbuild backend needs separate debug/release build state as well as
 output folders. Native SwiftPM already preserves both configurations in its
-upstream-suite directories. Profiles separate testability and instrumentation;
+scratch directories. Profiles separate testability and instrumentation;
 source and dependency changes remain the build system's responsibility.
 """
 import argparse
@@ -89,7 +89,7 @@ def refresh_resolution(path, reviewed, *, manifest_changed=False):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('package', choices=['root', 'packages', 'interop', 'fuzzing', 'runtime'])
+    parser.add_argument('package', choices=['root', 'packages', 'interop', 'fuzzing'])
     parser.add_argument('profile', choices=['build', 'test', 'asan', 'fuzz'])
     parser.add_argument('--configuration', choices=['debug', 'release'], default='debug')
     args = parser.parse_args()

@@ -45,9 +45,9 @@ class ValidationCacheTests(unittest.TestCase):
 
     def test_configuration_and_toolchain_isolation(self):
         with patch('validation_cache.compiler_key', return_value='compiler-a'):
-            paths = {cache_path(package, profile) for package in ['root', 'interop', 'fuzzing', 'runtime']
+            paths = {cache_path(package, profile) for package in ['root', 'interop', 'fuzzing']
                      for profile in ['build', 'test', 'asan', 'fuzz']}
-            self.assertEqual(len(paths), 16)
+            self.assertEqual(len(paths), 12)
             original = cache_path('root', 'test')
             self.assertEqual(original, cache_path('root', 'test'))
         with patch('validation_cache.compiler_key', return_value='compiler-b'):

@@ -79,7 +79,8 @@ extension PeerRuntime {
 	) -> [PathDiscoveryDatagram] where Address == DiscoAddress {
 		guard let entry = database.get(.id(peer)) else { return [] }
 		let node = PeerNode(entry.node)
-		guard node.discoKey != nil else { return [] }
+		// Go's `discoPing` fails at once for an expired peer: nothing is sent.
+		guard node.discoKey != nil, !node.node.expired else { return [] }
 		var targets: [(DiscoPingPath, UnderlayDestination<DiscoAddress>)] = []
 		if let region = node.derpRegion, let relay = derpTransports[region] {
 			targets.append((.relay(region: region), .init(transport: relay, endpoint: .relay(node.node.key))))

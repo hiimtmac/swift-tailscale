@@ -70,7 +70,7 @@ extension TailscaleNode {
 				peer: info,
 				ipv4: ipv4 && exitRoute.ipv4,
 				ipv6: ipv6 && exitRoute.ipv6,
-				nameResolution: ExitNodeNameResolution(ExitNodeDNSPlan(snapshot: snapshot, exitNode: node).mode)
+				nameResolution: ExitNodeNameResolution(DNSPlan(snapshot: snapshot, exitNodeID: id).mode)
 			)
 		)
 	}
@@ -93,7 +93,7 @@ extension TailscaleNode {
 extension ExitNodeNameResolution {
 	init(_ source: ResolverSource) {
 		switch source {
-		case .exitNode: self = .exitNode
+		case .exitNode, .wireGuardExitNode: self = .exitNode
 		case .controlResolvers: self = .controlResolvers
 		case .fallbackResolvers: self = .fallbackResolvers
 		case .none: self = .unavailable

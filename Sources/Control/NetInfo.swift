@@ -7,7 +7,7 @@ import JSONSupport
 package import Serialization
 package import SerializationJSON
 
-package struct NetInfo: ControlRecord, Sendable {
+package struct NetInfo: ControlRecord, Equatable, Sendable {
 	package var mappingVariesByDestIp: Bool? = nil
 	package var hairPinning: Bool? = nil
 	package var workingIpv6: Bool? = nil

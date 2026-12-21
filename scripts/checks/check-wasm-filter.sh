@@ -9,7 +9,7 @@ fi
 
 # Ordinary Wasm intentionally does not enable Embedded. Select the SDK variant
 # directory containing swift-sdk.json, not the enclosing artifact bundle.
-: "${SWIFT_WASM_SDK:?Set SWIFT_WASM_SDK to the wasm32-unknown-wasip1 directory of the official Swift 6.4.3 Wasm SDK}"
+: "${SWIFT_WASM_SDK:?Set SWIFT_WASM_SDK to the wasm32-unknown-wasip1 directory of the official Swift 6.4.4 Wasm SDK}"
 [[ -f "$SWIFT_WASM_SDK/swift-sdk.json" ]] || {
   echo 'Missing Swift Wasm SDK variant metadata.' >&2
   exit 1

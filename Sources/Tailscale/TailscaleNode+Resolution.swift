@@ -2,16 +2,22 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 extension TailscaleNode {
-	/// Resolves numeric addresses and current tailnet node names without host
-	/// DNS or system configuration. Full names and names relative to this
-	/// node's tailnet suffix are case-insensitive, with one optional trailing
-	/// dot. Like Go's embedded dialer, short names work independently of the
-	/// tailnet's system MagicDNS setting.
+	/// Resolves `hostname` as Go's tsnet dialer does, without system DNS
+	/// configuration. Numeric addresses and current tailnet node names are
+	/// answered locally: full names and names relative to this node's tailnet
+	/// suffix are case-insensitive, with one optional trailing dot, and short
+	/// names work independently of the tailnet's MagicDNS setting. Tailnet
+	/// names never leave the node.
 	///
-	/// While ``NodePreferences/exitNodeID`` selects an exit node, other names
-	/// go to the resolvers Go chooses for it, reached through the tailnet,
-	/// never the host's resolver; see <doc:ResolvingNames>. Tailnet names are
-	/// never sent there.
+	/// Other names follow the tailnet's DNS policy: control's search domains,
+	/// then its split-DNS routes and default resolvers, reached over the
+	/// tailnet when a tailnet node or accepted subnet route covers a
+	/// resolver's address and over the host's network otherwise. A name no
+	/// route covers, whose queries all failed, goes to the host's own
+	/// resolver, which returns one address of either family. While
+	/// ``NodePreferences/exitNodeID`` selects an exit node, names go to the
+	/// resolvers Go chooses for it, through the tailnet, and never to the
+	/// host's resolver. See <doc:ResolvingNames>.
 	///
 	/// Waits for the first netmap; cancellation affects only this caller.
 	/// Unknown names and unavailable address families throw `nameNotFound`; a
@@ -28,9 +34,10 @@ extension TailscaleNode {
 	}
 
 	/// The addresses `hostname` resolves to: one, or with `bothFamilies` and
-	/// `.any` a public name's first address of each family the exit node
-	/// routes, IPv6 first, which the hostname dial races. A tailnet name gives
-	/// one address, as Go's dialer resolves it. `resolve` takes the first.
+	/// `.any` a name's first address of each family (with an exit node, each
+	/// family it routes), IPv6 first, which the hostname dial races. A tailnet
+	/// name gives one address, as Go's dialer resolves it. `resolve` takes the
+	/// first.
 	func resolveCandidates(
 		_ hostname: String,
 		family: IPAddressFamily,
@@ -52,12 +59,7 @@ extension TailscaleNode {
 				// Tailnet names never leave the node, even in a family they lack.
 				return candidates.compactMap(\.self)
 			}
-			// Other names go through a selected exit node only.
-			guard configuration.preferences.selectedExitNodeID != nil else { throw .nameNotFound }
-			let all = bothFamilies && family == .any
-			let addresses = try await resolvePublic(hostname, family: family, all: all)
-			// Go's netx.RaceDial interleaves IPv6 first.
-			return all ? addresses.filter { !$0.isIPv4 } + addresses.filter(\.isIPv4) : addresses
+			return try await resolveName(hostname, family: family, all: bothFamilies && family == .any)
 		}
 		guard family.accepts(address) else { throw .nameNotFound }
 		return [address]

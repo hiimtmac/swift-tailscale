@@ -7,7 +7,7 @@ import JSONSupport
 package import Serialization
 package import SerializationJSON
 
-package struct Location: ControlRecord, Sendable {
+package struct Location: ControlRecord, Equatable, Sendable {
 	package var country: String = ""
 	package var countryCode: String = ""
 	package var city: String = ""

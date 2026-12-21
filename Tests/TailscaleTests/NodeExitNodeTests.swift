@@ -116,6 +116,7 @@ actor ExitFakeServices: NodeServices {
 	func networkMeasurement() async throws(NodeError) -> NodeNetworkMeasurement { throw .stopped }
 	func restart(_ reason: NodeRestart) {}
 	func droppedInboundPackets() async -> UInt64 { 0 }
+	nonisolated func advertiseServices(hash: String) {}
 
 	/// Runs `body` with a node using these services and, unless `receive` is
 	/// false, the exit-node fixture map.
@@ -128,6 +129,8 @@ actor ExitFakeServices: NodeServices {
 	) async throws {
 		let node = try TailscaleNode(configuration: configuration)
 		let snapshot = try snapshot ?? NetmapSnapshot.exitNodeFixture()
+		// Names no tailnet route covers never reach the test host's resolver.
+		await node.useHostAddressLookup { _ in nil }
 		try await withThrowingTaskGroup(of: Void.self) { group in
 			defer { group.cancelAll() }
 			group.addTask {

@@ -34,7 +34,8 @@ extension TailscaleNode {
 				oldNodeKey: oldNodeKey,
 				clock: clock,
 				trustRoots: trustRoots,
-				controlAddress: controlAddress
+				controlAddress: controlAddress,
+				servicesHash: serviceHosting.services.servicesHash
 			)
 			services = runtime
 			endRestart()
@@ -100,6 +101,8 @@ actor NodeRuntime<C: Clock<Duration>>: NodeServices {
 	private let stun: STUNRuntime<C>
 	private let checks: NetworkCheckRuntime<C>
 	private let unixTime: @Sendable () -> Duration
+	/// Go's backend `keyExpired`, judged on each delivered map.
+	private var selfKey = SelfKeyExpiry()
 	private let oldNodeKey: NodePublicKey?
 	/// Why this runtime ended early so its owner can start a replacement.
 	private(set) var restartReason: NodeRestart?
@@ -112,6 +115,9 @@ actor NodeRuntime<C: Clock<Duration>>: NodeServices {
 	/// Control accepted this runtime's node key. A later expiry is a new one, so
 	/// the key is regenerated again; only an immediate repeat is terminal.
 	private var registered = false
+	/// The newest Services hash for control (`advertiseServices(hash:)`).
+	private let servicesHashes: AsyncStream<String>
+	private let servicesHashUpdates: AsyncStream<String>.Continuation
 
 	init(
 		configuration: NodeConfiguration,
@@ -120,7 +126,8 @@ actor NodeRuntime<C: Clock<Duration>>: NodeServices {
 		oldNodeKey: NodePublicKey? = nil,
 		clock: C,
 		trustRoots: NIOSSLTrustRoots,
-		controlAddress: SocketAddress?
+		controlAddress: SocketAddress?,
+		servicesHash: String = ""
 	) {
 		self.configuration = configuration
 		self.authKey = authKey
@@ -136,10 +143,13 @@ actor NodeRuntime<C: Clock<Duration>>: NodeServices {
 		)
 		// Go reports a selected exit node in Hostinfo from the first request.
 		request.hostInfo?.exitNodeId = configuration.preferences.selectedExitNodeID ?? ""
+		// Service listeners outlive a runtime restart's control session.
+		request.hostInfo?.servicesHash = servicesHash
 		// Instruments use the application's bootstrapped swift-metrics backend, read
 		// once per run; without one, `MetricsSystem.factory` discards them.
 		let control = ControlLifecycle(request: request, metrics: MetricsSystem.factory)
 		self.control = control
+		(servicesHashes, servicesHashUpdates) = AsyncStream.makeStream(bufferingPolicy: .bufferingNewest(1))
 		peers = PeerRuntime(
 			key: keys.nodeKeys.privateKey.clone(),
 			clock: clock,
@@ -323,6 +333,20 @@ actor NodeRuntime<C: Clock<Duration>>: NodeServices {
 				}
 			}
 			group.addTask {
+				// Listener scopes only queue their hash, as Go's ListenService only
+				// edits preferences; the newest one is sent from here.
+				for await hash in self.servicesHashes {
+					do throws(MapPollingError) {
+						try await self.control.updateServicesHash(hash)
+					} catch .cancelled {
+						// The runtime is ending.
+					} catch {
+						// The session closed; its reconnect registers with this hash.
+						await node.recordNetworkIssue(.service(error, in: .control))
+					}
+				}
+			}
+			group.addTask {
 				// A logout or node-key expiry ends this runtime; its owner replaces it.
 				for await _ in self.restartSignal {}
 			}
@@ -369,6 +393,10 @@ actor NodeRuntime<C: Clock<Duration>>: NodeServices {
 		guard restartReason == nil else { return }
 		restartReason = reason
 		requestRestart.finish()
+	}
+
+	nonisolated func advertiseServices(hash: String) {
+		servicesHashUpdates.yield(hash)
 	}
 
 	func droppedInboundPackets() async -> UInt64 {
@@ -428,6 +456,7 @@ actor NodeRuntime<C: Clock<Duration>>: NodeServices {
 				trustRoots: trustRoots,
 				proxies: configuration.proxyConfiguration,
 				clock: clock,
+				unixTime: unixTime,
 				onAuthorization: { response in
 					switch response {
 					case .authorized:
@@ -445,11 +474,20 @@ actor NodeRuntime<C: Clock<Duration>>: NodeServices {
 					case .keyRejected: await node.rejectAuthorization()
 					}
 				},
+				c2n: Self.c2nRouter(node: node),
 				onUpdate: { update in await self.apply(update, node: node) }
 			)
 		} catch {
 			throw .control(error)
 		}
+	}
+
+	/// The c2n handlers this node serves: Go's standard set and the
+	/// Tailscale Services it hosts.
+	private static func c2nRouter(node: TailscaleNode) -> C2NRouter {
+		var router = C2NRouter.standard
+		router.registerVIPServices { await node.serviceHosting.services }
+		return router
 	}
 
 	private func apply(
@@ -462,23 +500,31 @@ actor NodeRuntime<C: Clock<Duration>>: NodeServices {
 		// peer, rebuilt routes and the public node's indexes. The session already
 		// re-armed its watchdog and applied any dial plan it carried.
 		guard !update.response.keepAlive || update.replacesPrevious else { return true }
-		await peers.apply(update)
+		// Go's NeedsLogin while the node's own key is expired: an empty dataplane,
+		// with the control and relay connections and the network map kept.
+		let (visible, dataplane, change) = selfKey.apply(update, unixTime: unixTime())
+		await peers.apply(dataplane)
 		await relays.apply(update)
 		await stun.apply(update)
 		await checks.apply(update)
+		switch change {
+		case .expired: await node.publishAuthorization(.keyExpired)
+		case .extended(let approved): await node.publishAuthorization(approved ? .authorized : .machineApprovalRequired)
+		case nil: break
+		}
 		if let local = update.snapshot.node {
 			// Go's controlknobs follow every map that carries the self node.
 			if offload.update(UDPOffloadSwitches(node: local)) { await io?.direct.applyReceiveAggregation() }
 			// An administrator approved the device: Go reads this from the self node.
 			if local.machineAuthorized { await node.approveMachine() }
 			do {
-				try await stack.setAddresses(local.addresses.map(\.prefix.address))
+				try await stack.setAddresses(local.addresses.map(\.prefix.address), services: local.serviceAddressNames)
 			} catch {
 				await node.fail(.socket(error))
 				return false
 			}
 		}
-		await node.receive(update, stack: stack, observedAt: unixTime())
+		await node.receive(visible, stack: stack, observedAt: unixTime())
 		return !Task.isCancelled
 	}
 }

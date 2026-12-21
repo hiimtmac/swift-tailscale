@@ -10,8 +10,10 @@ the profile, pinned Go peers), starts its peers, runs the Swift side and
 leaves every log, result and provenance file under .build. `--dry-run` prints
 the build commands and stops before the first live process. `list` shows
 each scenario's prerequisites. Scenarios are defined in scenarios_peers.py
-(local Go peers), scenarios_tailnet.py (the Headscale fixture) and
-scenarios_host.py (privileged, host-network, public or credentialed runs).
+(local Go peers), scenarios_tailnet.py (the Headscale fixture),
+scenarios_host.py (privileged, host-network, public or credentialed runs),
+scenarios_dns.py (split DNS, on the host scenarios' namespace helpers) and
+scenarios_services.py (Tailscale Services on Go's testcontrol).
 A package that depends on this one registers its own scenarios by listing their
 module files in SWIFT_TAILSCALE_INTEROP_SCENARIOS (separated by the platform's
 path separator); its Makefile's `make interop` sets it.
@@ -28,8 +30,10 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import harness  # noqa: E402
 import scenarios_host  # noqa: E402,F401  (registers scenarios)
+import scenarios_dns  # noqa: E402,F401
 import scenarios_peers  # noqa: E402,F401
 import scenarios_tailnet  # noqa: E402,F401
+import scenarios_services  # noqa: E402,F401
 
 
 SCENARIO_MODULES = 'SWIFT_TAILSCALE_INTEROP_SCENARIOS'
@@ -100,7 +104,8 @@ def list_scenarios(scenarios):
             flags.append('--skip-build')
         flags += [flag[0] for flag, _ in item.options]
         print(f'{name:21} {item.summary}')
-        print(f'{"":21}   needs: {", ".join(item.requires) or "-"}; replaces {item.replaces}')
+        replaces = f'; replaces {item.replaces}' if item.replaces else ''
+        print(f'{"":21}   needs: {", ".join(item.requires) or "-"}{replaces}')
         if flags:
             print(f'{"":21}   options: {" ".join(flags)}')
 

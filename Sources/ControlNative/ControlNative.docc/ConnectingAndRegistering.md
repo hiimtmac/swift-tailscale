@@ -28,6 +28,8 @@ Any malformed record, truncated stream or failed authentication clears both ciph
 - An IP-literal URL sends no SNI, and NIOSSL verifies the certificate's IP subject alternative name against the remote address. The supplied address must therefore equal the URL's IP, or the call fails with `invalidURL`.
 - The supplied address must use the URL's port. The authority omits an explicit default port, as Rust's `url` crate does.
 
+TLS requires version 1.2 or later and keeps NIOSSL's default key exchange groups: the hybrid post-quantum X25519MLKEM768 first, then X25519, P-256 and P-384, with key shares for the first two. The hosted control plane and Headscale both choose X25519MLKEM768 under TLS 1.3, so the Noise session, whose own key exchange is classical X25519, runs inside a post-quantum outer layer. Go v1.106.5 makes the same choice deliberately: its first dial offers only hybrid groups, P-384 and P-521, and then falls back to plain HTTP and default HTTPS. Swift makes one HTTPS attempt for an `https` URL and accepts a server that only offers classical groups.
+
 ## Deadlines and cancellation
 
 One absolute deadline from an injected `Clock<Duration>` covers key discovery, upgrade, handshake and the registration request. Each stage runs in a structured task group against the remaining time, and expiry closes the connection. NIO's own connect timeout is effectively disabled and TLS shutdown uses zero delay, so the Swift clock is the only meaningful timer; tests drive it manually.

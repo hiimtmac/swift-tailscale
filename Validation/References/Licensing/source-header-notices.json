@@ -678,8 +678,6 @@
       "Validation/InteropSupport/MultiDERPInterop.swift",
       "Validation/InteropSupport/NetstackDeviceInterop.swift",
       "Validation/InteropSupport/TCPApplicationForwarder.swift",
-      "scripts/serialization/OverflowProbe.swift",
-      "scripts/serialization/RegressionTests.swift",
       "scripts/runtime/ControlEndpointCaptureProbe.swift",
       "scripts/runtime/STUNCaptureProbe.swift"
     ]

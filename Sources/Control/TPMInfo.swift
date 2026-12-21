@@ -7,7 +7,7 @@ import JSONSupport
 package import Serialization
 package import SerializationJSON
 
-package struct TPMInfo: ControlRecord, Sendable {
+package struct TPMInfo: ControlRecord, Equatable, Sendable {
 	package var manufacturer: String = ""
 	package var vendor: String = ""
 	package var model: Int64 = 0

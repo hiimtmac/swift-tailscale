@@ -19,6 +19,9 @@ import Testing
 struct ExitNodeAcceptanceTests {
 	static let environment = ProcessInfo.processInfo.environment
 	static let reporter = "egress.exit.test"
+	/// Resolved only with no exit node selected; the harness allows only this
+	/// name at the host resolver.
+	static let offName = "off.exit.test"
 	static let exitA = ["10.90.1.2", "fd90:1::2"]
 	static let exitB = ["10.90.2.2", "fd90:2::2"]
 
@@ -32,9 +35,10 @@ struct ExitNodeAcceptanceTests {
 			let a = try #require(candidates["exit-a"])
 			let b = try #require(candidates["exit-b"])
 
-			// Off: public names are not resolved and IP literals have no route.
+			// Off: IP literals have no route, and a name no DNS route covers goes
+			// to the host resolver (the harness's trap, which denies it), as in Go.
 			#expect(await node.exitNodeStatus.selection == .off)
-			await #expect(throws: NodeError.nameNotFound) { try await node.resolve(Self.reporter) }
+			await #expect(throws: NodeError.nameNotFound) { try await node.resolve(Self.offName) }
 			#expect(try await fixture.httpRemote(node, host: "203.0.113.80", within: .seconds(3)) == nil)
 
 			// Selected: names and both families leave through exit-a.
@@ -91,10 +95,10 @@ struct ExitNodeAcceptanceTests {
 			result.set("recovery-seconds", seconds)
 			#expect(recovered == Self.exitA[0])
 
-			// Deselected: back to tailnet-only resolution and no internet route.
+			// Deselected: back to the host resolver for unrouted names and no internet route.
 			try await node.updatePreferences { $0.exitNodeID = nil }
 			#expect(await node.exitNodeStatus.selection == .off)
-			await #expect(throws: NodeError.nameNotFound) { try await node.resolve(Self.reporter) }
+			await #expect(throws: NodeError.nameNotFound) { try await node.resolve(Self.offName) }
 			#expect(try await fixture.httpRemote(node, host: "203.0.113.80", within: .seconds(3)) == nil)
 			try await node.updatePreferences { $0.exitNodeID = a }
 			_ = try await fixture.waitForActive(node, a)

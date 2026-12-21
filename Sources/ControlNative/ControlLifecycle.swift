@@ -4,17 +4,22 @@
 package import Control
 package import Logging
 package import Metrics
+import PlatformFoundation
 
 /// One structured runner owns the connection. Network awaits release the actor
 /// so local endpoint/DERP updates can proceed alongside map polling.
 /// Retry backoff, dial plans and downstream refresh: <doc:ReconnectLifecycle>.
 package actor ControlLifecycle {
-	private let logger: Logger
+	let logger: Logger
 	private let metrics: ConnectionMetrics?
 	private let retryDelay: @Sendable (_ failures: Int) -> Duration
 	private var started = false
 	private(set) var request: MapRequest
-	private var active: any ControlSessionTransport?
+	private(set) var active: any ControlSessionTransport?
+	/// The last ping request URL, so a repeated request is answered once (Go's `lastPingURL`).
+	var lastPingURL: String?
+	/// Where map responses hand c2n requests to the answering task while running.
+	var c2nPings: AsyncStream<PingRequest>.Continuation?
 	private var nextUpdate: UInt64 = 0
 	private var updateOwner: UInt64?
 	private var pendingUpdates: [UInt64: AsyncStream<Void>.Continuation] = [:]
@@ -108,6 +113,23 @@ package actor ControlLifecycle {
 		}
 	}
 
+	/// Reports the hash of the Tailscale Services this node hosts, as Go's
+	/// `maybeUpdateHostinfoServicesHashLocked` sets `Hostinfo.ServicesHash`:
+	/// sent now on the active session and kept for later registrations.
+	/// Control then fetches the list with c2n `GET /vip-services`. A cancelled
+	/// caller's hash is still kept for the next request, so a withdrawn Service
+	/// never stays advertised past it.
+	package func updateServicesHash(_ hash: String) async throws(MapPollingError) {
+		var host = request.hostInfo ?? HostInfo()
+		host.servicesHash = hash
+		request.hostInfo = host
+		try await publish { request in
+			var host = request.hostInfo ?? HostInfo()
+			host.servicesHash = hash
+			request.hostInfo = host
+		}
+	}
+
 	/// Host information for the next registration, so a reconnect keeps a renamed
 	/// node's hostname and its latest network details.
 	var registrationHostInfo: HostInfo? { request.hostInfo }
@@ -188,15 +210,56 @@ package actor ControlLifecycle {
 	}
 
 	/// Injectable connection boundary. The native adapter borrows private keys;
-	/// this actor never stores them.
+	/// this actor never stores them. `unixTime` is the wall time that key expiry
+	/// compares against; by default it advances with `clock` from the current date.
 	func run<C: Clock<Duration>, Session: ControlSessionTransport>(
 		clock: C,
+		unixTime: (@Sendable () -> Duration)? = nil,
 		connect: @Sendable () async throws(RegistrationError) -> Session,
 		onAuthorization: @escaping @Sendable (AuthResponse) async -> Void = { _ in },
+		c2n: C2NRouter = .standard,
 		onUpdate: @escaping @Sendable (ControlLifecycleUpdate) async -> Bool
 	) async throws(ControlLifecycleError) {
 		guard !started else { throw .alreadyStarted }
 		started = true
+		// One receiver, and so one expiry timer, for the whole run, as Go's backend
+		// owns both: keys still expire while control is unreachable.
+		let receiver = ControlLifecycleReceiver(
+			unixTime: unixTime ?? Self.unixTime(following: clock),
+			onUpdate: onUpdate
+		)
+		let (pings, pingContinuation) = AsyncStream<PingRequest>.makeStream()
+		c2nPings = pingContinuation
+		defer {
+			pingContinuation.finish()
+			c2nPings = nil
+		}
+		let failure: ControlLifecycleError? = await withTaskGroup(of: Void.self) { group in
+			group.addTask { await receiver.runExpiry(clock: clock) }
+			group.addTask { await self.answerC2N(pings, router: c2n, clock: clock) }
+			defer { group.cancelAll() }
+			do throws(ControlLifecycleError) {
+				try await pollWithRetries(
+					clock: clock,
+					receiver: receiver,
+					connect: connect,
+					onAuthorization: onAuthorization
+				)
+				return nil
+			} catch {
+				return error
+			}
+		}
+		if let failure { throw failure }
+	}
+
+	/// Connects, registers and polls until the consumer stops, retrying with backoff.
+	private func pollWithRetries<C: Clock<Duration>, Session: ControlSessionTransport>(
+		clock: C,
+		receiver: ControlLifecycleReceiver,
+		connect: @Sendable () async throws(RegistrationError) -> Session,
+		onAuthorization: @escaping @Sendable (AuthResponse) async -> Void
+	) async throws(ControlLifecycleError) {
 		var failures = 0
 		while true {
 			guard !Task.isCancelled else { throw .cancelled }
@@ -204,7 +267,7 @@ package actor ControlLifecycle {
 			metrics?.attempts.increment()
 			logger.debug("Connecting control session")
 			var connection: Session?
-			var receiver: ControlLifecycleReceiver?
+			var polled = false
 			var rateLimit: Duration?
 			// A clean EOF ends the long poll that should have stayed open.
 			var failure = MapPollingError.truncatedResponse
@@ -224,16 +287,18 @@ package actor ControlLifecycle {
 				metrics?.ready.increment()
 				if let attemptStart { metrics?.setup.record(duration: attemptStart.duration(to: clock.now)) }
 				logger.debug("Control session authorized")
-				let current = ControlLifecycleReceiver(onUpdate: onUpdate)
-				receiver = current
+				await receiver.beginSession()
+				polled = true
 				try await session.poll(request: request) { response, snapshot in
-					await current.receive(response, snapshot)
+					// Go answers a ping on any message, keepalives included.
+					if let ping = response.pingRequest { await self.receive(ping) }
+					return await receiver.receive(response, snapshot)
 				}
 				active = nil
 				await session.close()
 				connection = nil
 				guard !Task.isCancelled else { throw RegistrationError.cancelled }
-				if await current.stopped { return }
+				if await receiver.stopped { return }
 				// A clean EOF still counts as a failure: the long poll should never end.
 			} catch {
 				active = nil
@@ -256,7 +321,7 @@ package actor ControlLifecycle {
 			}
 			metrics?.failures.increment()
 			// A complete map resets the backoff, as Go's map routine does.
-			if let receiver, await receiver.delivered { failures = 0 }
+			if polled, await receiver.delivered { failures = 0 }
 			// A rate limit waits the server's delay without advancing the backoff (CL3).
 			if rateLimit == nil { failures += 1 }
 			let delay = rateLimit ?? retryDelay(failures)
@@ -271,6 +336,13 @@ package actor ControlLifecycle {
 				throw .cancelled
 			}
 		}
+	}
+
+	/// Wall time advancing with `clock`, so a manual clock moves it too.
+	private static func unixTime<C: Clock<Duration>>(following clock: C) -> @Sendable () -> Duration {
+		let epoch = Duration.seconds(Date().timeIntervalSince1970)
+		let start = clock.now
+		return { epoch + start.duration(to: clock.now) }
 	}
 
 	private static func rateLimit(_ failure: MapPollingError) -> Duration? {

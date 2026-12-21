@@ -141,6 +141,23 @@ enum StoreIndexLayoutBenchmarks {
 		}
 	}
 
+	/// The 128-row store each workload starts from. It is built when the workload
+	/// is registered, outside the measured region as a setup hook would be, because
+	/// package-benchmark's setup hooks are `@Sendable` and the measured closure
+	/// mutates this non-Sendable value.
+	private static func populatedStore() -> StoreDatabase<Schema> {
+		var store = StoreDatabase<Schema>()
+		do {
+			try store.transaction(owner: "benchmark") { txn throws(StoreError) in
+				for key in 0..<128 { try txn.insert(Rows.self, key: key, value: key) }
+				try txn.commit()
+			}
+		} catch {
+			preconditionFailure("Populating the benchmark store failed: \(error)")
+		}
+		return store
+	}
+
 	static func register() {
 		let configuration = Benchmark.Configuration(
 			metrics: [.wallClock, .mallocCountTotal, .mallocBytesCount],
@@ -152,7 +169,7 @@ enum StoreIndexLayoutBenchmarks {
 			]
 		)
 		for writes in [false, true] {
-			var store = StoreDatabase<Schema>()
+			var store = Self.populatedStore()
 			Benchmark(
 				"storearch.eightIndexes.\(writes ? "update" : "read")128",
 				configuration: configuration,
@@ -171,12 +188,6 @@ enum StoreIndexLayoutBenchmarks {
 					}
 					precondition(total == 8128)
 					blackHole(total)
-				},
-				setup: {
-					try store.transaction(owner: "benchmark") { txn throws(StoreError) in
-						for key in 0..<128 { try txn.insert(Rows.self, key: key, value: key) }
-						try txn.commit()
-					}
 				}
 			)
 		}

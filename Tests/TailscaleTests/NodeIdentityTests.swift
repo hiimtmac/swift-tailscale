@@ -99,8 +99,8 @@ struct NodeIdentityTests {
 		let replaced = try await original.replacingLogin()
 		#expect(replaced.machinePublicKey == machine)
 		#expect(replaced.nodePublicKey != node)
-		// Swift 6.4.3 leaks the temporary array of `NodeIdentity(serialized: try
-		// replaced.export().span)` on the throw path and crashes (OSSACompleteLifetime).
+		// Swift 6.4.3 and 6.4.4 leak the temporary array of `NodeIdentity(serialized: try
+		// replaced.export().span)` on the throw path and crash (OSSACompleteLifetime).
 		let bytes = try replaced.export()
 		let restored = try NodeIdentity(serialized: bytes.span)
 		#expect(restored.nodePublicKey == replaced.nodePublicKey)

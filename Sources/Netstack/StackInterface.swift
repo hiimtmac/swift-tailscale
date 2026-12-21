@@ -10,6 +10,10 @@ import Wire
 package struct StackInterface: ~Copyable {
 	let configuration: NetstackConfiguration
 	private(set) var addresses: [IPAddress] = []
+	/// Tailscale Service addresses, each with its Service's name. They are not
+	/// interface addresses: only TCP covered by a ``TCPCatchAllScope/service(_:port:)``
+	/// listener, or its connections, is processed; the rest is dropped silently.
+	private(set) var serviceAddresses: [IPAddress: String] = [:]
 	var rawSockets = UniqueArray<RawSocketState>()
 	var udpSockets = UniqueArray<UDPSocketState>()
 	var tcpSockets = UniqueArray<TCPSocketSlot>()
@@ -65,6 +69,16 @@ package struct StackInterface: ~Copyable {
 				self.addresses.append(address)
 			}
 		}
+	}
+
+	/// Replaces the Tailscale Service addresses, ignoring any that is not
+	/// unicast. A connection whose Service address leaves is reset on the next
+	/// pass, as for an interface address.
+	package mutating func setServiceAddresses(_ services: [IPAddress: String]) {
+		let services = services.filter { $0.key.stackUnicast && !addresses.contains($0.key) }
+		guard services != serviceAddresses else { return }
+		for index in 0..<tcpSockets.count { tcpSockets[index].quiet = false }
+		serviceAddresses = services
 	}
 
 	private static var loopbackAddresses: [IPAddress] {
@@ -201,6 +215,10 @@ package struct StackInterface: ~Copyable {
 			addresses.contains(header.destination) || header.destination.stackBroadcast
 				|| header.destination == .v4([224, 0, 0, 1])
 		else {
+			if serviceAddresses[header.destination] != nil {
+				return header.protocolNumber == 6
+					? processTCP(header, payload: payload, raw: raw, service: true) : UniqueArray()
+			}
 			guard configuration.forwarding, header.destination.stackUnicast else { return UniqueArray() }
 			return processForwarded(header, protocolNumber: header.protocolNumber, payload: payload)
 		}
@@ -267,6 +285,10 @@ package struct StackInterface: ~Copyable {
 			addresses.contains(header.destination) || header.destination.stackLoopbackV6
 				|| Self.hasMulticastV6(header.destination, addresses: addresses)
 		else {
+			if serviceAddresses[header.destination] != nil {
+				guard protocolNumber == 6 else { return UniqueArray() }
+				return processTCP(header, payload: payload.extracting(offset...), raw: false, service: true)
+			}
 			guard configuration.forwarding, header.destination.stackUnicast else { return UniqueArray() }
 			return processForwarded(header, protocolNumber: protocolNumber, payload: payload.extracting(offset...))
 		}

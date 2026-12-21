@@ -18,7 +18,7 @@ let package = Package(
 	platforms: [.macOS(.v27), .iOS(.v27)],
 	products: [.library(name: "SimulatorProbe", targets: ["SimulatorProbe"])],
 	dependencies: [
-		.package(url: "https://github.com/apple/swift-nio.git", exact: "2.106.0"),
+		.package(url: "https://github.com/apple/swift-nio.git", exact: "2.106.1"),
 		.package(name: "swift-tailscale", path: "../.."),
 	],
 	targets: [

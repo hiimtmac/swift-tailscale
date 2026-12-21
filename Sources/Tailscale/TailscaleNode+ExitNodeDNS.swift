@@ -1,9 +1,9 @@
 // Copyright (c) Tailscale Inc & AUTHORS
 // SPDX-License-Identifier: BSD-3-Clause
 
+import BART
 import Control
 import DNS
-import NIOSSL
 
 extension TailscaleNode {
 	/// How long a public lookup waits for a pending selection to apply.
@@ -12,39 +12,58 @@ extension TailscaleNode {
 	static let publicAnswerCacheLimit = 512
 
 	/// Resolves a name MagicDNS does not answer through the selected exit
-	/// node's resolver path: the first address of the preferred family, or with
-	/// `all` the first of each family, preferred first. The host's resolver is
-	/// never used (EX3).
+	/// node's resolver path, with search domains, as Go's tsnet `LookupIP`
+	/// does: the first address of the preferred family, or with `all` the
+	/// first of each family the exit node routes, IPv6 first. The host's
+	/// resolver is never used (EX3).
 	func resolvePublic(
 		_ hostname: String,
 		family: IPAddressFamily,
 		all: Bool = false
 	) async throws(NodeError) -> [IPAddress] {
 		// A switch while the query is outstanding restarts it under the new
-		// selection, so a previous selection's answer is never returned.
+		// selection, so a previous selection's answer or failure is never
+		// returned.
 		for _ in 0..<3 {
 			let route = try await settledExitNode()
-			guard let snapshot, let exitNode = snapshot.peers[route.peer.id] else {
+			guard let snapshot, snapshot.peers[route.peer.id] != nil else {
 				throw .exitNodeUnavailable(.notInNetworkMap)
 			}
-			let plan = ExitNodeDNSPlan(snapshot: snapshot, exitNode: exitNode)
-			let (resolvers, routed) = plan.resolvers(for: hostname)
-			guard !resolvers.isEmpty else { throw routed ? .nameNotFound : .nameResolutionFailed }
-			let types: [DNSRecordType] =
-				switch family {
-				case .ipv4: [.a]
-				case .ipv6: [.aaaa]
-				// With `all`, only the families the exit node routes; one it
-				// does not would fail to connect.
-				case .any where all: (route.ipv4 ? [.a] : []) + (route.ipv6 ? [.aaaa] : [])
-				case .any: route.ipv4 || !route.ipv6 ? [.a, .aaaa] : [.aaaa, .a]
+			let families: LookupFamilies
+			switch family {
+			case .ipv4: families = .ipv4
+			case .ipv6: families = .ipv6
+			// With `all`, only the families the exit node routes; one it
+			// does not would fail to connect.
+			case .any where all:
+				switch (route.ipv4, route.ipv6) {
+				case (true, true): families = .both
+				case (true, false): families = .ipv4
+				case (false, true): families = .ipv6
+				case (false, false): throw .nameNotFound
 				}
+			case .any: families = .both
+			}
 			let selected = route.peer.stableID
-			let answers = try await lookUp(hostname, types: types, resolvers: resolvers, cacheKey: selected, all: all)
+			if publicAnswers.selection != selected { publicAnswers = PublicAnswerCache(selection: selected) }
+			let result: Result<[BART::IPAddress], NodeError>
+			do throws(NodeError) {
+				result = try await .success(
+					lookUpName(
+						hostname,
+						families: families,
+						plan: DNSPlan(snapshot: snapshot, exitNodeID: selected),
+						searchDomains: NameLookup.searchDomains(in: snapshot),
+						cacheKey: selected,
+						hostFallback: false
+					)
+				)
+			} catch {
+				result = .failure(error)
+			}
 			guard case .active(let current) = publishedExitNodeStatus.selection, current.peer.stableID == selected
 			else { continue }
-			guard !answers.isEmpty else { throw .nameNotFound }
-			return answers
+			return try Self.candidates(result.get(), family: family, all: all, prefersIPv6: !route.ipv4 && route.ipv6)
 		}
 		throw .exitNodeUnavailable(.notInNetworkMap)
 	}
@@ -75,130 +94,6 @@ extension TailscaleNode {
 		case .off: throw .nameNotFound
 		case .pending: return nil
 		}
-	}
-
-	/// The first address for `hostname` of the first of `types` that has one,
-	/// or with `all` of each, in order, from the cache or the resolvers. Empty
-	/// when the name does not exist or has none of those records.
-	private func lookUp(
-		_ hostname: String,
-		types: [DNSRecordType],
-		resolvers: [DNSResolver],
-		cacheKey: String,
-		all: Bool
-	) async throws(NodeError) -> [IPAddress] {
-		// The TLS context loads the system trust roots, so only a list with
-		// an https resolver builds it.
-		let exchange =
-			dnsExchange
-			?? NodeDNSExchange(
-				node: self,
-				tlsContext: NodeDNSExchange.needsTLS(resolvers) ? dohTLSContext() : nil,
-				timers: timers
-			)
-		var answers: [IPAddress] = []
-		if publicAnswers.selection != cacheKey { publicAnswers = PublicAnswerCache(selection: cacheKey) }
-		for type in types {
-			let query: DNSQuery
-			do {
-				query = try DNSQuery(id: UInt16.random(in: .min ... .max), name: hostname, type: type)
-			} catch {
-				throw .nameNotFound
-			}
-			if let cached = publicAnswers.address(for: query.name, type: type, now: timers.now()) {
-				answers.append(cached)
-				if all { continue } else { break }
-			}
-			switch try await ask(query, resolvers: resolvers, exchange: exchange) {
-			case .noError(let addresses, let ttl):
-				guard let first = addresses.first else { continue }
-				if publicAnswers.selection == cacheKey {
-					publicAnswers.insert(first, for: query.name, type: type, ttl: ttl, now: timers.now())
-				}
-				answers.append(first)
-				if !all { return answers }
-			case .nameError:
-				// NXDOMAIN applies to every record type, but keeps an address
-				// another type already returned.
-				return answers
-			}
-		}
-		return answers
-	}
-
-	private enum Answer {
-		case noError([IPAddress], ttl: UInt32)
-		case nameError
-	}
-
-	/// Races the resolvers as Go's forwarder does (`forwardWithDestChan`):
-	/// each starts at its `ResolverSchedule` delay, well-known numeric ones
-	/// after their DoH endpoint. The first NOERROR or NXDOMAIN answer wins;
-	/// SERVFAIL, REFUSED and transport failures are soft, and the first of
-	/// them is thrown only when no resolver answers.
-	private func ask(
-		_ query: DNSQuery,
-		resolvers: [DNSResolver],
-		exchange: any DNSExchange
-	) async throws(NodeError) -> Answer {
-		let schedule = ResolverSchedule.withDelays(resolvers)
-		let sleep = timers.sleep
-		let outcome = await withTaskGroup(of: Result<DNSResponse, NodeError>.self) { group in
-			for entry in schedule {
-				group.addTask {
-					if entry.delay > .zero {
-						do { try await sleep(entry.delay) } catch { return .failure(.cancelled) }
-					}
-					do throws(NodeError) {
-						return try await .success(exchange.exchange(query, with: entry.resolver))
-					} catch {
-						return .failure(error)
-					}
-				}
-			}
-			var firstError: NodeError?
-			for await result in group {
-				switch result {
-				case .success(let reply):
-					if case .failure = reply.code {
-						firstError = firstError ?? .nameResolutionFailed
-						continue
-					}
-					group.cancelAll()
-					return Result<DNSResponse, NodeError>.success(reply)
-				case .failure(let error):
-					if error != .cancelled { firstError = firstError ?? error }
-				}
-			}
-			return .failure(firstError ?? (Task.isCancelled ? .cancelled : .nameResolutionFailed))
-		}
-		let reply: DNSResponse
-		switch outcome {
-		case .success(let value): reply = value
-		case .failure(let error): throw error
-		}
-		if reply.code == .nameError { return .nameError }
-		let (addresses, ttl) = reply.addresses(for: query)
-		return .noError(addresses.map(IPAddress.init), ttl: ttl)
-	}
-
-	private func dohTLSContext() -> NIOSSLContext? {
-		if let dohContext { return dohContext }
-		// Without a TLS context (no usable system trust), https resolvers fail
-		// their lookups with nameResolutionFailed; others still work.
-		dohContext = try? NIOSSLContext(configuration: .makeClientConfiguration())
-		return dohContext
-	}
-
-	func useDNSExchange(_ exchange: any DNSExchange) {
-		dnsExchange = exchange
-	}
-
-	/// This node's tailnet address of `remote`'s family, for a resolver socket.
-	func localAddress(for remote: IPAddress) async throws(NodeError) -> IPAddress {
-		let local = try await selfNode()
-		guard let address = remote.isIPv4 ? local.ipv4Address : local.ipv6Address else { throw .unaddressable }
-		return address
 	}
 }
 

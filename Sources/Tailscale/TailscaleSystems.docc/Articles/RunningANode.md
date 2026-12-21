@@ -28,6 +28,7 @@ try await withThrowingTaskGroup { services in
     case .authorized: break
     case .machineApprovalRequired: print("Waiting for an administrator to approve this device")
     case .interactiveRequired(let url): print("Approve this device: \(url)")
+    case .keyExpired: print("The node key expired; reauthenticate or restart the node")
     }
     // Use the node's sockets here.
     await node.shutdown()
@@ -81,6 +82,7 @@ The node's phases are idle, running, stopping and stopped. A node runs once: a s
 - `.authorized` means control accepted the node. It does not mean an address has arrived or that any peer is reachable.
 - `.machineApprovalRequired` means control registered the node but the tailnet requires an administrator to approve new devices. The node keeps its control connection and moves to `.authorized` once a later network map shows the device approved.
 - `.interactiveRequired(url:)` is a successful result: show the URL, and the node keeps following the login. Every waiting caller receives that first outcome; later calls see the current one.
+- `.keyExpired` means the node's own key expired while it ran, judged on the local clock as Go's client does. The node keeps its control and relay connections, its network map and its name lookups, but its dataplane has no peers, so connections to the tailnet fail. A later network map with an extended key (an administrator extended it, or the user reauthenticated) restores the dataplane and moves the state back to `.authorized`, or to `.machineApprovalRequired` if the device is not approved. Restarting the node instead registers a new key, as described next. Observe it with `stateUpdates()`.
 - A rejected auth key throws `authKeyRejected` to current and later callers, stops the node, and remains its terminal failure; cleanup does not replace it with a generic `stopped`. Construct a new node to retry with a corrected key or no key.
 - If control reports that the node key has expired, the node replaces it, as Go's client does: it keeps the machine and network-lock keys, generates a new node key, registers again naming the old key, and restarts its network services. Sockets opened before the restart fail with `restarted`; see [restarts](#Restarts). An identity loaded from a key file is saved back to that file; pass `onIdentityChange` to `TailscaleNode(configuration:identity:authKey:onIdentityChange:)` to persist an identity your application stores itself. If the new key is reported expired too, the node throws `nodeKeyExpired`.
 
@@ -144,12 +146,12 @@ Selection fails closed: internet traffic never falls back to the local network o
 
 While an exit node is selected, `resolve(_:family:)` and the hostname `withTCPConnection(to:port:family:body:)` answer numeric and tailnet names locally first, then send other names to the resolvers Go's `dnsConfigForNetmap` chooses (`ExitNodeNameResolution`):
 
-- `.exitNode`: the exit node's own resolver over DNS-over-HTTPS on its peer API (`/dns-query`), when its capability version is 26 or later or it advertises the `peerapi-dns-proxy` service;
+- `.exitNode`: the exit node's own resolver over DNS-over-HTTPS on its peer API (`/dns-query`), when its capability version is 26 or later or it advertises the `peerapi-dns-proxy` service, or, for a WireGuard-only exit node when control configures no default resolvers, the resolvers it advertises;
 - `.controlResolvers`: control's default resolvers marked `UseWithExitNode`, which replace the exit node's resolver, or, for an older exit node, all of control's default resolvers;
 - `.fallbackResolvers`: control's fallback resolvers, for an older exit node when control configures no default resolvers;
 - `.unavailable`: none, so public names throw `nameResolutionFailed`.
 
-Split-DNS routes apply as in Go: with an exit node that resolves names, only `UseWithExitNode` resolvers and empty routes remain. MagicDNS names and control's extra records are never sent elsewhere. Every resolver is reached through the tailnet: numeric resolvers over UDP (TCP after truncation) and `https://` resolvers over TLS, both through the exit node's route; the host's resolver and the local network are never used.
+Split-DNS routes apply as in Go: with an exit node that resolves names, only `UseWithExitNode` resolvers and empty routes remain. A name inside any empty route is answered locally, even where a more specific route has resolvers; other names go to their most specific route. MagicDNS names and control's extra records are never sent elsewhere. Every resolver is reached through the tailnet: numeric resolvers over UDP and TCP at once and `https://` resolvers over TLS, both through the exit node's route; the host's resolver and the local network are never used.
 
 ## Observe state
 

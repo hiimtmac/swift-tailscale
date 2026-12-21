@@ -57,9 +57,9 @@ let package = Package(
 		.package(url: "https://github.com/apple/swift-log.git", from: "1.14.0"),
 		.package(url: "https://github.com/apple/swift-metrics.git", from: "2.7.0"),
 		.package(url: "https://github.com/apple/swift-crypto.git", from: "5.1.2"),
-		.package(url: "https://github.com/apple/swift-certificates.git", from: "1.21.0"),
+		.package(url: "https://github.com/apple/swift-certificates.git", from: "1.23.1"),
 		.package(url: "https://github.com/apple/swift-asn1.git", from: "1.7.3"),
-		.package(url: "https://github.com/hiimtmac/swift-serialization.git", .upToNextMinor(from: "0.1.5")),
+		.package(url: "https://github.com/hiimtmac/swift-serialization.git", .upToNextMinor(from: "0.1.7")),
 	],
 	targets: [
 		.target(
@@ -221,6 +221,7 @@ let package = Package(
 				.target(name: "TailscaleTestSupport"),
 				.product(name: "NIOCore", package: "swift-nio"),
 				.product(name: "NIOEmbedded", package: "swift-nio"),
+				.product(name: "NIOPosix", package: "swift-nio"),
 				.product(name: "NIOSSL", package: "swift-nio-ssl"),
 				.target(name: "Keys"),
 			],
@@ -701,6 +702,7 @@ let package = Package(
 				.target(name: "DNS"),
 				.target(name: "Keys"),
 				.target(name: "Netstack"),
+				.target(name: "PacketFilter"),
 				.target(name: "PlatformFoundation"),
 				.target(name: "Tailscale"),
 				.target(name: "Transport"),
@@ -709,6 +711,7 @@ let package = Package(
 				.product(name: "Logging", package: "swift-log"),
 				.product(name: "NIOCore", package: "swift-nio"),
 				.product(name: "NIOEmbedded", package: "swift-nio"),
+				.product(name: "NIOPosix", package: "swift-nio"),
 				.product(name: "NIOSSL", package: "swift-nio-ssl"),
 				.target(name: "Dataplane"),
 				.target(name: "TunnelIO"),
@@ -984,7 +987,7 @@ let benchmarkReleaseSettings: [SwiftSetting] =
 	]
 
 package.dependencies += [
-	.package(url: "https://github.com/ordo-one/benchmark.git", exact: "1.39.1"),
+	.package(url: "https://github.com/ordo-one/benchmark.git", exact: "1.44.0"),
 ]
 
 // Store depends on BasicContainers on every platform, Compatibility only on Apple

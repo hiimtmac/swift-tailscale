@@ -261,7 +261,7 @@ extension TailscaleNode {
 	}
 
 	/// The stack and the lifetime its sockets share, read together.
-	private func readyStack() async throws(NodeError) -> (UserspaceStack, SocketLifetime) {
+	func readyStack() async throws(NodeError) -> (UserspaceStack, SocketLifetime) {
 		try await waitForMap()
 		guard let stack else { throw .stopped }
 		return (stack, socketLifetime)

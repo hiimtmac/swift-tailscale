@@ -23,6 +23,8 @@ Native control-plane connections: TS2021 over NIO, registration, authorization, 
 ### Lifecycle
 
 - <doc:ReconnectLifecycle>
+- <doc:NodeKeyExpiry>
+- <doc:ControlRequests>
 - ``ControlLifecycle``
 - ``ControlLifecycleUpdate``
 - ``ControlLifecycleError``

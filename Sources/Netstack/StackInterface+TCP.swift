@@ -161,6 +161,8 @@ extension StackInterface {
 			placeholder = TCPEndpoint(address: .v6(.init(repeating: 0)), port: 0)
 		case .unlistened(let address):
 			placeholder = TCPEndpoint(address: address, port: 0)
+		case .service:
+			placeholder = TCPEndpoint(address: .v6(.init(repeating: 0)), port: 0)
 		}
 		let current = insertTCP(makeTCPConnection(local: placeholder, listening: true))
 		let generation = nextTCPGeneration
@@ -180,12 +182,25 @@ extension StackInterface {
 	private func catchAllListener(for destination: TCPEndpoint) -> Int? {
 		for index in tcpListeners.indices where !tcpListeners[index].closed {
 			switch tcpListeners[index].catchAll {
-			case .forwarded? where !addresses.contains(destination.address): return index
+			case .forwarded?
+			where !addresses.contains(destination.address) && serviceAddresses[destination.address] == nil:
+				return index
 			case .unlistened(let address)? where address == destination.address: return index
+			case .service(let name, let port)?
+			where port == destination.port && serviceAddresses[destination.address] == name:
+				return index
 			default: continue
 			}
 		}
 		return nil
+	}
+
+	/// The open Service listener covering `destination`.
+	private func serviceListener(for destination: TCPEndpoint) -> Int? {
+		guard let name = serviceAddresses[destination.address] else { return nil }
+		return tcpListeners.indices.first { index in
+			!tcpListeners[index].closed && tcpListeners[index].catchAll == .service(name, port: destination.port)
+		}
 	}
 
 	/// Opens a passive connection bound to the SYN's destination, as a listener
@@ -330,13 +345,12 @@ extension StackInterface {
 		tcpListeners[handle.index].closed = true
 		if tcpListeners[handle.index].catchAll != nil { tcpCatchAllCount -= 1 }
 		releaseTCP(tcpListeners[handle.index].current)
+		// Queued connections have no application stream to finish with FIN.
+		// gVisor (tailscale.com v1.106.3 netstack, `closePendingAcceptableConnectionsLocked`)
+		// and tailscale-rs (83331e53 `TcpListenCommand::Close`) reset both
+		// half-open and established, unaccepted connections.
 		for socket in tcpListeners[handle.index].pending {
-			// A bounded node handshake has no application stream to close with
-			// FIN. Abort it so listener cancellation cannot leave a released
-			// FIN_WAIT_1 socket retransmitting forever outside the backlog.
-			if configuration.tcpSynACKRetries != nil, tcpSockets[socket.index].connection.state == .synReceived {
-				tcpSockets[socket.index].connection.abort()
-			}
+			tcpSockets[socket.index].connection.abort()
 			releaseTCP(socket)
 		}
 		tcpListeners[handle.index].pending.removeAll()
@@ -461,17 +475,24 @@ extension StackInterface {
 		}
 	}
 
+	/// With `service`, the destination is a Tailscale Service address: only its
+	/// connections and Service listeners take segments, as Go's netstack
+	/// intercepts only the Service ports it serves, and a segment none of them
+	/// covers is dropped without a reset.
 	mutating func processTCP(
 		_ header: StackIPHeader,
 		payload: Span<UInt8>,
-		raw: Bool
+		raw: Bool,
+		service: Bool = false
 	) -> UniqueArray<
 		Packet
 	> {
 		var output = UniqueArray<Packet>()
 		guard let segment = TCPSegment(header, bytes: payload) else { return output }
 		let bytes = payload.extracting(segment.headerLength...)
-		if let index = tcpSocketIndex(accepting: segment) {
+		// An ordinary listener, even on the unspecified address, never takes a
+		// Service connection.
+		if let index = tcpSocketIndex(accepting: segment), !service || tcpSockets[index].connection.state != .listen {
 			let previousState = tcpSockets[index].connection.state
 			let sequence =
 				previousState == .listen && segment.syn
@@ -501,7 +522,7 @@ extension StackInterface {
 			acceptCatchAll(segment, payload: bytes, into: listener, output: &output)
 			return output
 		}
-		if !raw, !segment.rst {
+		if !raw, !segment.rst, !service || serviceListener(for: segment.destination) != nil {
 			appendTCPPacket(segment.resetReply(payloadLength: bytes.count), to: &output)
 		}
 		return output
@@ -569,7 +590,8 @@ extension StackInterface {
 			if tcpSockets[index].connection.remote != nil {
 				// A forwarded connection is bound to the destination its client
 				// addressed, never one of the stack's addresses.
-				if !addresses.contains(tcpSockets[index].connection.local.address), !tcpSockets[index].forwarded {
+				let local = tcpSockets[index].connection.local.address
+				if !addresses.contains(local), serviceAddresses[local] == nil, !tcpSockets[index].forwarded {
 					tcpSockets[index].connection = Self.makeTCPConnection(
 						configuration: configuration,
 						local: tcpSockets[index].connection.local,

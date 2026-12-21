@@ -5,7 +5,7 @@ import JSONSupport
 package import Serialization
 package import SerializationJSON
 
-package struct DNSResolver: ControlRecord, Sendable {
+package struct DNSResolver: ControlRecord, Equatable, Sendable {
 	package var addr: DNSResolverAddress
 	package var bootstrapResolution: [IPAddressText] = []
 	package var useWithExitNode = false

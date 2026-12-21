@@ -8,16 +8,22 @@ import Dataplane
 package import Keys
 package import Transport
 
-/// Stable identities and secondary indexes. As in Rust, indexed keys and
+/// Stable identities and secondary indexes. As in Rust, indexed node keys and
 /// addresses must be unique; bare hostnames and accepted routes may overlap.
+/// Disco keys may be shared by several peers, as Go's `nodesOfDisco` allows.
 package struct PeerDatabase: ~Copyable, Sendable {
 	private var rows: [PeerID: PeerNode] = [:]
 	private var stableIDs: [String: PeerID] = [:]
 	private var controlIDs: [Int64: PeerID] = [:]
 	private var keys: [PeerIndexKey<Keys::Node>: PeerID] = [:]
-	private var discoKeys: [PeerIndexKey<Keys::Disco>: PeerID] = [:]
-	/// Each peer's control and TSMP-learned disco keys (DX6); both are indexed.
+	private var discoKeys: [PeerIndexKey<Keys::Disco>: DiscoKeyOwners] = [:]
+	/// Each peer's control and TSMP-learned disco keys (DX6).
 	private var discoState: [PeerID: PeerDiscoKeys] = [:]
+	/// The key each source last indexed for a peer. Go updates `nodesOfDisco`
+	/// incrementally: a source's new key replaces that source's old key, and
+	/// removing a key removes it for the peer whichever source added it, so a
+	/// TSMP key that a control rotation retires is kept but no longer indexed.
+	private var indexedDisco: [PeerID: (control: DiscoPublicKey?, tsmp: DiscoPublicKey?)] = [:]
 	private var names: [String: PeerID] = [:]
 	private var addresses = Table<PeerID>()
 	private var routes = Table<[PeerID]>()
@@ -38,7 +44,8 @@ package struct PeerDatabase: ~Copyable, Sendable {
 		case .stableID(let value): stableIDs[value]
 		case .controlID(let value): controlIDs[value]
 		case .nodeKey(let value): keys[PeerIndexKey(value)]
-		case .discoKey(let value): discoKeys[PeerIndexKey(value)]
+		// Only an unambiguous owner; see `owners(ofDiscoKey:)` for shared keys.
+		case .discoKey(let value): discoKeys[PeerIndexKey(value)]?.sole
 		case .name(let value): names[value]
 		case .address(let value): addresses.lookup(value)
 		}
@@ -47,6 +54,16 @@ package struct PeerDatabase: ~Copyable, Sendable {
 	package func get(_ field: PeerIndex) -> (id: PeerID, node: Control::Node)? {
 		guard let id = lookup(field), let peer = rows[id] else { return nil }
 		return (id, peer.node)
+	}
+
+	/// Every peer that holds `key`, or nil when no configured peer does.
+	package func owners(ofDiscoKey key: DiscoPublicKey) -> DiscoKeyOwners? {
+		discoKeys[PeerIndexKey(key)]
+	}
+
+	/// Whether any configured peer holds `key` (Go's `knownPeerDiscoKey`).
+	package func isKnown(discoKey key: DiscoPublicKey) -> Bool {
+		discoKeys[PeerIndexKey(key)] != nil
 	}
 
 	/// The active Disco identity used to prepare probes and CallMeMaybe: control's
@@ -62,16 +79,19 @@ package struct PeerDatabase: ~Copyable, Sendable {
 
 	/// Applies a disco key the peer advertised over TSMP (Go's
 	/// `HandleDiscoKeyAdvertisement`) and reports whether the active key changed.
-	/// A key another peer already uses is ignored: disco keys stay unique.
+	/// As in Go, the key may be one another peer also holds.
 	@discardableResult
 	package mutating func learnTSMPDiscoKey(
 		_ key: DiscoPublicKey,
 		for peer: PeerID
 	) -> Bool {
+		// Go returns early when the TSMP key is unchanged, whether or not it is active.
 		guard !key.isLowOrderX25519, let node = rows[peer], node.discoKey?.isLowOrderX25519 != true,
-			discoKeys[PeerIndexKey(key)].map({ $0 == peer }) ?? true
+			discoState[peer]?.tsmp != key
 		else { return false }
-		return updateDiscoState(of: peer) { $0.updateTSMP(key) }
+		let switched = updateDiscoState(of: peer) { $0.updateTSMP(key) }
+		index(key, for: peer, fromTSMP: true)
+		return switched
 	}
 
 	/// Records an authenticated disco message signed with `key`, making it the
@@ -85,8 +105,7 @@ package struct PeerDatabase: ~Copyable, Sendable {
 		updateDiscoState(of: peer) { $0.saw(key).switched }
 	}
 
-	/// Changes one peer's disco keys and keeps the key index in step. Returns
-	/// whether the active key changed.
+	/// Changes one peer's disco keys. Returns whether the active key changed.
 	@discardableResult
 	private mutating func updateDiscoState(
 		of peer: PeerID,
@@ -95,12 +114,42 @@ package struct PeerDatabase: ~Copyable, Sendable {
 		var state = discoState[peer] ?? PeerDiscoKeys()
 		let before = state
 		guard change(&state) else { return false }
-		for key in before.known where !state.known.contains(key) && discoKeys[PeerIndexKey(key)] == peer {
-			discoKeys.removeValue(forKey: PeerIndexKey(key))
-		}
-		for key in state.known { discoKeys[PeerIndexKey(key)] = peer }
-		discoState[peer] = state.known.isEmpty ? nil : state
+		discoState[peer] = state.hasKeys ? state : nil
 		return before.active != state.active
+	}
+
+	/// Go's `peerMap.upsertEndpoint`: indexes `key` (nil for none) as the
+	/// source's key for `peer` and removes the source's previous key. As in Go
+	/// (`TestUpsertPeerControlRotationAfterTSMP`), the previous key stops
+	/// mapping to `peer` even when the other source still holds it.
+	private mutating func index(
+		_ key: DiscoPublicKey?,
+		for peer: PeerID,
+		fromTSMP: Bool
+	) {
+		var indexed = indexedDisco[peer] ?? (nil, nil)
+		let old = fromTSMP ? indexed.tsmp : indexed.control
+		guard old != key else { return }
+		if let old { removeDiscoOwner(peer, of: old) }
+		if let key { discoKeys[PeerIndexKey(key), default: DiscoKeyOwners(peer)].insert(peer) }
+		if fromTSMP { indexed.tsmp = key } else { indexed.control = key }
+		indexedDisco[peer] = indexed.control == nil && indexed.tsmp == nil ? nil : indexed
+	}
+
+	/// Go's `cleanFromNodesOfDisco` for both of a peer's keys.
+	private mutating func unindexDisco(of peer: PeerID) {
+		guard let indexed = indexedDisco.removeValue(forKey: peer) else { return }
+		for key in [indexed.control, indexed.tsmp] {
+			if let key { removeDiscoOwner(peer, of: key) }
+		}
+	}
+
+	private mutating func removeDiscoOwner(
+		_ peer: PeerID,
+		of key: DiscoPublicKey
+	) {
+		let index = PeerIndexKey(key)
+		discoKeys[index] = discoKeys[index]?.removing(peer)
 	}
 
 	/// Peers owning the most-specific route that contains `prefix`. Coverage is
@@ -116,6 +165,12 @@ package struct PeerDatabase: ~Copyable, Sendable {
 		(routes.lookup(address) ?? []).compactMap { id in
 			rows[id].map { (id, $0.node) }
 		}
+	}
+
+	/// Whether the peer with this node's stable ID already holds exactly this node.
+	package func holds(_ node: Control::Node) -> Bool {
+		guard let id = stableIDs[node.stableId] else { return false }
+		return rows[id]?.node == node
 	}
 
 	package func forEachPeer(_ body: (PeerID, PeerNode) -> Void) {
@@ -142,13 +197,13 @@ package struct PeerDatabase: ~Copyable, Sendable {
 		Self.update(&controlIDs, old: old?.node.id, new: node.id, id: id)
 		Self.update(&keys, old: old.map { PeerIndexKey($0.node.key) }, new: PeerIndexKey(node.key), id: id)
 		let controlDiscoKey = new.discoKey
-		updateDiscoState(of: id) { state in
-			if controlDiscoKey?.isLowOrderX25519 == true {
-				// DX8: Withdraw both discovery identities. Routing still owns the WireGuard peer.
-				state = PeerDiscoKeys()
-				return true
-			}
-			return state.updateControl(controlDiscoKey)
+		if controlDiscoKey?.isLowOrderX25519 == true {
+			// DX8: Withdraw both discovery identities. Routing still owns the WireGuard peer.
+			discoState.removeValue(forKey: id)
+			unindexDisco(of: id)
+		} else {
+			updateDiscoState(of: id) { $0.updateControl(controlDiscoKey) }
+			index(controlDiscoKey, for: id, fromTSMP: false)
 		}
 
 		if old?.hostname != new.hostname || old?.fqdn != new.fqdn {
@@ -182,9 +237,8 @@ package struct PeerDatabase: ~Copyable, Sendable {
 		stableIDs.removeValue(forKey: old.node.stableId)
 		controlIDs.removeValue(forKey: old.node.id)
 		keys.removeValue(forKey: PeerIndexKey(old.node.key))
-		for key in discoState.removeValue(forKey: id)?.known ?? [] where discoKeys[PeerIndexKey(key)] == id {
-			discoKeys.removeValue(forKey: PeerIndexKey(key))
-		}
+		discoState.removeValue(forKey: id)
+		unindexDisco(of: id)
 		removeAddresses(old, id: id)
 		removeNames(old, id: id)
 		removeRoutes(old, id: id)

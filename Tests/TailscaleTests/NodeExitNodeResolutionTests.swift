@@ -14,13 +14,18 @@ import Testing
 /// answer from a previous selection is never returned.
 @Suite("Public name resolution through an exit node", .timeLimit(.minutes(1)))
 struct NodeExitNodeResolutionTests {
-	@Test("Without a selection only numeric and tailnet names resolve, and nothing is forwarded")
+	@Test("Without a selection an unrouted name goes to the host resolver, and nothing is forwarded")
 	func off() async throws {
 		let exchange = RecordingExchange()
+		let host = HostLookups()
 		try await Self.withExit(nil, exchange: exchange) { node, _ async throws in
+			await node.useHostAddressLookup { await host.lookUp($0) }
 			#expect(try await node.resolve("peer2").address.description == "100.64.0.2")
+			// The fixture has no DNS routes or resolvers. The search
+			// candidate under the MagicDNS suffix is then answered locally.
 			await #expect(throws: NodeError.nameNotFound) { try await node.resolve("www.example.com") }
 			#expect(await exchange.queries.isEmpty)
+			#expect(await host.names == ["www.example.com."])
 		}
 	}
 
@@ -39,9 +44,11 @@ struct NodeExitNodeResolutionTests {
 			let answer = try await node.resolve("WWW.example.com.")
 			#expect(answer.hostname == "WWW.example.com.")
 			#expect(answer.address.description == "192.0.2.80")
+			// A and AAAA are asked in parallel.
 			#expect(
-				await exchange.queries == [
-					Query(name: "www.example.com", type: .a, resolver: "http://100.64.0.2:4567/dns-query")
+				await exchange.queries.sorted { $0.type.rawValue < $1.type.rawValue } == [
+					Query(name: "www.example.com", type: .a, resolver: "http://100.64.0.2:4567/dns-query"),
+					Query(name: "www.example.com", type: .aaaa, resolver: "http://100.64.0.2:4567/dns-query"),
 				]
 			)
 		}
@@ -54,8 +61,8 @@ struct NodeExitNodeResolutionTests {
 		await exchange.answer("uncached.example", .a, "192.0.2.2", ttl: 0)
 		try await Self.withExit("stable-2", exchange: exchange) { node, _ async throws in
 			for _ in 0..<3 {
-				_ = try await node.resolve("cached.example")
-				_ = try await node.resolve("uncached.example")
+				_ = try await node.resolve("cached.example", family: .ipv4)
+				_ = try await node.resolve("uncached.example", family: .ipv4)
 			}
 			#expect(
 				await exchange.queries.map(\.name) == ["cached.example"]
@@ -83,11 +90,21 @@ struct NodeExitNodeResolutionTests {
 		let exchange = RecordingExchange()
 		await exchange.reply("missing.example", .nameError)
 		await exchange.reply("broken.example", .failure(2))
-		try await Self.withExit("stable-2", exchange: exchange) { node, _ async throws in
+		// Without MagicDNS there is no search domain, so the failure of the
+		// name itself is reported.
+		var snapshot = try NetmapSnapshot.dohExitFixture()
+		snapshot.dnsConfig!.magicDNS = false
+		try await Self.withExit("stable-2", exchange: exchange, snapshot: snapshot) { node, _ async throws in
 			await #expect(throws: NodeError.nameNotFound) { try await node.resolve("missing.example") }
 			await #expect(throws: NodeError.nameResolutionFailed) { try await node.resolve("broken.example") }
 			// The fake has no answer: a transport failure.
 			await #expect(throws: NodeError.nameResolutionFailed) { try await node.resolve("silent.example") }
+		}
+		// With MagicDNS, the last search candidate, under the MagicDNS
+		// suffix, is answered locally, and Go reports its denial.
+		try await Self.withExit("stable-2", exchange: exchange) { node, _ async throws in
+			await #expect(throws: NodeError.nameNotFound) { try await node.resolve("broken.example") }
+			#expect(await !exchange.queries.contains { $0.name.hasSuffix(".ts.net") })
 		}
 	}
 
@@ -103,10 +120,14 @@ struct NodeExitNodeResolutionTests {
 		var old = try NetmapSnapshot.dohExitFixture()
 		old.peers[2]!.cap = CapabilityVersion(rawValue: 0)
 		old.peers[2]!.hostInfo.services = []
+		old.dnsConfig!.magicDNS = false
+		let host = HostLookups()
 		try await Self.withExit("stable-2", exchange: exchange, snapshot: old) { node, _ async throws in
+			await node.useHostAddressLookup { await host.lookUp($0) }
 			await #expect(throws: NodeError.nameResolutionFailed) { try await node.resolve("www.example.com") }
 		}
 		#expect(await exchange.queries.isEmpty)
+		#expect(await host.names.isEmpty)
 	}
 
 	@Test("A pending selection holds lookups until it applies")
@@ -167,7 +188,7 @@ struct NodeExitNodeResolutionTests {
 		google.useWithExitNode = true
 		snapshot.dnsConfig!.resolvers = [google]
 		try await Self.withExit("stable-2", exchange: exchange, snapshot: snapshot) { node, _ async throws in
-			#expect(try await node.resolve("up.example").address.description == "192.0.2.11")
+			#expect(try await node.resolve("up.example", family: .ipv4).address.description == "192.0.2.11")
 			// The DoH answer arrived first, so the plain query, 500 ms behind, never started.
 			#expect(await exchange.queries.map(\.resolver) == ["https://dns.google/dns-query"])
 		}
@@ -209,6 +230,21 @@ struct NodeExitNodeResolutionTests {
 			}
 			try await body(node, services)
 		}
+	}
+}
+
+/// Records the names given to the host resolver, which finds none.
+actor HostLookups {
+	private(set) var names: [String] = []
+	private let answers: [String: IPAddress]
+
+	init(_ answers: [String: IPAddress] = [:]) {
+		self.answers = answers
+	}
+
+	func lookUp(_ name: String) -> IPAddress? {
+		names.append(name)
+		return answers[name]
 	}
 }
 
@@ -254,7 +290,7 @@ actor RecordingExchange: DNSExchange {
 		for release in Swift.exchange(&releases, with: []) { release.finish() }
 	}
 
-	func exchange(_ query: DNSQuery, with resolver: DNSResolver) async throws(NodeError) -> DNSResponse {
+	func exchange(_ query: DNSQuery, with resolver: DNSResolver) async throws(NodeError) -> ResolverReply {
 		let address = resolver.addr.text
 		queries.append(Query(name: query.name, type: query.type, resolver: address))
 		if held == address {
@@ -278,7 +314,8 @@ actor RecordingExchange: DNSExchange {
 		let records = addresses.compactMap { try? IPAddressText($0).address }.map {
 			DNSResponse.Record(name: query.name, type: query.type.rawValue, ttl: ttl, address: $0, target: nil)
 		}
-		return DNSResponse(id: query.id, code: code, answers: records)
+		// Classified as a numeric resolver's UDP or TCP reply.
+		return ResolverReply(classifying: DNSResponse(id: query.id, code: code, answers: records))
 	}
 
 	private static func key(_ name: String, _ type: DNSRecordType, _ resolver: String?) -> String {

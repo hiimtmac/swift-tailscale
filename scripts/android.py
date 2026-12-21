@@ -31,7 +31,10 @@ from validation_cache import resolution_flags
 
 CORE = Path(__file__).resolve().parents[1]
 # Reviewed Swift Android SDK bundles (swift.org release metadata); add a row per adopted toolchain.
-SDKS = {'6.4.3': 'a78839edf4ec161e03b9f1e22a0ef94e565ece3f3ce5c03e3c79246c6b71f0a9'}
+SDKS = {
+    '6.4.3': 'a78839edf4ec161e03b9f1e22a0ef94e565ece3f3ce5c03e3c79246c6b71f0a9',
+    '6.4.4': '02cbb6152920de71709c135d21e4b6797ee136825f834ed68396246f4a20f770',
+}
 NDK = ('r30', '753611f410d002cfcd3f3dc2ef49aad532089d3180b436c060a90bf0fcb64df2')
 REMOTE = '/data/local/tmp/swift-tests'
 
@@ -58,7 +61,7 @@ def download(url, destination, sha256):
 
 
 def toolchain(package):
-    """(swift-sdks path, SDK name prefix, NDK path), installing what is missing."""
+    """(swift-sdks path, SDK name, NDK path), installing what is missing."""
     home = Path(os.environ.get('SWIFT_TAILSCALE_ANDROID_HOME', CORE / '.build/android-toolchain'))
     version = (package / '.swift-version').read_text().strip()
     if version not in SDKS:
@@ -83,14 +86,16 @@ def toolchain(package):
     if not marker.exists():
         run([bundle / 'swift-android/scripts/setup-android-sdk.sh'], env=dict(os.environ, ANDROID_NDK_HOME=str(ndk)))
         marker.touch()
-    return sdks, ndk
+    return sdks, f'{tag}_android', ndk
 
 
 def swift_build(package, arch, api, *extra):
-    sdks, ndk = toolchain(package)
+    sdks, sdk, ndk = toolchain(package)
     command = ['swift', 'build', '--package-path', package, *build_jobs.swift_flag(), *resolution_flags(package),
                '--build-system', 'native', '--swift-sdks-path', sdks,
-               '--swift-sdk', f'{arch}-unknown-linux-android{api}',
+               # Name the `.swift-version` SDK: a triple alone is ambiguous while
+               # another version's Android SDK is still installed beside it.
+               '--swift-sdk', sdk, '--triple', f'{arch}-unknown-linux-android{api}',
                '--scratch-path', package / f'.build/android-{arch}', '--build-tests', *extra]
     return command, ndk
 

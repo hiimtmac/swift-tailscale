@@ -24,6 +24,13 @@ protocol ControlSessionTransport: Sendable {
 		value: String
 	) async throws(CertificateControlError)
 
+	/// Posts a serialized c2n response to `url` over this session's Noise
+	/// connection, as Go posts it through its Noise client.
+	func postC2NResponse(
+		_ response: [UInt8],
+		to url: String
+	) async throws(RegistrationError)
+
 	func close() async
 }
 
@@ -37,5 +44,12 @@ extension ControlSessionTransport {
 		value: String
 	) async throws(CertificateControlError) {
 		throw .unavailable
+	}
+
+	func postC2NResponse(
+		_ response: [UInt8],
+		to url: String
+	) async throws(RegistrationError) {
+		throw .transport
 	}
 }

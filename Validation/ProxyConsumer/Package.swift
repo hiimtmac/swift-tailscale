@@ -20,7 +20,7 @@ let package = Package(
 	platforms: [.macOS(.v27), .iOS(.v27), .tvOS(.v27), .watchOS(.v27), .visionOS(.v27)],
 	dependencies: [
 		.package(name: "swift-tailscale", path: "../.."),
-		.package(url: "https://github.com/apple/swift-nio.git", exact: "2.106.0"),
+		.package(url: "https://github.com/apple/swift-nio.git", exact: "2.106.1"),
 	],
 	targets: [
 		.testTarget(

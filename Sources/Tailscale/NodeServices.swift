@@ -35,4 +35,7 @@ protocol NodeServices: Actor {
 	func restart(_ reason: NodeRestart)
 	/// Inbound packets the runtime's network stack dropped at its ingress limit.
 	func droppedInboundPackets() async -> UInt64
+	/// Queues the hosted Services' hash for control; the runtime sends the
+	/// newest one, so a cancelled caller cannot leave a withdrawal unsent.
+	nonisolated func advertiseServices(hash: String)
 }

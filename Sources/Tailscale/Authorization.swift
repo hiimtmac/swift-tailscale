@@ -9,4 +9,10 @@ public enum Authorization: Sendable, Equatable {
 	/// can reach peers. The state becomes ``authorized`` once approved.
 	case machineApprovalRequired
 	case interactiveRequired(url: String)
+	/// The node key expired. The node stays registered and keeps its control
+	/// connection, network map and name lookups, but reaches no peers until
+	/// control extends the key (an administrator, or reauthentication) or the
+	/// node restarts, which registers a new key. A later network map with an
+	/// extended key moves the state back to ``authorized``.
+	case keyExpired
 }

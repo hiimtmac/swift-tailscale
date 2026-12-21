@@ -101,7 +101,10 @@ package actor PeerRuntime<C: Clock<Duration>, Address: Hashable & Sendable & Han
 
 	package func apply(_ snapshot: NetmapSnapshot) {
 		guard !stopped, let local = snapshot.node else { return }
-		localAddresses = local.addresses.map(\.prefix.address)
+		let addresses = local.addresses.map(\.prefix.address)
+		// Tunnel configurations carry a disco key advertisement from a local address.
+		let localChanged = addresses != localAddresses
+		localAddresses = addresses
 		// Control IDs give reproducible insertion order. Rust hash-map iteration
 		// leaves equal-prefix winner order unspecified; both store one route owner.
 		// Node keys identify WireGuard peers, so the first claimant of a key wins and
@@ -123,16 +126,20 @@ package actor PeerRuntime<C: Clock<Duration>, Address: Hashable & Sendable & Han
 			plane.wireguard.removePeer(Tunnel::PeerID(id.rawValue))
 			plane.activity.remove(id)
 		}
+		// Most maps change a few peers at most. A peer already holding the same
+		// node keeps its indexes, work, tunnel peer and routes: re-applying every
+		// peer took 12 ms per map with 1,000 peers.
+		let updated = localChanged ? accepted : accepted.filter { !database.holds($0) }
 		// Release every changed key first, so keys swapped between peers in one
 		// snapshot never collide. A rekeyed tunnel peer is rebuilt in any case.
-		for node in accepted {
+		for node in updated {
 			if let old = database.get(.stableID(node.stableId)), old.node.key != node.key {
 				plane.wireguard.removePeer(Tunnel::PeerID(old.id.rawValue))
 			}
 		}
 		// A changed handshake type keeps the peer's sessions and takes effect on its
 		// next handshake, as Go's `SetHybridHandshake` does.
-		for node in accepted {
+		for node in updated {
 			let old = database.get(.stableID(node.stableId))
 			if let old, !PeerNode(old.node).hasSameWorkInputs(as: PeerNode(node)) {
 				// Notify the addresses that existing connections used before replacement.
@@ -145,15 +152,22 @@ package actor PeerRuntime<C: Clock<Duration>, Address: Hashable & Sendable & Han
 			}
 			plane.wireguard.upsertPeer(tunnelConfig(for: node, id: id))
 		}
-		// DX3/DX5: release cached agreements and Ping sources of removed or rekeyed peers.
-		disco?.retainConfiguredPeers(in: database)
+		if !removals.isEmpty || !updated.isEmpty {
+			// DX3/DX5: release cached agreements and Ping sources of removed or rekeyed peers.
+			disco?.retainConfiguredPeers(in: database)
+		}
 		var incoming = Table<InboundOverlayRouter.Action>()
 		for prefix in PeerNode(local).acceptedRoutes {
 			incoming.insert(prefix, .toOverlay(overlay))
 		}
+		// Go counts the `service-host` addresses among this node's own
+		// (`addServiceIPs`), whether or not control also lists them in AllowedIPs.
+		for address in local.serviceAddressNames.keys {
+			incoming.insert(IPPrefix(address, length: UInt8(address.byteCount * 8)), .toOverlay(overlay))
+		}
 		plane.inboundOverlay.replaceRoutes(incoming)
 		snapshot.packetFilter.copyRules(to: &plane.filter)
-		rebuildRoutes()
+		if !seenMap || !removals.isEmpty || !updated.isEmpty { rebuildRoutes() }
 		seenMap = true
 		for continuation in lookups.values { continuation.finish() }
 		lookups.removeAll()
@@ -194,6 +208,9 @@ package actor PeerRuntime<C: Clock<Duration>, Address: Hashable & Sendable & Han
 			// selected exit node may originate traffic from arbitrary addresses (RT1).
 			let routes = peer.node.routes(under: routePolicy)
 			for prefix in routes { owners.insert(prefix, id) }
+			// Go's magicsock `send` refuses an expired peer on every path, including
+			// a direct one discovery chose; its packets are dropped here instead.
+			guard !peer.node.expired else { return }
 			let relay = peer.derpRegion.flatMap { region in
 				derpTransports[region].map {
 					UnderlayDestination(transport: $0, endpoint: relayEndpoint(peer.node.key))

@@ -78,7 +78,8 @@ public struct ExitNodeRoute: Sendable, Equatable {
 /// locally first, and the host's resolver is never used. Every resolver is
 /// reached through the tailnet: a public resolver through the exit node.
 public enum ExitNodeNameResolution: Sendable, Equatable {
-	/// The exit node's own resolver, over DNS-over-HTTPS on its peer API.
+	/// The exit node's own resolver, over DNS-over-HTTPS on its peer API, or
+	/// for a WireGuard-only exit node the resolvers it advertises.
 	case exitNode
 	/// Control's resolvers: those marked for use with an exit node or, for an
 	/// exit node too old to resolve names itself, control's default resolvers.

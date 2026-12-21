@@ -177,13 +177,12 @@ struct TCPListenerMemoryTests {
 	}
 
 	@Test(
-		"Closing a bounded listener releases half-open handshakes",
+		"Closing a listener resets and releases half-open handshakes",
 		arguments: [
 			NetstackConfiguration.nodeRuntime, NetstackConfiguration(), NetstackConfiguration.unboundedReference,
 		]
 	)
 	func closeHalfOpenListener(_ configuration: NetstackConfiguration) throws {
-		let bounded = configuration.tcpSynACKRetries != nil
 		var server = StackInterface(configuration: configuration)
 		try server.setAddresses([tcpLocal.address])
 		let listener = try server.listenTCP(at: tcpLocal)
@@ -194,13 +193,14 @@ struct TCPListenerMemoryTests {
 		_ = server.pollTCP(now: .zero)
 		let pending = try #require(server.tcpListeners[listener.index].pending.first)
 		try server.closeTCPListener(listener)
-		_ = server.pollTCP(now: .zero)
+		let reset = server.pollTCP(now: .zero)
+		try #require(reset.count == 1)
+		#expect(try isTCPReset(reset[0]))
 		let receiveCapacity = server.tcpSockets[pending.index].connection.received.buffer.capacity
 		let transmitCapacity = server.tcpSockets[pending.index].connection.transmitted.capacity
-		#expect((receiveCapacity == 0) == bounded)
-		#expect((transmitCapacity == 0) == bounded)
-		let stopped = server.nextTCPDeadline == nil
-		#expect(stopped == bounded)
+		#expect(receiveCapacity == 0)
+		#expect(transmitCapacity == 0)
+		#expect(server.nextTCPDeadline == nil)
 	}
 
 	@Test("A handshake can finish after its final permitted retransmission")
@@ -224,4 +224,10 @@ struct TCPListenerMemoryTests {
 		let accepted = try #require(pending)
 		#expect(try server.tcpState(accepted) == .established)
 	}
+}
+
+private func isTCPReset(_ packet: borrowing Packet) throws -> Bool {
+	let bytes = packet.bytes
+	let header = try IPv4HeaderView(bytes)
+	return try TCPHeaderView(bytes.extracting(header.headerLength...)).rst
 }

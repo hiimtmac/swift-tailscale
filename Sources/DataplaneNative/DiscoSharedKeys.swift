@@ -55,7 +55,7 @@ struct DiscoSharedKeys: ~Copyable, Sendable {
 	mutating func retain(configuredIn database: borrowing PeerDatabase) {
 		var slot = 0
 		while slot < entries.count {
-			if database.lookup(.discoKey(entries[slot].peer)) != nil {
+			if database.isKnown(discoKey: entries[slot].peer) {
 				slot += 1
 			} else {
 				remove(at: slot)

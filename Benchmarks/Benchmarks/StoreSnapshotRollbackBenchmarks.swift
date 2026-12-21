@@ -37,6 +37,23 @@ enum StoreSnapshotRollbackBenchmarks {
 		}
 	}
 
+	/// The 128-row store each workload starts from. It is built when the workload
+	/// is registered, outside the measured region as a setup hook would be, because
+	/// package-benchmark's setup hooks are `@Sendable` and the measured closure
+	/// mutates this non-Sendable value.
+	private static func populatedStore() -> StoreDatabase<Schema> {
+		var store = StoreDatabase<Schema>()
+		do {
+			try store.transaction(owner: "benchmark", rollback: .snapshot) { txn throws(StoreError) in
+				for key in 0..<128 { try txn.insert(Rows.self, key: key, value: key) }
+				try txn.commit()
+			}
+		} catch {
+			preconditionFailure("Populating the benchmark store failed: \(error)")
+		}
+		return store
+	}
+
 	static func register() {
 		let configuration = Benchmark.Configuration(
 			metrics: [.wallClock, .mallocCountTotal, .mallocBytesCount],
@@ -49,7 +66,7 @@ enum StoreSnapshotRollbackBenchmarks {
 		)
 		for edits in [0, 1, 4, 16, 128] {
 			for commit in [false, true] {
-				var store = StoreDatabase<Schema>()
+				var store = Self.populatedStore()
 				Benchmark(
 					"storepolicy.snapshot.\(commit ? "commit" : "rollback")\(edits)",
 					configuration: configuration,
@@ -66,12 +83,6 @@ enum StoreSnapshotRollbackBenchmarks {
 						let indexed = try store.read.get(Secondary.self, key: expected)!
 						precondition(indexed.key == 0)
 						blackHole(expected)
-					},
-					setup: {
-						try store.transaction(owner: "benchmark", rollback: .snapshot) { txn throws(StoreError) in
-							for key in 0..<128 { try txn.insert(Rows.self, key: key, value: key) }
-							try txn.commit()
-						}
 					}
 				)
 			}

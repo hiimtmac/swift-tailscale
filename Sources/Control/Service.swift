@@ -7,7 +7,7 @@ import JSONSupport
 package import Serialization
 package import SerializationJSON
 
-package struct Service: ControlRecord, Sendable {
+package struct Service: ControlRecord, Equatable, Sendable {
 	package var proto: ServiceProtocol = .init("")
 	package var port: UInt16 = 0
 	package var description: String = ""

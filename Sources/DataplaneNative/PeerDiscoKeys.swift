@@ -26,13 +26,8 @@ package struct PeerDiscoKeys: Sendable, Equatable {
 	/// Go's `endpointDisco.key`.
 	package var active: DiscoPublicKey? { tsmpActive ? tsmp : control }
 
-	/// Both keys, for indexing received disco messages.
-	package var known: [DiscoPublicKey] {
-		var keys: [DiscoPublicKey] = []
-		if let control { keys.append(control) }
-		if let tsmp, tsmp != control { keys.append(tsmp) }
-		return keys
-	}
+	/// Whether any key is stored.
+	package var hasKeys: Bool { !isEmpty }
 
 	/// Go's `updateDiscoKey`: control reported `key` (nil for none).
 	@discardableResult

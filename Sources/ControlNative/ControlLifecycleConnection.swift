@@ -19,9 +19,11 @@ extension ControlLifecycle {
 		trustRoots: NIOSSLTrustRoots = .default,
 		proxies: ProxyConfiguration? = nil,
 		clock: C,
+		unixTime: (@Sendable () -> Duration)? = nil,
 		timeout: Duration = .seconds(30),
 		onCleanupError: (@Sendable (any Error) -> Void)? = nil,
 		onAuthorization: @escaping @Sendable (AuthResponse) async -> Void = { _ in },
+		c2n: C2NRouter = .standard,
 		onUpdate: @escaping @Sendable (ControlLifecycleUpdate) async -> Bool
 	) async throws(ControlLifecycleError) {
 		let endpoint: ControlEndpoint
@@ -44,6 +46,7 @@ extension ControlLifecycle {
 		let keyCache = ControlKeyCache()
 		try await run(
 			clock: clock,
+			unixTime: unixTime,
 			connect: { () async throws(RegistrationError) in
 				let attempt = self.connectionAttempt(onCleanupError: onCleanupError)
 				// A rename since the last attempt must survive reconnection.
@@ -96,6 +99,7 @@ extension ControlLifecycle {
 				}
 			},
 			onAuthorization: onAuthorization,
+			c2n: c2n,
 			onUpdate: onUpdate
 		)
 	}

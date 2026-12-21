@@ -135,6 +135,17 @@ else
   metrics_addr=127.0.0.1:9090
   grpc_addr=127.0.0.1:50443
 fi
+# A runner may replace the DNS section (for example split-DNS routes).
+if [[ -n "${SWIFT_TAILSCALE_FIXTURE_DNS:-}" ]]; then
+  dns_block="$(cat -- "$SWIFT_TAILSCALE_FIXTURE_DNS")"
+else
+  dns_block='dns:
+  magic_dns: false
+  base_domain: registration.test
+  override_local_dns: false
+  nameservers:
+    global: []'
+fi
 cat > "$work/config.yaml" <<CONFIG
 server_url: https://localhost:$port
 listen_addr: $listen_addr
@@ -166,12 +177,7 @@ tls_key_path: $config_dir/server.key
 policy:
   mode: database
   path: ""
-dns:
-  magic_dns: false
-  base_domain: registration.test
-  override_local_dns: false
-  nameservers:
-    global: []
+$dns_block
 log:
   level: error
   format: text

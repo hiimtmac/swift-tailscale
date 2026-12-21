@@ -11,4 +11,7 @@ package enum TCPCatchAllScope: Sendable, Equatable {
 	case forwarded
 	/// Any port of this local address without its own listener.
 	case unlistened(IPAddress)
+	/// This port of the addresses ``UserspaceStack/setAddresses(_:services:)``
+	/// assigns to the named Tailscale Service.
+	case service(String, port: UInt16)
 }

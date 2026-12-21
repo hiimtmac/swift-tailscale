@@ -44,7 +44,7 @@ The listener holds one socket in `LISTEN`. When a SYN arrives, that socket becom
 - **`CLOSE_WAIT` connections are accepted too.** A peer can send a short request and FIN before the application calls accept. FIN closes only the peer's sending half, so the buffered bytes are still delivered before EOF and the application can still reply. Half-closed connections count against the same backlog.
 - Any other state (a failed or reset handshake) is closed and dropped.
 
-Closing a listener closes its queued connections but leaves streams that were already accepted alone.
+Closing a listener resets its queued connections, half-open or established, as gVisor and tailscale-rs do, and leaves streams that were already accepted alone.
 
 ## Exit-node forwarding
 
@@ -52,6 +52,7 @@ A Tailcat server can forward connections and UDP flows to destinations that are 
 
 - A catch-all TCP listener (``TCPCatchAllScope``) accepts SYNs that no listener or connection owns: `.forwarded` for destinations the stack does not own, or `.unlistened(address)` for ports of a local address without a listener (Go's `OnTCP` for every port). Its placeholder socket binds port 0, which no segment carries, so the listener loops skip it. On the lookup-miss path, which otherwise sends a reset, it opens a connection bound to the SYN's destination and queues it for accept; a full backlog resets. Forwarded connections are exempt from the reset that follows an address removal.
 - A UDP flow acceptor turns the first datagram of each (client, destination) pair into a socket bound to the destination and connected to the client; that socket then receives only that client's datagrams, and its replies carry the destination as source.
+- Tailscale Service addresses (``UserspaceStack/setAddresses(_:services:)``) are not interface addresses. A `.service(name, port:)` catch-all accepts that port on the addresses assigned to the named Service, and only such a listener or its connections take a segment to a Service address. Go's netstack (tailscale.com v1.106.3 `shouldProcessInbound`) intercepts only the Service ports it serves, so other TCP, other protocols and ordinary listeners' ports, even on the unspecified address, are dropped without a reset. A covered port resets a segment that has no connection, as an ordinary listener does. A connection whose Service address is withdrawn is reset like one whose interface address leaves.
 - Forwarded TCP without a catch-all is reset, as gVisor's nil handler is; no ICMP error is sent from an address the stack does not own.
 
 The added checks run only on packets a node would drop or reset, and after a UDP socket's port already matches; the node's netstack, dataplane and peer components keep their timings and allocations.

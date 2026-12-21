@@ -76,5 +76,6 @@ Difference **NA1**: an empty TCP `send` returns zero immediately, like an empty 
 
 ## See Also
 
+- <doc:HostingServices>
 - <doc:NodeQueries>
 - <doc:NodeShutdown>

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 // Ported from ts_netstack_smoltcp/tests/tcp.rs::listener_accepts_half_closed_connection at
-// a2a56c41b1db72d50d59d71d35c6669ff9639d14 (BSD-3-Clause).
+// 83331e53beee993a853ede9a4d6fd7184beea48a (BSD-3-Clause).
 import BART
 import Testing
 
@@ -20,9 +20,8 @@ struct TCPHalfClosedAcceptTests {
 		try serverStack.setAddresses([server.address])
 		let listener = try serverStack.listenTCP(at: server)
 
-		// Connect, send a request and close the client, all before the listener
-		// accepts, so the accepted connection is already in CLOSE_WAIT. Rust closes
-		// by dropping the stream; closing sends the same FIN.
+		// Connect, send a request and half-close the client, all before the
+		// listener accepts, so the accepted connection is already in CLOSE_WAIT.
 		let connection = try clientStack.connectTCP(from: client, to: server)
 		tcpPump(&clientStack, &serverStack)
 		#expect(try clientStack.sendTCP(connection, bytes: Array("request".utf8).span) == 7)
@@ -35,6 +34,20 @@ struct TCPHalfClosedAcceptTests {
 		)
 		#expect(try serverStack.tcpState(accepted) == .closeWait)
 		#expect(try serverStack.receiveTCP(accepted, maximumLength: 16).tcpReadBytes() == Array("request".utf8))
+
+		// The server can still send and the client can still receive...
+		#expect(try serverStack.sendTCP(accepted, bytes: Array("response".utf8).span) == 8)
+		tcpPump(&serverStack, &clientStack)
+		#expect(try clientStack.receiveTCP(connection, maximumLength: 16).tcpReadBytes() == Array("response".utf8))
+		// ...but the half-closed client cannot send...
+		#expect(throws: NetstackError.invalidSocketState) {
+			_ = try clientStack.sendTCP(connection, bytes: Array("half-closed!".utf8).span)
+		}
+		// ...and the server sees EOF from the client.
+		switch try serverStack.receiveTCP(accepted, maximumLength: 16) {
+		case .finished: break
+		default: Issue.record("Expected EOF after the client's FIN")
+		}
 		serverStack.releaseTCP(accepted)
 		clientStack.releaseTCP(connection)
 	}

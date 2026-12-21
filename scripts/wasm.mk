@@ -1,8 +1,8 @@
 # The reviewed Swift Wasm SDK, shared by the core and the browser and example packages.
 # Expects CORE (the swift-tailscale checkout) from the including Makefile.
 
-WASM_SDK_VERSION ?= 6.4.3
-WASM_SDK_SHA256 ?= 5f24408dc9737ce4cb23b7e3ed4306cabfa02cc02f22ab260b14579b955d4b12
+WASM_SDK_VERSION ?= 6.4.4
+WASM_SDK_SHA256 ?= 01e9c7af493f398d545050d5279901fff0fd9f3d0bd2fb345fd5ea862063a734
 WASM_SDKS ?= $(abspath $(CORE))/.build/embedded-sdk
 WASM_BUNDLE := swift-$(WASM_SDK_VERSION)-RELEASE_wasm.artifactbundle
 

@@ -50,6 +50,13 @@ public enum NodeError: Error, Sendable, Equatable {
 	/// name lookup; ``TailscaleNode/exitNodeStatus`` reports the same reason.
 	/// Nothing is sent over the local network instead.
 	case exitNodeUnavailable(ExitNodeUnavailableReason)
+	/// A Tailscale Service name is `svc:` followed by a DNS label, such as
+	/// `svc:web`.
+	case invalidServiceName
+	/// Only a node with an ACL tag can host a Tailscale Service.
+	case untaggedServiceHost
+	/// This node already has a listener for the Service at that port.
+	case servicePortInUse
 	case invalidSocket
 	case invalidSocketState
 	case packetTooLarge

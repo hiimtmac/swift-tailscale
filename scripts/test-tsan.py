@@ -96,17 +96,20 @@ def check_instrumentation(scratch, log, *, suite, interop_product=None, owned=()
     omissions = [record for record in records if record["omitted"]]
     if any(not approved_omission(record) for record in omissions):
         raise ValueError("Out-of-scope instrumentation omission")
-    if not any(record["module"] == "BasicContainers" for record in omissions):
+    # A graph without BasicContainers (an adapter whose products never reach
+    # `Store`) has nothing to omit. Its objects, from this run or an earlier one
+    # in a shared cache, must always come with a logged omission.
+    basic_containers = any(path.parent.name == "BasicContainers.build" for path in scratch.rglob("*.o"))
+    if basic_containers and not any(record["module"] == "BasicContainers" for record in omissions):
         raise ValueError("Missing BasicContainers instrumentation omission")
     for record in records:
         if not approved_omission(record) and record["requested"] != record["effective"]:
             raise ValueError(f"Instrumentation changed for {record['module']}")
     # Inspect generated machine code too; invocation logs alone do not prove
     # that the test binary uses the intended module artifacts.
-    checks = [
-        ("BasicContainers", "_HTable+Bitmap.swift.o", False),
-        ("SerializationJSON", "JSONParserDeserializer.swift.o", True),
-    ]
+    checks = [("SerializationJSON", "JSONParserDeserializer.swift.o", True)]
+    if basic_containers:
+        checks.insert(0, ("BasicContainers", "_HTable+Bitmap.swift.o", False))
     deque = [record for record in records if record["module"] == "DequeModule"]
     if deque:
         # Shared caches append every compile; the newest one built the current object.
@@ -180,10 +183,6 @@ def check_instrumentation(scratch, log, *, suite, interop_product=None, owned=()
             (interop_product, interop_product + ".swift.o", True),
             ("_InteropSupport", interop_product + ".swift.o", True),
             ("_InteropSupport", "InteropProbe.swift.o", True),
-        ])
-    elif suite == "runtime":
-        checks.extend([
-            ("SerializationRegressionTests", "RegressionTests.swift.o", True),
         ])
     elif suite == "proxy-consumer":
         # The core proxy tests built against the library products by an external package.
@@ -261,7 +260,6 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--package-path", type=Path, default=ROOT)
     parser.add_argument("--fully-instrumented", action="store_true")
-    parser.add_argument("--upstream-suite", choices=["runtime"])
     parser.add_argument("--interop-product", choices=["TunnelInterop", "DERPInterop", "ControlNoiseInterop",
                         "ControlRegistrationInterop", "ControlMapInterop", "DiscoCryptoInterop", "NetstackDeviceInterop",
                         "TailcatInterop"])
@@ -280,22 +278,20 @@ def main():
     owner_suite, owned = owned_checks(package)
     urlsession_examples = ROOT / "Validation/HTTP/URLSessionFetch"
     proxy_consumer = ROOT / "Validation/ProxyConsumer"
-    if (owner_suite or package in {ROOT, urlsession_examples, proxy_consumer}) and args.upstream_suite:
-        parser.error("Project validation always verifies project module instrumentation")
-    if args.interop_product and (package != ROOT or args.upstream_suite or extra):
+    if args.interop_product and (package != ROOT or extra):
         parser.error("Interop builds select the local Interop package and do not accept test arguments")
     if package == ROOT / "Benchmarks":
-        if args.upstream_suite:
-            parser.error("Benchmark reference tests are project-owned")
         # Compatibility for existing commands; these targets now share package access.
         package = ROOT
-    suite = "interop" if args.interop_product else "project" if package == ROOT else args.upstream_suite or "runtime"
+    suite = "interop" if args.interop_product else "project" if package == ROOT else None
     if package == urlsession_examples:
         suite = "urlsession-examples"
     elif package == proxy_consumer:
         suite = "proxy-consumer"
     if owner_suite:
         suite = owner_suite
+    if suite is None:
+        parser.error(f"No TSan instrumentation checks are defined for {package}")
     if args.interop_product:
         package = ROOT / "Validation" / "Interop"
     output = sys.stderr if args.interop_product else sys.stdout
@@ -309,6 +305,8 @@ def main():
         # emit a fully instrumented BasicContainers ("Broken module found").
         "Swift version 6.4.2 (swift-6.4.2-RELEASE)",
         "Swift version 6.4.3 (swift-6.4.3-RELEASE)",
+        # Widened 2026-12-16: 6.4.4 still fails the same compile ("Invalid bitcast").
+        "Swift version 6.4.4 (swift-6.4.4-RELEASE)",
     ]
     partial = (not args.fully_instrumented and known_toolchain and platform.system() == "Linux"
                and platform.machine() == "aarch64")
@@ -372,10 +370,9 @@ def main():
         command.extend(["--product", args.interop_product])
     else:
         command.extend(["--no-parallel", "--disable-xctest"])
-    if suite in {"project", "adapter", "adapter-validation", "interop", "urlsession-examples", "proxy-consumer"}:
-        # Test-local Swift Testing conditions own narrowly scoped runtime
-        # exceptions. This generic marker does not select or suppress any test.
-        command.extend(["-Xswiftc", "-DSWIFT_TAILSCALE_TSAN"])
+    # Test-local Swift Testing conditions own narrowly scoped runtime
+    # exceptions. This generic marker does not select or suppress any test.
+    command.extend(["-Xswiftc", "-DSWIFT_TAILSCALE_TSAN"])
     command.extend(extra)
     command.extend(resolution_flags(package))
     result = subprocess.run(command, env=environment, stdout=output)

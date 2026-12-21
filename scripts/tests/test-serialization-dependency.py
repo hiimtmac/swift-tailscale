@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-"""Regression checks for swift-serialization validation preparation and upstream change reporting."""
+"""Regression checks for swift-serialization upstream change reporting."""
 import sys
 import copy
 import importlib.util
 import json
 from pathlib import Path
-import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -24,72 +23,9 @@ def module(name):
 
 
 tracker = module('check-serialization-upstream')
-preparation = module('prepare-serialization-validation')
 
 
 class DependencyTests(unittest.TestCase):
-    def setUp(self):
-        self.temporary = tempfile.TemporaryDirectory()
-        self.addCleanup(self.temporary.cleanup)
-        self.root = Path(self.temporary.name)
-        (self.root / 'Validation/References/Dependencies').mkdir(parents=True)
-        for name in ['Package.swift', 'Package.resolved', 'Validation/References/Dependencies/serialization.json']:
-            (self.root / name).write_bytes((ROOT / name).read_bytes())
-
-    def inputs(self):
-        metadata = json.loads((self.root / 'Validation/References/Dependencies/serialization.json').read_text())
-        return metadata['repository'], preparation.resolved_pins(self.root / 'Package.resolved')
-
-    def test_generated_package_uses_the_resolved_provider_release(self):
-        repository, pins = self.inputs()
-        runtime = preparation.render_manifest('Runtime', repository, pins)
-        self.assertIn('url: "' + repository + '.git"', runtime)
-        self.assertIn('exact: "' + pins['swift-serialization']['version'] + '"', runtime)
-        self.assertNotIn('revision:', runtime)
-        self.assertIn('exact: "' + pins['swift-collections']['version'] + '"', runtime)
-        self.assertNotIn('__COLLECTIONS_', runtime)
-        self.assertNotIn('__PROVIDER_', runtime)
-
-    def test_templates_reject_revision_only_selections(self):
-        repository, pins = self.inputs()
-        for identity in ('swift-collections', 'swift-syntax'):
-            changed = copy.deepcopy(pins)
-            changed[identity].pop('version', None)
-            with self.assertRaisesRegex(ValueError, identity):
-                preparation.render_manifest('Runtime', repository, changed)
-
-    def test_preparation_links_regressions_and_preserves_cache(self):
-        destination = self.root / 'generated'
-        checkout = self.root / 'checkout'
-        (checkout / 'Tests/SerializationTests').mkdir(parents=True)
-        (checkout / 'Package.swift').write_text('// checkout sentinel')
-        for name in (*preparation.FORK_REGRESSIONS, 'OriginalTests.swift'):
-            (checkout / 'Tests/SerializationTests' / name).write_text('// fixture')
-        repository, pins = self.inputs()
-        with patch.object(preparation, 'PACKAGE_ROOT', destination), patch.object(preparation, 'CHECKOUT', checkout):
-            preparation.prepare(repository, pins)
-            regressions = destination / 'Runtime/RegressionTests'
-            # Only the fork's fix suites join ours; the provider's own suites are not linked.
-            self.assertEqual({path.name for path in regressions.iterdir()}, {
-                'RegressionTests.swift', 'JSONUnicodeEscapeDiagnosticTests.swift',
-                'JSONIntegerOverflowRecoveryTests.swift', 'JSONNonStringKeyTests.swift'})
-            self.assertTrue((destination / 'Runtime/OverflowProbe/OverflowProbe.swift').is_file())
-            manifest = destination / 'Runtime/Package.swift'
-            resolved = destination / 'Runtime/Package.resolved'
-            original = (manifest.stat().st_mtime_ns, resolved.stat().st_mtime_ns)
-            preparation.prepare(repository, pins)
-            self.assertEqual(original, (manifest.stat().st_mtime_ns, resolved.stat().st_mtime_ns))
-
-    def test_preparation_refuses_missing_fork_regressions(self):
-        checkout = self.root / 'checkout'
-        checkout.mkdir()
-        (checkout / 'Package.swift').write_text('// checkout sentinel')
-        repository, pins = self.inputs()
-        with patch.object(preparation, 'CHECKOUT', checkout), patch.object(
-                preparation, 'PACKAGE_ROOT', self.root / 'generated'):
-            with self.assertRaisesRegex(ValueError, 'Missing reviewed fork regression'):
-                preparation.prepare(repository, pins)
-
     def test_manifest_and_source_changes_are_reported(self):
         original = {'tree': [
             {'path': 'Package.swift', 'type': 'blob', 'sha': 'manifest-old'},

@@ -7,7 +7,7 @@ import JSONSupport
 package import Serialization
 package import SerializationJSON
 
-package struct HostInfo: ControlRecord, Sendable {
+package struct HostInfo: ControlRecord, Equatable, Sendable {
 	package var ipnVersion: String = ""
 	package var frontendLogId: String = ""
 	package var backendLogId: String = ""

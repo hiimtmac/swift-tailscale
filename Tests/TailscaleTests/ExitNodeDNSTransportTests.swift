@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 // The node's forwarded-lookup transports over its own tailnet sockets, against
-// servers on the loopback test runtime: DNS over HTTPS and UDP with Go's TCP
-// retry after a truncated reply. The DNS framing itself is tested in DNSTests.
+// servers on the loopback test runtime: DNS over HTTPS, and UDP and TCP raced
+// as Go's forwarder sends a TCP-family query. The DNS framing and the race over
+// resolvers are tested in DNSTests.
 import Control
 import DNS
 import Testing
@@ -44,7 +45,7 @@ struct ExitNodeDNSTransportTests {
 				}
 				let exchange = NodeDNSExchange(node: node, tlsContext: nil)
 				let resolver = DNSResolver(addr: .httpWireguard("http://100.64.0.1:4567/dns-query"))
-				let response = try await exchange.exchange(query, with: resolver)
+				let response = try await exchange.exchange(query, with: resolver).response
 				#expect(try response.addresses(for: query).addresses == [IPAddressText("192.0.2.7").address])
 				let head = try await server
 				#expect(head.first == "POST /dns-query HTTP/1.1")
@@ -102,6 +103,7 @@ struct ExitNodeDNSTransportTests {
 					// borrowed noncopyable socket crashes the Swift 6.4 SIL
 					// ownership verifier ("Have operand with incompatible ownership").
 					async let client = NodeDNSExchange(node: node, tlsContext: nil).exchange(query, with: resolver)
+						.response
 					let datagram = try await socket.receive()
 					#expect(datagram.payload == query.bytes)
 					try await socket.send(truncated, to: datagram.remote)
@@ -117,6 +119,173 @@ struct ExitNodeDNSTransportTests {
 					let response = try await client
 					#expect(!response.truncated)
 					#expect(try response.addresses(for: query).addresses == [IPAddressText("192.0.2.53").address])
+				}
+			}
+		}
+	}
+
+	// Ported from tailscale.com v1.106.3 net/dns/resolver/forwarder_test.go for
+	// the TCP-family queries tsnet's lookups make, which race UDP and TCP from
+	// the start.
+
+	@Test(
+		"TestForwarderRcodeWithHungTCP: a UDP REFUSED or SERVFAIL is answered at once while TCP hangs",
+		arguments: [UInt8(5), 2]
+	)
+	func rcodeWithHungTCP(rcode: UInt8) async throws {
+		try await TailscaleNode.withLocalTestRuntime { node in
+			let address = try await node.ipv4Address()
+			let endpoint = SocketEndpoint(address: address, port: 53)
+			let query = try DNSQuery(id: 0x05EF, name: "rcode.example", type: .a)
+			let resolver = try DNSResolver(addr: .plaintext(SocketAddressText("100.64.0.1:53")))
+			let (tcpQueried, queried) = AsyncStream<Void>.makeStream()
+			try await node.withTCPListener(at: endpoint) { listener in
+				let acceptor = listener.acceptor
+				try await node.withUDPSocket(at: endpoint) { socket async throws in
+					let clock = ContinuousClock()
+					let start = clock.now
+					async let client = NodeDNSExchange(node: node, tlsContext: nil).exchange(query, with: resolver)
+					// The TCP query arrives and is never answered.
+					async let hung: Void = acceptor.withConnection { stream throws(NodeError) in
+						#expect(try await Self.readTCPQuery(stream) == query.bytes)
+						queried.finish()
+						while try await stream.receive() != nil {}
+					}
+					let datagram = try await socket.receive()
+					for await _ in tcpQueried {}
+					try await socket.send(Self.reply(to: query, rcode: rcode), to: datagram.remote)
+					guard case .rcode(let reply) = try await client else {
+						Issue.record("expected a held SERVFAIL or REFUSED")
+						return
+					}
+					#expect(reply.code == .failure(UInt16(rcode)))
+					#expect(start.duration(to: clock.now) < NodeDNSExchange.tcpTimeout)
+					// The client's close may end the connection with an error.
+					try? await hung
+				}
+			}
+		}
+	}
+
+	@Test("TestForwarderTCPFallbackTimeout: a silent UDP resolver is answered over TCP")
+	func silentUDP() async throws {
+		try await TailscaleNode.withLocalTestRuntime { node in
+			let address = try await node.ipv4Address()
+			let endpoint = SocketEndpoint(address: address, port: 53)
+			let query = try DNSQuery(id: 0x0717, name: "tcp.example", type: .a)
+			let full = Self.reply(to: query, address: [192, 0, 2, 54])
+			let resolver = try DNSResolver(addr: .plaintext(SocketAddressText("100.64.0.1:53")))
+			try await node.withTCPListener(at: endpoint) { listener in
+				let acceptor = listener.acceptor
+				try await node.withUDPSocket(at: endpoint) { socket async throws in
+					async let client = NodeDNSExchange(node: node, tlsContext: nil).exchange(query, with: resolver)
+					async let server: Void = acceptor.withConnection { stream throws(NodeError) in
+						#expect(try await Self.readTCPQuery(stream) == query.bytes)
+						try await stream.writeAll([UInt8(full.count >> 8), UInt8(full.count & 0xFF)] + full)
+						try await stream.finishSending()
+					}
+					// The UDP query arrives and is never answered.
+					#expect(try await socket.receive().payload == query.bytes)
+					guard case .answer(let reply) = try await client else {
+						Issue.record("expected an answer")
+						return
+					}
+					#expect(try reply.addresses(for: query).addresses == [IPAddressText("192.0.2.54").address])
+					try await server
+				}
+			}
+		}
+	}
+
+	@Test("A truncated UDP reply is the answer when the TCP query fails")
+	func truncatedWithoutTCP() async throws {
+		try await TailscaleNode.withLocalTestRuntime { node in
+			let address = try await node.ipv4Address()
+			let endpoint = SocketEndpoint(address: address, port: 53)
+			let query = try DNSQuery(id: 0x0C1F, name: "big.example", type: .a)
+			var reply = Self.reply(to: query, address: [192, 0, 2, 55])
+			reply[2] |= 0x02
+			let truncated = reply
+			let resolver = try DNSResolver(addr: .plaintext(SocketAddressText("100.64.0.1:53")))
+			try await node.withTCPListener(at: endpoint) { listener in
+				let acceptor = listener.acceptor
+				try await node.withUDPSocket(at: endpoint) { socket async throws in
+					async let client = NodeDNSExchange(node: node, tlsContext: nil).exchange(query, with: resolver)
+					// TCP closes without a reply.
+					async let server: Void = acceptor.withConnection { stream throws(NodeError) in
+						#expect(try await Self.readTCPQuery(stream) == query.bytes)
+						try await stream.finishSending()
+					}
+					let datagram = try await socket.receive()
+					try await socket.send(truncated, to: datagram.remote)
+					guard case .answer(let reply) = try await client else {
+						Issue.record("expected the truncated reply as the answer")
+						return
+					}
+					#expect(reply.truncated)
+					#expect(try reply.addresses(for: query).addresses == [IPAddressText("192.0.2.55").address])
+					try? await server
+				}
+			}
+		}
+	}
+
+	@Test(
+		"TestForwarderIgnoresStrayDatagrams",
+		arguments: [
+			"wrong-source-right-txid", "right-source-wrong-txid", "right-source-too-short",
+			"wrong-source-right-txid-no-reply",
+		]
+	)
+	func strayDatagrams(name: String) async throws {
+		try await TailscaleNode.withLocalTestRuntime { node in
+			let address = try await node.ipv4Address()
+			let endpoint = SocketEndpoint(address: address, port: 53)
+			let query = try DNSQuery(id: 0x1E5A, name: "stray-datagram.example.com", type: .a)
+			let real = Self.reply(to: query, address: [127, 0, 0, 1])
+			let spoofed = Self.reply(to: query, address: [127, 0, 0, 9])
+			var wrongID = spoofed
+			wrongID[1] &+= 1
+			let badID = wrongID
+			let resolver = try DNSResolver(addr: .plaintext(SocketAddressText("100.64.0.1:53")))
+			// No TCP listener: only the UDP reply can answer.
+			try await node.withUDPSocket(at: SocketEndpoint(address: address, port: 5353)) { spoofer async throws in
+				let spoof = spoofer.sender
+				try await node.withUDPSocket(at: endpoint) { socket async throws in
+					let exchange = NodeDNSExchange(node: node, tlsContext: nil)
+					async let client = NodeTimers.continuous.withTimeout(.milliseconds(500)) {
+						() async throws(NodeError) in try await exchange.exchange(query, with: resolver)
+					}
+					let datagram = try await socket.receive()
+					#expect(datagram.payload == query.bytes)
+					switch name {
+					case "wrong-source-right-txid":
+						try await spoof.send(spoofed, to: datagram.remote)
+						try await socket.send(real, to: datagram.remote)
+					case "right-source-wrong-txid":
+						try await socket.send(badID, to: datagram.remote)
+						try await socket.send(real, to: datagram.remote)
+					case "right-source-too-short":
+						try await socket.send(Array("not dns".utf8), to: datagram.remote)
+						try await socket.send(real, to: datagram.remote)
+					default:
+						try await spoof.send(spoofed, to: datagram.remote)
+					}
+					let result: Result<ResolverReply, any Error>
+					do {
+						result = try await .success(client)
+					} catch {
+						result = .failure(error)
+					}
+					if name.hasSuffix("no-reply") {
+						#expect(throws: NodeError.timedOut) { try result.get() }
+					} else {
+						#expect(
+							try result.get().response.addresses(for: query).addresses == [
+								IPAddressText("127.0.0.1").address
+							]
+						)
+					}
 				}
 			}
 		}
@@ -142,6 +311,23 @@ struct ExitNodeDNSTransportTests {
 		bytes += [0, UInt8(query.type.rawValue), 0, 1]
 		bytes += [0xC0, 12, 0, 1, 0, 1, 0, 0, 0, 60, 0, 4] + address
 		return bytes
+	}
+
+	static func reply(to query: DNSQuery, rcode: UInt8) -> [UInt8] {
+		var bytes: [UInt8] = [UInt8(query.id >> 8), UInt8(query.id & 0xFF), 0x81, 0x80 | rcode, 0, 1, 0, 0, 0, 0, 0, 0]
+		bytes += query.name.split(separator: ".").flatMap { [UInt8($0.utf8.count)] + Array($0.utf8) } + [0]
+		bytes += [0, UInt8(query.type.rawValue), 0, 1]
+		return bytes
+	}
+
+	/// One length-prefixed DNS query from a TCP stream.
+	static func readTCPQuery(_ stream: borrowing TCPStream) async throws(NodeError) -> [UInt8] {
+		var buffer: [UInt8] = []
+		while buffer.count < 2 || buffer.count < Int(buffer[0]) << 8 | Int(buffer[1]) + 2 {
+			guard let bytes = try await stream.receive() else { return [] }
+			buffer += bytes
+		}
+		return Array(buffer[2...])
 	}
 
 	/// The request head lines and its Content-Length body.
