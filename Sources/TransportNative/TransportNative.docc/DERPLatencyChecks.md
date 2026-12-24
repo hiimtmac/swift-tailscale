@@ -91,7 +91,7 @@ Reference behavior: Go `net/netcheck` (v1.104.5, `netcheck.go`) bounds each regi
 
 Swift behavior: a DERP map equal to the current one is not a change. The network check does not measure again, and STUN neither re-resolves its servers nor probes early; a changed map, a replacement session with a different map, or a host network change still triggers both. Before this, every control response carrying the same map re-measured every region and restarted STUN. On the macOS local fixture, whose Headscale re-sends its DERP map every second, a connected idle node armed 66 timers in 15 s (39 for latency measurement, 16 for STUN, 11 for control deadlines) and 3 after the change; idle CPU fell from 0.82% to 0.60% in a same-session four-way pass.
 
-Reference behavior: Go `magicsock.Conn.setDERPMap` (v1.104.7, `derp.go`) returns early when the new map is `reflect.DeepEqual` to the current one, so neither a re-STUN nor a netcheck runs. tailscale-rs `ts_runtime::derp_latency` (v0.7.1 and `850e4b7`) measures again on every state update that carries a DERP map. Swift follows Go. Tests: `NetworkCheckRuntimeTests.identicalMap`, `STUNRuntimeTests.identicalMap` and `NetworkCheckIntegrationTests.maps` in `DataplaneTests`.
+Reference behavior: Go `magicsock.Conn.setDERPMap` (v1.104.7, `derp.go`) returns early when the new map is `reflect.DeepEqual` to the current one, so neither a re-STUN nor a netcheck runs. tailscale-rs `ts_runtime::derp_latency` (v0.7.1 through v0.8.1) measures again on every state update that carries a DERP map. Swift follows Go. Tests: `NetworkCheckRuntimeTests.identicalMap`, `STUNRuntimeTests.identicalMap` and `NetworkCheckIntegrationTests.maps` in `DataplaneTests`.
 
 ### D16: pinned certificates
 

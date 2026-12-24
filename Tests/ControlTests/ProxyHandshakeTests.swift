@@ -139,4 +139,32 @@ struct ProxyHandshakeTests {
 		#expect(!channel.isActive)
 		await Self.finish(channel)
 	}
+
+	@Test("Installing on a closed channel fails and settles the tunnel promise")
+	func installAfterClose() async throws {
+		let channel = NIOAsyncTestingChannel()
+		try await channel.connect(to: SocketAddress(ipAddress: "127.0.0.1", port: 3128))
+		try await channel.close()
+		await channel.testingEventLoop.run()
+		await #expect(throws: (any Error).self) {
+			_ = try await channel.testingEventLoop.executeInContext {
+				try ProxyHandshake.install(on: channel, .connect(target: "h:443", authorization: nil))
+			}
+		}
+		await Self.finish(channel)
+	}
+
+	@Test("Installing while a channel is closing fails the tunnel once the handler is removed")
+	func installWhileClosing() async throws {
+		let channel = NIOAsyncTestingChannel()
+		try await channel.connect(to: SocketAddress(ipAddress: "127.0.0.1", port: 3128))
+		// The channel is inactive here, but its handlers are removed one turn later.
+		let opened = try await channel.testingEventLoop.executeInContext {
+			channel.close(promise: nil)
+			return try ProxyHandshake.install(on: channel, .connect(target: "h:443", authorization: nil))
+		}
+		await channel.testingEventLoop.run()
+		await #expect(throws: ProxyError.unexpectedEOF) { try await opened.get() }
+		await Self.finish(channel)
+	}
 }

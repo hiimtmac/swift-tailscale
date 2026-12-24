@@ -13,6 +13,7 @@ The unchanged [original header mappings](Validation/References/Licensing/source-
 | [ipnet](#ipnet)                                   | `LICENSE.ipnet`        | MIT                                                           |
 | [smoltcp](#smoltcp)                               | `LICENSE.smoltcp`      | 0BSD                                                          |
 | [RustCrypto](#rustcrypto)                         | `LICENSE.RustCrypto`   | MIT                                                           |
+| [goupnp](#goupnp)                                 | —                      | BSD-2-Clause                                                  |
 | [wireguard-go](#wireguard-go)                     | `LICENSE.wireguard-go` | MIT                                                           |
 | [swift](#swift)                                   | `LICENSE.swift`        | Apache-2.0 with Swift Runtime Library Exception               |
 
@@ -176,6 +177,36 @@ CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
+```
+
+## goupnp
+
+The UPnP request format and control URL resolution in `Sources/TransportNative/PortMapping` follow [goupnp](https://github.com/huin/goupnp) v1.3.0, which Tailscale Go uses.
+
+```text
+Copyright (c) 2013, John Beisley <johnbeisleyuk@gmail.com>
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification,
+are permitted provided that the following conditions are met:
+
+* Redistributions of source code must retain the above copyright notice, this
+  list of conditions and the following disclaimer.
+
+* Redistributions in binary form must reproduce the above copyright notice, this
+  list of conditions and the following disclaimer in the documentation and/or
+  other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR
+ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
+ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
 ## wireguard-go

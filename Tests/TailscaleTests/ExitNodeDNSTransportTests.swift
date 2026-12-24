@@ -5,7 +5,7 @@
 // servers on the loopback test runtime: DNS over HTTPS, and UDP and TCP raced
 // as Go's forwarder sends a TCP-family query. The DNS framing and the race over
 // resolvers are tested in DNSTests.
-import Control
+@testable import Control
 import DNS
 import Testing
 
@@ -13,14 +13,64 @@ import Testing
 
 @Suite("Forwarded DNS transports over tailnet sockets", .timeLimit(.minutes(1)))
 struct ExitNodeDNSTransportTests {
-	@Test("Only a resolver list with an https resolver needs the TLS context")
-	func tlsOnlyForHTTPS() throws {
-		let udp = DNSResolver(addr: .plaintext(try SocketAddressText("192.0.2.53:53")))
-		let peerAPI = DNSResolver(addr: .httpWireguard("http://100.64.0.1:4567/dns-query"))
-		let https = DNSResolver(addr: .https("https://dns.example/dns-query"))
-		#expect(!NodeDNSExchange.needsTLS([]))
-		#expect(!NodeDNSExchange.needsTLS([udp, peerAPI]))
-		#expect(NodeDNSExchange.needsTLS([udp, https]))
+	@Test(
+		"A numeric resolver Go upgrades to DoH is asked over TLS without any https resolver configured",
+		arguments: ["8.8.8.8", "2a07:a8c0::c3:a884"]
+	)
+	func upgradedResolverUsesTLS(resolver: String) async throws {
+		let numeric = try IPAddressText(resolver)
+		let base = try #require(PublicDoHProviders.endpoint(of: numeric.address)?.base)
+		let server = IPAddress(try #require(PublicDoHProviders.addresses(ofBase: base).first))
+		var snapshot = try NodeSplitDNSTests.snapshot(magicDNS: true, resolvers: [resolver])
+		// The provider's first address is this node's, so its loopback stack serves it.
+		snapshot.node!.addresses = [try IPPrefixText("\(server)/\(server.isIPv4 ? 32 : 128)")]
+		try await TailscaleNode.withLocalTestRuntime(snapshot: snapshot) { node async throws in
+			#expect(await node.dohContext == nil)
+			try await node.withTCPListener(at: SocketEndpoint(address: server, port: 443)) { listener in
+				try await withThrowingTaskGroup(of: Void.self) { group in
+					group.addTask { _ = try? await node.resolve("www.example.com") }
+					try await listener.acceptor.withConnection { stream throws(NodeError) in
+						// A TLS handshake record.
+						#expect(try await stream.receive()?.first == 22)
+					}
+					group.cancelAll()
+				}
+			}
+		}
+	}
+
+	@Test("Private resolvers make no TLS context")
+	func plaintextWithoutTLS() async throws {
+		let upstream = UpstreamTable(["www.example.com.": ["192.0.2.7"]])
+		try await FakeUpstreamDNS.with(upstream) { address in
+			let snapshot = try NodeSplitDNSTests.snapshot(magicDNS: true, resolvers: [address])
+			try await TailscaleNode.withLocalTestRuntime(snapshot: snapshot) { node async throws in
+				#expect(try await node.resolve("www.example.com").address.description == "192.0.2.7")
+				#expect(await node.dohContext == nil)
+			}
+		}
+	}
+
+	@Test("A query of a replaced policy opens no socket")
+	func staleRevision() async throws {
+		let upstream = UpstreamTable(["www.example.com.": ["192.0.2.7"]])
+		try await FakeUpstreamDNS.with(upstream) { address in
+			let snapshot = try NodeSplitDNSTests.snapshot(magicDNS: true, resolvers: [address])
+			try await TailscaleNode.withLocalTestRuntime(snapshot: snapshot) { node async throws in
+				let exchange = await NodeDNSExchange(node: node, revision: node.dnsRevision)
+				let query = try DNSQuery(id: 7, name: "www.example.com", type: .a)
+				let plain = try DNSResolver(addr: DNSResolverAddress(address))
+				_ = try await exchange.exchange(query, with: plain)
+				#expect(await upstream.asked.count == 1)
+				await node.dnsPolicyChanged()
+				for resolver in [plain, DNSResolver(addr: .httpWireguard("http://\(address)/dns-query"))] {
+					await #expect(throws: NodeError.nameResolutionFailed) {
+						try await exchange.exchange(query, with: resolver)
+					}
+				}
+				#expect(await upstream.asked.count == 1)
+			}
+		}
 	}
 
 	@Test("DoH posts the query over HTTP/1.1 and returns the reply body")
@@ -43,7 +93,7 @@ struct ExitNodeDNSTransportTests {
 					try await stream.finishSending()
 					return head
 				}
-				let exchange = NodeDNSExchange(node: node, tlsContext: nil)
+				let exchange = NodeDNSExchange(node: node, revision: 0)
 				let resolver = DNSResolver(addr: .httpWireguard("http://100.64.0.1:4567/dns-query"))
 				let response = try await exchange.exchange(query, with: resolver).response
 				#expect(try response.addresses(for: query).addresses == [IPAddressText("192.0.2.7").address])
@@ -73,7 +123,7 @@ struct ExitNodeDNSTransportTests {
 					try await stream.writeAll(Array(response.utf8))
 					try await stream.finishSending()
 				}
-				let exchange = NodeDNSExchange(node: node, tlsContext: nil)
+				let exchange = NodeDNSExchange(node: node, revision: 0)
 				let resolver = DNSResolver(addr: .httpWireguard("http://100.64.0.1:4568/dns-query"))
 				await #expect(throws: NodeError.nameResolutionFailed) {
 					try await exchange.exchange(query, with: resolver)
@@ -102,7 +152,7 @@ struct ExitNodeDNSTransportTests {
 					// The client runs as the child: an async let that captures the
 					// borrowed noncopyable socket crashes the Swift 6.4 SIL
 					// ownership verifier ("Have operand with incompatible ownership").
-					async let client = NodeDNSExchange(node: node, tlsContext: nil).exchange(query, with: resolver)
+					async let client = NodeDNSExchange(node: node, revision: 0).exchange(query, with: resolver)
 						.response
 					let datagram = try await socket.receive()
 					#expect(datagram.payload == query.bytes)
@@ -144,7 +194,7 @@ struct ExitNodeDNSTransportTests {
 				try await node.withUDPSocket(at: endpoint) { socket async throws in
 					let clock = ContinuousClock()
 					let start = clock.now
-					async let client = NodeDNSExchange(node: node, tlsContext: nil).exchange(query, with: resolver)
+					async let client = NodeDNSExchange(node: node, revision: 0).exchange(query, with: resolver)
 					// The TCP query arrives and is never answered.
 					async let hung: Void = acceptor.withConnection { stream throws(NodeError) in
 						#expect(try await Self.readTCPQuery(stream) == query.bytes)
@@ -178,7 +228,7 @@ struct ExitNodeDNSTransportTests {
 			try await node.withTCPListener(at: endpoint) { listener in
 				let acceptor = listener.acceptor
 				try await node.withUDPSocket(at: endpoint) { socket async throws in
-					async let client = NodeDNSExchange(node: node, tlsContext: nil).exchange(query, with: resolver)
+					async let client = NodeDNSExchange(node: node, revision: 0).exchange(query, with: resolver)
 					async let server: Void = acceptor.withConnection { stream throws(NodeError) in
 						#expect(try await Self.readTCPQuery(stream) == query.bytes)
 						try await stream.writeAll([UInt8(full.count >> 8), UInt8(full.count & 0xFF)] + full)
@@ -210,7 +260,7 @@ struct ExitNodeDNSTransportTests {
 			try await node.withTCPListener(at: endpoint) { listener in
 				let acceptor = listener.acceptor
 				try await node.withUDPSocket(at: endpoint) { socket async throws in
-					async let client = NodeDNSExchange(node: node, tlsContext: nil).exchange(query, with: resolver)
+					async let client = NodeDNSExchange(node: node, revision: 0).exchange(query, with: resolver)
 					// TCP closes without a reply.
 					async let server: Void = acceptor.withConnection { stream throws(NodeError) in
 						#expect(try await Self.readTCPQuery(stream) == query.bytes)
@@ -252,7 +302,7 @@ struct ExitNodeDNSTransportTests {
 			try await node.withUDPSocket(at: SocketEndpoint(address: address, port: 5353)) { spoofer async throws in
 				let spoof = spoofer.sender
 				try await node.withUDPSocket(at: endpoint) { socket async throws in
-					let exchange = NodeDNSExchange(node: node, tlsContext: nil)
+					let exchange = NodeDNSExchange(node: node, revision: 0)
 					async let client = NodeTimers.continuous.withTimeout(.milliseconds(500)) {
 						() async throws(NodeError) in try await exchange.exchange(query, with: resolver)
 					}

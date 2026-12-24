@@ -23,13 +23,10 @@ extension TailscaleNode {
 		trustRoots: NIOSSLTrustRoots = .default,
 		controlAddress: SocketAddress? = nil
 	) async throws(NodeError) {
-		guard var current = identity.take() else { throw .stopped }
-		var oldNodeKey: NodePublicKey?
-		while true {
-			let retained = current.clone()
-			let runtime = NodeRuntime(
+		try await runReplacingRuntimes { identity, oldNodeKey in
+			NodeRuntime(
 				configuration: configuration,
-				identity: current,
+				identity: identity,
 				authKey: authKey,
 				oldNodeKey: oldNodeKey,
 				clock: clock,
@@ -37,38 +34,67 @@ extension TailscaleNode {
 				controlAddress: controlAddress,
 				servicesHash: serviceHosting.services.servicesHash
 			)
+		}
+	}
+
+	/// Runs one runtime after another: a node-key expiry or a logout ends the
+	/// current one and starts the next with a new identity.
+	func runReplacingRuntimes<Runtime: RunnableNodeServices>(
+		_ makeRuntime: (consuming NodeIdentity, _ oldNodeKey: NodePublicKey?) -> Runtime
+	) async throws(NodeError) {
+		var oldNodeKey: NodePublicKey?
+		while true {
+			let runtime = try makeRuntime(copyIdentity(), oldNodeKey)
 			services = runtime
 			endRestart()
 			do {
 				try await runtime.run(node: self)
 			} catch {
+				await finishLogoutCalls()
 				await retire(runtime)
 				throw error
 			}
+			// Control may already have accepted a logout. Its new identity is saved
+			// even when the node is stopping, or the next run would load an expired key.
+			await finishLogoutCalls()
 			await retire(runtime)
-			guard let reason = await runtime.restartReason, phase == .running, !Task.isCancelled else { return }
-			let replacement: NodeIdentity
-			switch reason {
-			case .nodeKeyExpired:
-				// Regenerate, as Go does; a replacement rejected before it ever
-				// registered ends the node (`NodeRuntime.mayRegenerate`).
-				replacement = retained.replacingNodeKey()
-				oldNodeKey = retained.nodeKey
-			case .loggedOut:
-				// Go clears the whole persisted login; the machine key stays.
-				replacement = retained.loginReplacement()
+			if let outcome = logouts.outcome.take() {
+				switch outcome {
+				case .saving, .saved: break
+				case .failed(.cancelled):
+					do throws(NodeError) { try await replaceLogin() } catch {
+						// Shutdown cancels this task too; `runScoped` then saves it.
+						logouts.outcome = .failed(error)
+						throw error
+					}
+				case .failed(let error): throw error
+				}
+				guard phase == .running, !Task.isCancelled else { return }
 				oldNodeKey = nil
-				authKey = nil
-				forgetLogin()
+				continue
 			}
+			guard await runtime.restartReason != nil, phase == .running, !Task.isCancelled else { return }
+			// Regenerate, as Go does; a replacement rejected before it ever
+			// registered ends the node (`NodeRuntime.mayRegenerate`).
+			let expired = try copyIdentity()
+			let replacement = expired.replacingNodeKey()
 			try await persist(replacement)
-			current = replacement
+			oldNodeKey = expired.nodeKey
+			identity = consume replacement
 		}
+	}
+
+	/// A copy of the current identity. Swift 6.4.2 rejects `identity?.clone()` on
+	/// this actor's noncopyable optional, so take the value and put a copy back.
+	func copyIdentity() throws(NodeError) -> NodeIdentity {
+		guard let current = identity.take() else { throw .stopped }
+		identity = current.clone()
+		return current
 	}
 
 	/// Saves a regenerated identity before it is used, so a crash cannot leave
 	/// the registered key unsaved.
-	private func persist(_ rotated: borrowing NodeIdentity) async throws(NodeError) {
+	func persist(_ rotated: borrowing NodeIdentity) async throws(NodeError) {
 		if let path = rotated.keyFile {
 			do { try await KeyFile.save(rotated.state, at: path) } catch {
 				throw error == .cancelled ? .cancelled : .identityWrite
@@ -84,7 +110,7 @@ struct NodeKeyRegeneration: Error {}
 
 /// Owns all native services within one joined task tree. Generic clock plumbing
 /// stays internal; the application shares the non-generic TailscaleNode actor.
-actor NodeRuntime<C: Clock<Duration>>: NodeServices {
+actor NodeRuntime<C: Clock<Duration>>: RunnableNodeServices {
 	private let configuration: NodeConfiguration
 	private let keys: Keys::NodeState
 	private let authKey: String?
@@ -118,6 +144,9 @@ actor NodeRuntime<C: Clock<Duration>>: NodeServices {
 	/// The newest Services hash for control (`advertiseServices(hash:)`).
 	private let servicesHashes: AsyncStream<String>
 	private let servicesHashUpdates: AsyncStream<String>.Continuation
+	/// Asks for the node's current preferences to be sent (`publishPreferences()`).
+	private let preferenceRequests: AsyncStream<Void>
+	private let requestPreferences: AsyncStream<Void>.Continuation
 
 	init(
 		configuration: NodeConfiguration,
@@ -150,6 +179,7 @@ actor NodeRuntime<C: Clock<Duration>>: NodeServices {
 		let control = ControlLifecycle(request: request, metrics: MetricsSystem.factory)
 		self.control = control
 		(servicesHashes, servicesHashUpdates) = AsyncStream.makeStream(bufferingPolicy: .bufferingNewest(1))
+		(preferenceRequests, requestPreferences) = AsyncStream.makeStream(bufferingPolicy: .bufferingNewest(1))
 		peers = PeerRuntime(
 			key: keys.nodeKeys.privateKey.clone(),
 			clock: clock,
@@ -207,6 +237,8 @@ actor NodeRuntime<C: Clock<Duration>>: NodeServices {
 			clock: clock,
 			peers: peers,
 			stun: stun,
+			control: control,
+			mapsPorts: configuration.mapsPorts,
 			offload: offload,
 			unixTime: unixTime
 		)
@@ -346,6 +378,7 @@ actor NodeRuntime<C: Clock<Duration>>: NodeServices {
 					}
 				}
 			}
+			group.addTask { await node.publishPreferences(on: self.preferenceRequests, to: self.control) }
 			group.addTask {
 				// A logout or node-key expiry ends this runtime; its owner replaces it.
 				for await _ in self.restartSignal {}
@@ -397,6 +430,10 @@ actor NodeRuntime<C: Clock<Duration>>: NodeServices {
 
 	nonisolated func advertiseServices(hash: String) {
 		servicesHashUpdates.yield(hash)
+	}
+
+	nonisolated func publishPreferences() {
+		requestPreferences.yield()
 	}
 
 	func droppedInboundPackets() async -> UInt64 {
@@ -515,6 +552,7 @@ actor NodeRuntime<C: Clock<Duration>>: NodeServices {
 		if let local = update.snapshot.node {
 			// Go's controlknobs follow every map that carries the self node.
 			if offload.update(UDPOffloadSwitches(node: local)) { await io?.direct.applyReceiveAggregation() }
+			await io?.direct.allowUPnP(!local.has(.disableUPnP))
 			// An administrator approved the device: Go reads this from the self node.
 			if local.machineAuthorized { await node.approveMachine() }
 			do {

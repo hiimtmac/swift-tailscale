@@ -4,11 +4,13 @@
 // DNS over the host's sockets, against servers on host loopback: the path Go's
 // forwarder takes (SystemDial) to a resolver no tailnet route covers.
 import Control
+import Dispatch
 import DNS
-import DNSNative
 import NIOCore
 import NIOPosix
 import Testing
+
+@testable import DNSNative
 
 @Suite("DNS over host sockets", .timeLimit(.minutes(1)))
 struct HostDNSTests {
@@ -91,8 +93,9 @@ struct HostDNSTests {
 	@Test("Cancellation abandons a connect that has no answer")
 	func cancelledConnect() async throws {
 		// TEST-NET-1 is never assigned: the SYN is dropped or has no route,
-		// and either way the connect must end with the caller's task.
-		let remote = try SocketAddress(ipAddress: "192.0.2.1", port: 53)
+		// and either way the connect must end with the caller's task. Port 9,
+		// because some networks answer port 53 for every address.
+		let remote = try SocketAddress(ipAddress: "192.0.2.1", port: 9)
 		let clock = ContinuousClock()
 		let start = clock.now
 		await withTaskGroup(of: Void.self) { group in
@@ -105,6 +108,27 @@ struct HostDNSTests {
 			group.cancelAll()
 		}
 		#expect(clock.now - start < .seconds(3))
+	}
+
+	@Test("Cancellation leaves a blocked host lookup behind")
+	func cancelledLookup() async throws {
+		let (started, starts) = AsyncStream<Void>.makeStream()
+		let release = DispatchSemaphore(value: 0)
+		// Also when the test fails, so its worker thread ends.
+		defer { release.signal() }
+		await withTaskGroup(of: SocketAddress?.self) { group in
+			group.addTask {
+				await HostDNS.firstAddress(of: "stuck.example") { _ in
+					starts.yield()
+					// Longer than the suite's time limit if the caller had to wait for it.
+					_ = release.wait(timeout: .now() + 90)
+					throw HostDNSError.io
+				}
+			}
+			for await _ in started { break }
+			group.cancelAll()
+			#expect(await group.next() == .some(nil))
+		}
 	}
 
 	@Test("The host resolver gives one address; an empty name has none")

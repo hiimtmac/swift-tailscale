@@ -58,9 +58,9 @@ struct CryptoProviderTests {
 		var exported = key.rawRepresentation
 		exported[0] ^= 255
 		#expect(exported[0] != fixture[0])
-		#if os(Linux) || os(macOS)
+		#if os(Linux) || canImport(Darwin)
 			// Independent provider gate; safe project exports passing cannot close it.
-			// Apple CryptoKit on macOS 27.2 reproduces it too. Evidence and removal criteria:
+			// Apple CryptoKit reproduces it on macOS 26.6 and 27.2 and iOS 27.2 too. Evidence and removal criteria:
 			// `Sources/Keys/Keys.docc/KeyOwnership.md`, "Retained dependency probe".
 			withKnownIssue("Native export aliases private key storage on the tested toolchains") {
 				#expect(key.rawRepresentation[0] == fixture[0])

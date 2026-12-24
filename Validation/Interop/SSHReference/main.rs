@@ -4,9 +4,9 @@ use russh::{
     Channel, ChannelId,
     server::{Auth, ChannelOpenHandle, Handle, Handler, Msg, Session},
 };
-use std::{error::Error, fs, net::SocketAddr, path::PathBuf, sync::Arc, time::Duration};
+use std::{error::Error, fs, net::SocketAddr, path::PathBuf, time::Duration};
 use tailscale::{
-    Device,
+    Device, ShutdownStatus,
     ssh::{ChannelEvent, ChannelHandler, ChannelServer, TailnetServer, russh},
 };
 
@@ -24,7 +24,7 @@ impl ChannelHandler for Echo {
         _: tokio::runtime::Handle,
         channel: ChannelId,
         session: Handle,
-        _: Arc<Device>,
+        _: Device,
     ) -> Result<Self, Self::Error> {
         Ok(Self { channel, session })
     }
@@ -67,7 +67,7 @@ impl ChannelHandler for Echo {
 struct Application(ChannelServer<Echo>);
 
 impl TailnetServer for Application {
-    fn new_client(dev: Arc<Device>, addr: SocketAddr) -> Self {
+    fn new_client(dev: Device, addr: SocketAddr) -> Self {
         Self(ChannelServer::new_client(dev, addr))
     }
 }
@@ -182,13 +182,11 @@ async fn run() -> Result<(), Failure> {
     config.control_server_url = std::env::var("SWIFT_TAILSCALE_SSH_CONTROL")?.parse()?;
     config.requested_hostname = Some("swift-ssh".into()); // Same fixture peer selector.
     config.ephemeral = true;
-    let dev = Arc::new(
-        Device::new(
-            &config,
-            Some(fs::read_to_string(std::env::var("SWIFT_TAILSCALE_SSH_AUTH")?)?),
-        )
-        .await?,
-    );
+    let dev = Device::new(
+        &config,
+        Some(fs::read_to_string(std::env::var("SWIFT_TAILSCALE_SSH_AUTH")?)?),
+    )
+    .await?;
     let result = async {
         let key = russh::keys::PrivateKey::from_openssh(fs::read(directory.join("host-key"))?)?;
         let host_key = key.public_key().to_openssh()?;
@@ -230,10 +228,11 @@ async fn run() -> Result<(), Failure> {
         Ok::<(), Failure>(())
     }
     .await;
-    let dev =
-        Arc::try_unwrap(dev).map_err(|_| "SSH connection owners remain after client shutdown")?;
-    if !dev.shutdown(Some(Duration::from_secs(20))).await {
-        return Err("node shutdown did not complete".into());
+    // Each SSH connection holds a `Device` clone (83331e5, #545); `InUse` means one remains.
+    match dev.shutdown(Some(Duration::from_secs(20))).await {
+        ShutdownStatus::Success => {}
+        ShutdownStatus::InUse => return Err("SSH connection owners remain after client shutdown".into()),
+        ShutdownStatus::TimedOut => return Err("node shutdown did not complete".into()),
     }
     result?;
     fs::write(directory.join("swift-done"), "joined")?;

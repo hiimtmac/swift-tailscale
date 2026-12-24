@@ -117,6 +117,7 @@ actor ExitFakeServices: NodeServices {
 	func restart(_ reason: NodeRestart) {}
 	func droppedInboundPackets() async -> UInt64 { 0 }
 	nonisolated func advertiseServices(hash: String) {}
+	nonisolated func publishPreferences() {}
 
 	/// Runs `body` with a node using these services and, unless `receive` is
 	/// false, the exit-node fixture map.

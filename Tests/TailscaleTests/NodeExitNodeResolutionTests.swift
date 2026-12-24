@@ -71,6 +71,32 @@ struct NodeExitNodeResolutionTests {
 		}
 	}
 
+	@Test("A full answer cache drops expired answers, then the one that expires first")
+	func cacheEviction() throws {
+		let limit = TailscaleNode.publicAnswerCacheLimit
+		let address = try IPAddress("192.0.2.1")
+		let other = try IPAddress("192.0.2.2")
+		var cache = PublicAnswerCache()
+		func cached(_ index: Int, now: Duration) -> IPAddress? {
+			cache.address(for: "\(index).example", type: .a, now: now)
+		}
+		for index in 0..<limit {
+			cache.insert(address, for: "\(index).example", type: .a, ttl: UInt32(100 + index), now: .zero)
+		}
+		// Refreshing a name evicts nothing, and the record types are separate.
+		cache.insert(other, for: "5.example", type: .a, ttl: 1000, now: .zero)
+		#expect((0..<limit).allSatisfy { cached($0, now: .zero) == ($0 == 5 ? other : address) })
+		#expect(cache.address(for: "5.example", type: .aaaa, now: .zero) == nil)
+		cache.insert(address, for: "new.example", type: .a, ttl: 1000, now: .zero)
+		#expect(cached(0, now: .zero) == nil)
+		#expect((1..<limit).allSatisfy { cached($0, now: .zero) != nil })
+		// Two answers have expired by now; both leave, so a second name also fits.
+		for name in ["a.example", "b.example"] {
+			cache.insert(address, for: name, type: .a, ttl: 1000, now: .seconds(102))
+		}
+		#expect((3..<limit).allSatisfy { cached($0, now: .seconds(102)) != nil })
+	}
+
 	@Test("Families follow the request; .any falls back to AAAA without an A record")
 	func families() async throws {
 		let exchange = RecordingExchange()
@@ -176,6 +202,221 @@ struct NodeExitNodeResolutionTests {
 		}
 	}
 
+	private static func select(
+		_ id: String?,
+		on node: TailscaleNode,
+		services: ExitFakeServices
+	) async throws {
+		try await node.updatePreferences { $0.exitNodeID = id }
+		guard let id else { return }
+		await node.exitRouteChanged(ExitRouteState(stableID: id, ipv4: true, ipv6: true), from: services)
+	}
+
+	@Test("Leaving a selection and returning to it reuses no earlier answer", arguments: ["stable-5", nil])
+	func returning(through other: String?) async throws {
+		let exchange = RecordingExchange()
+		await exchange.answer("cached.example", .a, "192.0.2.1", ttl: 600)
+		try await Self.withExit("stable-2", exchange: exchange) { node, services async throws in
+			_ = try await node.resolve("cached.example", family: .ipv4)
+			// No lookup happens under the other selection.
+			try await Self.select(other, on: node, services: services)
+			try await Self.select("stable-2", on: node, services: services)
+			_ = try await node.resolve("cached.example", family: .ipv4)
+			#expect(await exchange.queries.count == 2)
+
+			// The same round trip while a query is outstanding rejects its late answer.
+			await exchange.answer("late.example", .a, "192.0.2.2", ttl: 600)
+			await exchange.hold("http://100.64.0.2:4567/dns-query")
+			try await withThrowingTaskGroup(of: Void.self) { group in
+				group.addTask { _ = try await node.resolve("late.example", family: .ipv4) }
+				await exchange.waitForHeld()
+				try await Self.select(other, on: node, services: services)
+				try await Self.select("stable-2", on: node, services: services)
+				await exchange.release()
+				try await group.waitForAll()
+			}
+			#expect(await exchange.queries.filter { $0.name == "late.example" }.count == 2)
+		}
+	}
+
+	@Test("Selecting an exit node while the host resolver works discards its answer and asks it nothing more")
+	func selectionDuringHostLookup() async throws {
+		let exchange = RecordingExchange()
+		await exchange.answer("www.example.com", .a, "192.0.2.80")
+		let host = HostLookups(["www.example.com.": try IPAddress("198.51.100.1")])
+		let gate = NodeShutdownGate()
+		try await Self.withExit(nil, exchange: exchange) { node, services async throws in
+			await node.useHostAddressLookup {
+				await gate.wait()
+				return await host.lookUp($0)
+			}
+			try await withThrowingTaskGroup(of: Void.self) { group in
+				group.addTask {
+					let answer = try await node.resolve("www.example.com")
+					#expect(answer.address.description == "192.0.2.80")
+				}
+				while await gate.waitingCount == 0 { await Task.yield() }
+				try await Self.select("stable-2", on: node, services: services)
+				await gate.open()
+				try await group.waitForAll()
+			}
+			#expect(await host.names == ["www.example.com."])
+		}
+	}
+
+	@Test("Selecting an exit node during a split query keeps the next candidate from the host resolver")
+	func selectionBeforeHostLookup() async throws {
+		let exchange = RecordingExchange()
+		await exchange.answer("printer", .a, "192.0.2.81", resolver: "http://100.64.0.2:4567/dns-query")
+		await exchange.reply("printer.corp.example", .nameError)
+		await exchange.hold("10.0.0.1")
+		var snapshot = try NetmapSnapshot.dohExitFixture()
+		snapshot.dnsConfig!.searchDomains = ["corp.example"]
+		snapshot.dnsConfig!.routes = try ["corp.example.": [DNSResolver(addr: DNSResolverAddress("10.0.0.1"))]]
+		let host = HostLookups(["printer": try IPAddress("198.51.100.1")])
+		try await Self.withExit(nil, exchange: exchange, snapshot: snapshot) { node, services async throws in
+			await node.useHostAddressLookup { await host.lookUp($0) }
+			try await withThrowingTaskGroup(of: Void.self) { group in
+				group.addTask {
+					let answer = try await node.resolve("printer")
+					#expect(answer.address.description == "192.0.2.81")
+				}
+				await exchange.waitForHeld()
+				try await Self.select("stable-2", on: node, services: services)
+				await exchange.release()
+				try await group.waitForAll()
+			}
+			#expect(await host.names.isEmpty)
+		}
+	}
+
+	@Test("An attempt that starts after its policy was replaced asks nobody, whichever way the selection changed")
+	func attemptAfterSelection() async throws {
+		let exchange = RecordingExchange()
+		await exchange.answer("www.example.com", .a, "192.0.2.80")
+		let host = HostLookups(["www.example.com.": try IPAddress("198.51.100.1")])
+		try await Self.withExit(nil, exchange: exchange) { node, services async throws in
+			await node.useHostAddressLookup { await host.lookUp($0) }
+			for selection in ["stable-2", nil] {
+				let revision = await node.dnsRevision
+				try await Self.select(selection, on: node, services: services)
+				#expect(
+					try await node.resolveName("www.example.com", family: .any, all: false, revision: revision) == nil
+				)
+			}
+			#expect(await host.names.isEmpty)
+			#expect(await exchange.queries.isEmpty)
+		}
+	}
+
+	@Test(
+		"A lookup restarted by a map that adds the name as a peer is answered by the tailnet",
+		arguments: [IPAddressFamily.any, .ipv6]
+	)
+	func peerAddedDuringLookup(family: IPAddressFamily) async throws {
+		let exchange = RecordingExchange()
+		await exchange.answer("printer", .a, "192.0.2.81")
+		await exchange.answer("printer", .aaaa, "2001:db8::81")
+		await exchange.hold("10.0.0.1")
+		var snapshot = try NetmapSnapshot.dohExitFixture()
+		snapshot.dnsConfig!.resolvers = try [DNSResolver(addr: DNSResolverAddress("10.0.0.1"))]
+		var replacement = snapshot
+		replacement.dnsConfig!.resolvers = try [DNSResolver(addr: DNSResolverAddress("10.0.0.2"))]
+		replacement.peers[3]!.name = "printer.example.ts.net."
+		replacement.peers[3]!.addresses = try [IPPrefixText("100.64.0.3/32")]
+		let replaced = replacement
+		try await Self.withExit(nil, exchange: exchange, snapshot: snapshot) { node, _ async throws in
+			try await withThrowingTaskGroup(of: Void.self) { group in
+				group.addTask {
+					if family == .ipv6 {
+						// The peer lacks the family, and its name is still not sent out.
+						await #expect(throws: NodeError.nameNotFound) {
+							try await node.resolve("printer", family: family)
+						}
+					} else {
+						let answer = try await node.resolve("printer", family: family)
+						#expect(answer.address.description == "100.64.0.3")
+					}
+				}
+				await exchange.waitForHeld()
+				await node.receive(replaced, stack: UserspaceStack())
+				try await group.waitForAll()
+			}
+			#expect(await exchange.queries.allSatisfy { $0.resolver == "10.0.0.1" })
+		}
+	}
+
+	@Test("Clearing the selection during a lookup answers it under the tailnet's ordinary policy")
+	func clearingDuringLookup() async throws {
+		let exchange = RecordingExchange()
+		await exchange.answer("www.example.com", .a, "192.0.2.80")
+		await exchange.hold("http://100.64.0.2:4567/dns-query")
+		let host = HostLookups(["www.example.com.": try IPAddress("198.51.100.1")])
+		try await Self.withExit("stable-2", exchange: exchange) { node, services async throws in
+			await node.useHostAddressLookup { await host.lookUp($0) }
+			try await withThrowingTaskGroup(of: Void.self) { group in
+				group.addTask {
+					let answer = try await node.resolve("www.example.com")
+					#expect(answer.address.description == "198.51.100.1")
+				}
+				await exchange.waitForHeld()
+				try await Self.select(nil, on: node, services: services)
+				await exchange.release()
+				try await group.waitForAll()
+			}
+		}
+	}
+
+	@Test("Logout and new resolvers drop cached answers; an unrelated map change keeps them")
+	func invalidation() async throws {
+		let exchange = RecordingExchange()
+		await exchange.answer("cached.example", .a, "192.0.2.1", ttl: 600)
+		try await Self.withExit("stable-2", exchange: exchange) { node, _ async throws in
+			_ = try await node.resolve("cached.example", family: .ipv4)
+			var snapshot = try NetmapSnapshot.dohExitFixture()
+			snapshot.peers[3]!.online = false
+			await node.receive(snapshot, stack: UserspaceStack())
+			_ = try await node.resolve("cached.example", family: .ipv4)
+			#expect(await exchange.queries.count == 1)
+			snapshot.peers[2]!.hostInfo.services?[0].port = 4568
+			await node.receive(snapshot, stack: UserspaceStack())
+			_ = try await node.resolve("cached.example", family: .ipv4)
+			#expect(await exchange.queries.last?.resolver == "http://100.64.0.2:4568/dns-query")
+			#expect(await exchange.queries.count == 2)
+			// The changed policy is installed as compared, not compiled again later.
+			#expect(await node.dnsPolicy != nil)
+			// Going back to the first policy does not bring its answers back.
+			snapshot.peers[2]!.hostInfo.services?[0].port = 4567
+			await node.receive(snapshot, stack: UserspaceStack())
+			_ = try await node.resolve("cached.example", family: .ipv4)
+			#expect(await exchange.queries.count == 3)
+			await node.forgetLogin()
+			#expect(await node.publicAnswers.isEmpty)
+			#expect(await node.dnsPolicy == nil)
+		}
+	}
+
+	@Test("Cancelling the last pending host lookup reports cancelled, not a missing name")
+	func cancelledHostLookup() async throws {
+		let exchange = RecordingExchange()
+		let (waiting, waits) = AsyncStream<Void>.makeStream()
+		try await Self.withExit(nil, exchange: exchange) { node, _ async throws in
+			await node.useHostAddressLookup { _ in
+				waits.yield()
+				// Like HostDNS, a cancelled lookup has no address.
+				try? await Task.sleep(for: .seconds(3600))
+				return nil
+			}
+			await withTaskGroup(of: Void.self) { group in
+				group.addTask {
+					await #expect(throws: NodeError.cancelled) { try await node.resolve("www.example.com.") }
+				}
+				for await _ in waiting { break }
+				group.cancelAll()
+			}
+		}
+	}
+
 	@Test("A well-known numeric resolver is asked over DoH first, as Go upgrades it")
 	func dohUpgrade() async throws {
 		let exchange = RecordingExchange()
@@ -191,6 +432,61 @@ struct NodeExitNodeResolutionTests {
 			#expect(try await node.resolve("up.example", family: .ipv4).address.description == "192.0.2.11")
 			// The DoH answer arrived first, so the plain query, 500 ms behind, never started.
 			#expect(await exchange.queries.map(\.resolver) == ["https://dns.google/dns-query"])
+		}
+	}
+
+	enum PolicyChange: CaseIterable {
+		case exitNode, logout, resolvers
+	}
+
+	@Test(
+		"A policy change stops a stuck lookup at once, and the old policy's backup resolver is never asked",
+		arguments: PolicyChange.allCases
+	)
+	func changeBeforeBackup(change: PolicyChange) async throws {
+		let exchange = RecordingExchange()
+		await exchange.answer("www.example.com", .a, "192.0.2.80")
+		await exchange.hold("https://dns.google/dns-query")
+		let clock = NodeShutdownClock()
+		var snapshot = try NetmapSnapshot.dohExitFixture()
+		snapshot.dnsConfig!.resolvers = try [DNSResolver(addr: DNSResolverAddress("8.8.8.8"))]
+		var replacement = snapshot
+		replacement.dnsConfig!.resolvers = try [DNSResolver(addr: DNSResolverAddress("10.0.0.1"))]
+		let replaced = replacement
+		try await Self.withExit(nil, exchange: exchange, snapshot: snapshot) { node, services async throws in
+			await node.useTimers(NodeTimers(clock: clock))
+			try await withThrowingTaskGroup(of: Void.self) { group in
+				group.addTask {
+					if change == .logout {
+						await #expect(throws: NodeError.nameNotFound) {
+							try await node.resolve("www.example.com.", family: .ipv4)
+						}
+					} else {
+						let answer = try await node.resolve("www.example.com.", family: .ipv4)
+						#expect(answer.address.description == "192.0.2.80")
+					}
+				}
+				await exchange.waitForHeld()
+				// The backup's 500 ms head start and the query's time limit.
+				await clock.waitForSleepers(2)
+				switch change {
+				case .exitNode: try await Self.select("stable-2", on: node, services: services)
+				case .logout: await node.forgetLogin()
+				case .resolvers: await node.receive(replaced, stack: UserspaceStack())
+				}
+				// The held resolver is never released and time stands still.
+				try await group.waitForAll()
+			}
+			await clock.advance(by: .seconds(1))
+			let asked = await exchange.queries.map(\.resolver)
+			let next: [String] =
+				switch change {
+				case .exitNode: ["http://100.64.0.2:4567/dns-query"]
+				case .logout: []
+				case .resolvers: ["10.0.0.1"]
+				}
+			#expect(asked == ["https://dns.google/dns-query"] + next)
+			#expect(await node.dnsWaiters.isEmpty)
 		}
 	}
 
@@ -231,6 +527,10 @@ struct NodeExitNodeResolutionTests {
 			try await body(node, services)
 		}
 	}
+}
+
+extension TailscaleNode {
+	fileprivate func useTimers(_ timers: NodeTimers) { self.timers = timers }
 }
 
 /// Records the names given to the host resolver, which finds none.

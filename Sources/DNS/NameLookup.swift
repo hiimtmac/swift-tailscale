@@ -50,7 +50,7 @@ package enum NameLookupError<Failure: Error & Sendable>: Error {
 	case serverFailure
 	/// A query or the host lookup failed; the first such error.
 	case failed(Failure)
-	/// The caller's task was cancelled between candidates.
+	/// The caller's task was cancelled before an answer.
 	case cancelled
 }
 
@@ -100,6 +100,8 @@ package enum NameLookup {
 				hostLookup: hostLookup
 			)
 			if case .addresses(let addresses) = result, !addresses.isEmpty { return addresses }
+			// A cancelled query or host lookup looks like a missing name.
+			guard !Task.isCancelled else { throw .cancelled }
 			last = result
 		}
 		throw last.error

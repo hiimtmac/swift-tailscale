@@ -4,10 +4,12 @@
 import BART
 import Compatibility
 import Control
+import ControlNative
 import Dataplane
 package import DataplaneNative
 import Disco
 import NIOCore
+import PlatformFoundation
 import Transport
 import TransportNative
 import Tunnel
@@ -22,6 +24,9 @@ struct NodeDirectTransport<C: Clock<Duration>>: Sendable {
 	private let port6: UInt16?
 	private let peers: PeerRuntime<C, DiscoAddress>
 	private let stun: STUNRuntime<C>
+	private let control: ControlLifecycle
+	/// Nil without a UDP port to map, and where mapping is off (see ``NodeConfiguration/mapsPorts``).
+	private let mapper: PortMapper<NativePortMappingTransport<C>, C>?
 	private let unixTime: @Sendable () -> Duration
 	/// Control's UDP offload switches for this node (U6).
 	let offload: UDPOffloadControl
@@ -32,6 +37,8 @@ struct NodeDirectTransport<C: Clock<Duration>>: Sendable {
 		clock: C,
 		peers: PeerRuntime<C, DiscoAddress>,
 		stun: STUNRuntime<C>,
+		control: ControlLifecycle,
+		mapsPorts: Bool,
 		offload: UDPOffloadControl = UDPOffloadControl(),
 		unixTime: @escaping @Sendable () -> Duration
 	) {
@@ -42,7 +49,19 @@ struct NodeDirectTransport<C: Clock<Duration>>: Sendable {
 		port6 = (socket6?.channel.localAddress?.port).flatMap(UInt16.init(exactly:))
 		self.peers = peers
 		self.stun = stun
+		self.control = control
+		mapper =
+			mapsPorts && !Self.disablesPortMapper(environment: ProcessInfo.processInfo.environment)
+			? port4.map {
+				PortMapper(internalPort: $0, transport: NativePortMappingTransport(clock: clock), clock: clock)
+			}
+			: nil
 		self.unixTime = unixTime
+	}
+
+	/// Whether Go's `TS_DISABLE_PORTMAPPER` is true, by the rules of its strconv.ParseBool.
+	static func disablesPortMapper(environment: [String: String]) -> Bool {
+		["1", "t", "T", "true", "TRUE", "True"].contains(environment["TS_DISABLE_PORTMAPPER"])
 	}
 
 	func run(
@@ -90,6 +109,28 @@ struct NodeDirectTransport<C: Clock<Duration>>: Sendable {
 					)
 				}
 			}
+			if let mapper {
+				group.addTask {
+					await node.runService(.direct) {
+						try await mapper.run { report, revision in
+							await stun.updatePortMapping(report.external, gatewayRevision: revision)
+							do {
+								try await control.updatePortMapping(
+									active: report.external != nil,
+									upnp: report.upnp,
+									pmp: report.pmp,
+									pcp: report.pcp
+								)
+							} catch MapPollingError.cancelled {
+								// The node is stopping.
+							} catch {
+								// Control retains the report and replays it on reconnect.
+								await node.recordNetworkIssue(.service(error, in: .control))
+							}
+						}
+					}
+				}
+			}
 			// Every child reports its own failure before completion. Joining the
 			// nonthrowing group cannot discard a secondary child error.
 			_ = await group.next()
@@ -135,7 +176,13 @@ struct NodeDirectTransport<C: Clock<Duration>>: Sendable {
 				type: .local
 			)
 		}.sorted { $0.address.text < $1.address.text }
-		await stun.updateLocalEndpoints(endpoints)
+		let gatewayRevision = await mapper?.networkChanged(state.homeGateway)
+		await stun.updateLocalEndpoints(endpoints, gatewayRevision: gatewayRevision)
+	}
+
+	/// Applies control's `debug-disable-upnp` node attribute.
+	func allowUPnP(_ allowed: Bool) async {
+		await mapper?.allowUPnP(allowed)
 	}
 
 	/// Groups consecutive datagrams from one source so each group crosses the

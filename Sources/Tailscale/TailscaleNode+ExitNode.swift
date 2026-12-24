@@ -70,7 +70,7 @@ extension TailscaleNode {
 				peer: info,
 				ipv4: ipv4 && exitRoute.ipv4,
 				ipv6: ipv6 && exitRoute.ipv6,
-				nameResolution: ExitNodeNameResolution(DNSPlan(snapshot: snapshot, exitNodeID: id).mode)
+				nameResolution: ExitNodeNameResolution(currentDNSPolicy()?.plan.mode ?? .none)
 			)
 		)
 	}

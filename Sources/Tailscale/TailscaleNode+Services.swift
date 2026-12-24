@@ -38,14 +38,8 @@ extension TailscaleNode {
 		} catch {
 			throw .operation(error)
 		}
-		let result: Result<R, SocketScopeError<E>>
-		do {
-			result = .success(try await listener.withScope(body: body))
-		} catch {
-			result = .failure(error)
-		}
-		withdrawService(service, port: port)
-		return try result.get()
+		defer { withdrawService(service, port: port) }
+		return try await listener.withScope(body: body)
 	}
 
 	private func openServiceListener(

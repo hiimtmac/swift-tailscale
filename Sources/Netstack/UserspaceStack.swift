@@ -230,6 +230,7 @@ package actor UserspaceStack: NetStack {
 		// Mutate inside StackInterface; see resetCongestion(toward:) for the Swift 6.4.1 defect.
 		interface.closeAllUDP()
 		interface.tcpSockets = UniqueArray()
+		interface.releasedTCPCount = 0
 		interface.tcpListeners.removeAll()
 		interface.tcpCatchAllCount = 0
 		signalSocketChange()
@@ -266,6 +267,9 @@ package actor UserspaceStack: NetStack {
 		do {
 			// Timer children live for the whole loop and are cancelled with it.
 			try await withThrowingDiscardingTaskGroup { timers in
+				// An explicit close returns normally; the group would otherwise
+				// wait for a pending timer's deadline.
+				defer { timers.cancelAll() }
 				try await runLoop(clock: clock, wakes: wakes, signal: signal, timers: &timers)
 			}
 		} catch let error as NetstackError {

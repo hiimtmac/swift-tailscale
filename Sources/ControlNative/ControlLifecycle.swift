@@ -91,25 +91,38 @@ package actor ControlLifecycle {
 		}
 	}
 
-	/// Renames the node, as Go's SetHostinfo does: the next map request carries
-	/// the new hostname, sent now on the active session, and later registrations
-	/// use it too. Control then renames the node in the netmap.
-	package func updateHostname(_ hostname: String) async throws(MapPollingError) {
+	/// Reports port mapping, as Go's `updateNetInfo` fills in `NetInfo`. The
+	/// other network fields keep their owners' values.
+	package func updatePortMapping(
+		active: Bool,
+		upnp: Bool?,
+		pmp: Bool?,
+		pcp: Bool?
+	) async throws(MapPollingError) {
 		try await publish { request in
 			var host = request.hostInfo ?? HostInfo()
-			host.hostname = hostname
+			var net = host.netInfo ?? NetInfo()
+			net.havePortMap = active
+			net.upnp = upnp
+			net.pmp = pmp
+			net.pcp = pcp
+			host.netInfo = net
 			request.hostInfo = host
 		}
 	}
 
-	/// Reports the selected exit node, as Go's `applyPrefsToHostinfoLocked`
-	/// sets `Hostinfo.ExitNodeID`: sent now on the active session and kept for
-	/// later registrations. An empty ID reports none.
-	package func updateExitNode(_ stableID: String) async throws(MapPollingError) {
-		try await publish { request in
-			var host = request.hostInfo ?? HostInfo()
-			host.exitNodeId = stableID
-			request.hostInfo = host
+	/// Reports the preferences control sees, as Go's `applyPrefsToHostinfoLocked`
+	/// edits Hostinfo: the hostname, by which control renames the node in the
+	/// netmap, and the selected exit node's stable ID, empty for none. Both are
+	/// sent now on the active session and kept for later map requests and
+	/// registrations, also when the caller is cancelled before they are sent.
+	package func updatePreferences(
+		hostname: String,
+		exitNodeID: String
+	) async throws(MapPollingError) {
+		try await publishHostInfo { host in
+			host.hostname = hostname
+			host.exitNodeId = exitNodeID
 		}
 	}
 
@@ -120,14 +133,17 @@ package actor ControlLifecycle {
 	/// caller's hash is still kept for the next request, so a withdrawn Service
 	/// never stays advertised past it.
 	package func updateServicesHash(_ hash: String) async throws(MapPollingError) {
+		try await publishHostInfo { $0.servicesHash = hash }
+	}
+
+	/// Keeps a change to the host information at once, before waiting for a turn,
+	/// so neither cancellation nor a queued update can lose it; then sends the
+	/// latest state in turn.
+	private func publishHostInfo(_ change: (inout HostInfo) -> Void) async throws(MapPollingError) {
 		var host = request.hostInfo ?? HostInfo()
-		host.servicesHash = hash
+		change(&host)
 		request.hostInfo = host
-		try await publish { request in
-			var host = request.hostInfo ?? HostInfo()
-			host.servicesHash = hash
-			request.hostInfo = host
-		}
+		try await publish { _ in }
 	}
 
 	/// Host information for the next registration, so a reconnect keeps a renamed

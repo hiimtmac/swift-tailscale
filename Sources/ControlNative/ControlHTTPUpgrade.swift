@@ -50,8 +50,8 @@ final class ControlHTTPUpgrade: ChannelInboundHandler, RemovableChannelHandler {
 		target: ControlRequestTarget = .origin,
 		initiation: String
 	) throws(RegistrationError) -> EventLoopFuture<Connection> {
+		let result = channel.eventLoop.makePromise(of: Connection.self)
 		do {
-			let result = channel.eventLoop.makePromise(of: Connection.self)
 			let encoder = HTTPRequestEncoder()
 			let response = ControlUpgradeDecoder()
 			let decoder = ByteToMessageHandler(response)
@@ -66,9 +66,11 @@ final class ControlHTTPUpgrade: ChannelInboundHandler, RemovableChannelHandler {
 			)
 			try channel.pipeline.syncOperations.addHandlers(encoder, decoder, handler)
 			return result.futureResult
-
 		} catch {
-			throw .wrapping(error)
+			// The channel closed first; an unsettled promise traps in debug builds.
+			let failure = RegistrationError.wrapping(error)
+			result.fail(failure)
+			throw failure
 		}
 	}
 
@@ -151,6 +153,11 @@ final class ControlHTTPUpgrade: ChannelInboundHandler, RemovableChannelHandler {
 				context.close(promise: nil)
 			}
 		}
+	}
+
+	/// A handler added while the channel is closing misses `channelInactive`.
+	func handlerRemoved(context: ChannelHandlerContext) {
+		fail(.transport, context: context)
 	}
 
 	func channelInactive(context: ChannelHandlerContext) {

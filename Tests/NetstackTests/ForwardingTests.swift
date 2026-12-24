@@ -88,6 +88,26 @@ struct ForwardingInterfaceTests {
 		#expect(try fields(replies[0]).rst)
 	}
 
+	@Test("A first datagram larger than the receive buffer opens no UDP flow and takes no backlog")
+	func oversizedFirstDatagram() throws {
+		var configuration = Self.forwarding
+		configuration.tcpListenBacklog = 1
+		configuration.udpBufferSize = 64
+		var server = StackInterface(configuration: configuration)
+		try server.setAddresses([tcpLocal.address])
+		let acceptor = try server.openUDPFlowAcceptor()
+		let target = UDPEndpoint(address: forwardedDestination.address, port: 53)
+		for (port, count) in [(UInt16(5000), 65), (5001, 64)] {
+			let source = UDPEndpoint(address: tcpRemote.address, port: port)
+			let bytes = [UInt8](repeating: UInt8(count), count: count)
+			_ = server.process(Packet.udpPacket(from: source, to: target, bytes: bytes), now: .zero)
+		}
+		let flow = try #require(try server.acceptUDPFlow(acceptor))
+		#expect(flow.local == target && flow.remote.port == 5001)
+		#expect(try server.receiveUDP(flow.handle)?.payload.udpBytes().count == 64)
+		#expect(try server.acceptUDPFlow(acceptor) == nil)
+	}
+
 	@Test("A full catch-all backlog refuses with a reset")
 	func backlog() throws {
 		var configuration = Self.forwarding

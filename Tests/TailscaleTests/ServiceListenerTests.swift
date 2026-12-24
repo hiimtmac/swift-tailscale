@@ -129,6 +129,7 @@ private actor HashRecordingServices: NodeServices {
 	func restart(_ reason: NodeRestart) {}
 	func droppedInboundPackets() async -> UInt64 { 0 }
 	nonisolated func advertiseServices(hash: String) { advertised.withLock { $0.append(hash) } }
+	nonisolated func publishPreferences() {}
 }
 
 extension TailscaleNode {

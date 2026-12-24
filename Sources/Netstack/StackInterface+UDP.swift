@@ -133,13 +133,20 @@ extension StackInterface {
 	) {
 		if deliverUDP(header, sourcePort: sourcePort, destinationPort: destinationPort, payload: payload) { return }
 		guard let acceptor = udpFlowAcceptors.firstIndex(where: { !$0.closed }),
-			udpFlowAcceptors[acceptor].pending.count < configuration.tcpListenBacklog ?? .max
+			udpFlowAcceptors[acceptor].pending.count < configuration.tcpListenBacklog ?? .max,
+			// Before a socket and its buffers are made for a flow it cannot open.
+			payload.count <= configuration.udpBufferSize
 		else { return }
 		let destination = UDPEndpoint(address: header.destination, port: destinationPort)
 		let source = UDPEndpoint(address: header.source, port: sourcePort)
 		guard let handle = try? bindUDP(destination) else { return }
 		udpSockets[handle.index].remote = source
-		_ = udpSockets[handle.index].received.append(payload, endpoint: source)
+		// Whoever accepts the flow waits for its first datagram, so one that does
+		// not fit the receive buffer opens none.
+		guard udpSockets[handle.index].received.append(payload, endpoint: source) else {
+			udpSockets[handle.index].close()
+			return
+		}
 		udpFlowAcceptors[acceptor].pending.append(handle)
 	}
 

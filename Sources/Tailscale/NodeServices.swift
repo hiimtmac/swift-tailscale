@@ -38,4 +38,14 @@ protocol NodeServices: Actor {
 	/// Queues the hosted Services' hash for control; the runtime sends the
 	/// newest one, so a cancelled caller cannot leave a withdrawal unsent.
 	nonisolated func advertiseServices(hash: String)
+	/// Has the runtime send the node's current preferences to control, for a
+	/// caller that was cancelled before its change was sent.
+	nonisolated func publishPreferences()
+}
+
+/// A runtime the node can run and replace.
+protocol RunnableNodeServices: NodeServices {
+	func run(node: TailscaleNode) async throws(NodeError)
+	/// Why this runtime ended early; nil when it was stopped.
+	var restartReason: NodeRestart? { get }
 }

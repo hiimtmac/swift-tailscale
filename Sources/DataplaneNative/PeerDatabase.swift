@@ -122,6 +122,10 @@ package struct PeerDatabase: ~Copyable, Sendable {
 	/// source's key for `peer` and removes the source's previous key. As in Go
 	/// (`TestUpsertPeerControlRotationAfterTSMP`), the previous key stops
 	/// mapping to `peer` even when the other source still holds it.
+	///
+	/// Keeping the retired key indexed because TSMP still names it would let
+	/// a late or replayed message under that key keep reaching `peer` after
+	/// control has moved on.
 	private mutating func index(
 		_ key: DiscoPublicKey?,
 		for peer: PeerID,

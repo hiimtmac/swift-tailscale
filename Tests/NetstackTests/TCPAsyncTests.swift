@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import BART
+import Compatibility
 import Testing
 import Tunnel
 
@@ -109,6 +110,76 @@ struct TCPAsyncTests {
 		#expect(condition15)
 		let condition16 = await stack.socketWaiterCount == 0
 		#expect(condition16)
+	}
+
+	@Test("A dial succeeds when the peer's data and FIN arrive before it resumes", arguments: [false, true])
+	func peerFinishesBeforeDialResumes(scoped: Bool) async {
+		let stack = UserspaceStack()
+		await withTaskGroup(of: Void.self) { group in
+			group.addTask {
+				do throws(NetstackError) { try await stack.run(clock: NetstackManualClock()) } catch {}
+			}
+			group.addTask {
+				do throws(NetstackError) {
+					try await stack.setAddresses([tcpLocal.address])
+					if scoped {
+						try await stack.withTCPConnection(from: tcpLocal, to: tcpRemote) {
+							stream throws(NetstackError) in
+							try await Self.exchangeAfterEOF(stream)
+						}
+					} else {
+						let stream = try await stack.openTCPConnection(from: tcpLocal, to: tcpRemote)
+						try await Self.exchangeAfterEOF(stream)
+						await stream.close()
+					}
+				} catch {
+					Issue.record(error)
+				}
+			}
+			do throws(NetstackError) {
+				guard let first = try await stack.receive(), let (syn, _) = Self.segment(first[0]) else {
+					throw .closed
+				}
+				var reply = TCPSegment(source: tcpRemote, destination: tcpLocal)
+				reply.flags = 2
+				reply.sequence = 100
+				reply.acknowledgment = syn.sequence &+ 1
+				reply.window = 1024
+				var batch = UniqueArray<Packet>()
+				batch.append(reply.encode(Span()))
+				reply.flags = 1
+				reply.sequence = 101
+				batch.append(reply.encode(Array("hi".utf8).span))
+				// One batch: the stack reaches CLOSE_WAIT before the dial can resume.
+				try await stack.send(batch)
+				var received: [UInt8] = []
+				while received.count < 5 {
+					guard let packets = try await stack.receive() else { break }
+					for index in 0..<packets.count {
+						guard let (segment, payload) = Self.segment(packets[index]) else { continue }
+						#expect(!segment.rst)
+						received += payload
+					}
+				}
+				#expect(received == Array("reply".utf8))
+			} catch {
+				Issue.record(error)
+			}
+			group.cancelAll()
+		}
+	}
+
+	private static func exchangeAfterEOF(_ stream: borrowing TCPStream) async throws(NetstackError) {
+		#expect(try await stream.receive()?.udpBytes() == Array("hi".utf8))
+		#expect(try await tcpIsEOF(stream.receive()))
+		#expect(try await stream.send(Packet(Array("reply".utf8).span)) == 5)
+	}
+
+	private static func segment(_ packet: borrowing Packet) -> (TCPSegment, payload: [UInt8])? {
+		guard let header = StackIPHeader(packet.bytes) else { return nil }
+		let bytes = packet.bytes.extracting(header.payloadRange)
+		guard let segment = TCPSegment(header, bytes: bytes) else { return nil }
+		return (segment, (segment.headerLength..<bytes.count).map { bytes[$0] })
 	}
 
 	@Test("Source-address loss wakes a pending connect", arguments: [false, true])

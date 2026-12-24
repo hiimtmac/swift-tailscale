@@ -14,7 +14,7 @@ The runtime is an actor driven by one structured runner, ``STUNRuntime/run(send:
 - Rounds repeat every 20 seconds. A round that overruns skips the ticks it missed instead of replaying them.
 - A map that gains servers after having none probes immediately rather than waiting for the next tick.
 - Replacing the DERP map cancels in-flight DNS lookups and probes and invalidates their results, then resolves the new servers.
-- A change of local endpoints, which means a network change, probes immediately (S2).
+- A change of local endpoints, which means a network change, probes immediately (S2). The last mapped endpoint is dropped, and a request still waiting for its answer is abandoned, so neither it nor a late reply can publish the old network's address beside the new local endpoints. If the home gateway changed too, its port mapping is dropped in the same step, and a late report about the old gateway is ignored; a mapping on an unchanged gateway stays.
 - A round in which no server answers withdraws the last mapped endpoint (S2).
 
 ## One transaction
@@ -27,7 +27,7 @@ The runner starts no detached or unstructured tasks; cancelling it joins every c
 
 ## Publishing endpoints
 
-Publication combines the caller's local endpoints with the mapped address, tagged as a STUN endpoint, and keeps the port the server reported; the locally bound port is never substituted. It runs after a successful probe and whenever the local endpoints change. The list goes to path discovery through `onEndpoints` and to control through `ControlLifecycle.updateEndpoints`, which changes only endpoint state, so the separately measured DERP preference and latencies survive. Control keeps the endpoints while disconnected and sends them with the next poll.
+Publication combines the caller's local endpoints with the mapped address, tagged as a STUN endpoint, and keeps the port the server reported; the locally bound port is never substituted. A port mapping on the home gateway (<doc:/documentation/TransportNative/PortMapping>) is listed before it, and an address both report is listed once, as the mapping. Publication runs after a successful probe and whenever the local endpoints or the port mapping change. The list goes to path discovery through `onEndpoints` and to control through `ControlLifecycle.updateEndpoints`, which changes only endpoint state, so the separately measured DERP preference and latencies survive. Control keeps the endpoints while disconnected and sends them with the next poll.
 
 ## The shared socket
 
@@ -59,7 +59,7 @@ Two choices exist only because of the current compiler:
 
 The runtime follows Rust `ts_runtime::{stunner,direct}` (tailscale-rs v0.7.1): the same 20-second refresh and three-second deadline and the same lack of a source-address check. Server order is made deterministic, which Rust's `HashMap` leaves unspecified.
 
-**S2**. Rust probes only on its 20-second tick and keeps the last mapped endpoint after a failed round, so after a network change the node advertised the previous network's public address for up to 20 seconds, or indefinitely if STUN failed on the new network; peers spent probes on it (no path could form without an authenticated Pong). Go's advertised endpoints come from the latest netcheck report, which a network change refreshes. Swift probes as soon as local endpoints change and withdraws the mapping after a round with no answer; `STUNRuntimeTests` covers both. A single lost round now withdraws the endpoint until the next answer, as in Go. The decoding policy follows Go; see reference difference S1 in <doc:/documentation/TransportNative/STUNMessages>.
+**S2**. Rust probes only on its 20-second tick and keeps the last mapped endpoint after a failed round, so after a network change the node advertised the previous network's public address for up to 20 seconds, or indefinitely if STUN failed on the new network; peers spent probes on it (no path could form without an authenticated Pong). Go's advertised endpoints come from the latest netcheck report, which a network change refreshes. Swift drops the mapping and probes as soon as local endpoints change, and withdraws it after a round with no answer; `STUNRuntimeTests` covers both. A single lost round now withdraws the endpoint until the next answer, as in Go. The decoding policy follows Go; see reference difference S1 in <doc:/documentation/TransportNative/STUNMessages>.
 
 ## Validation
 

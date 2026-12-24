@@ -153,4 +153,24 @@ struct ControlHTTPUpgradeTests {
 		let expected = Data(bytes.indices.map { bytes[$0] }).base64EncodedString()
 		#expect(ControlHandshakeHeader.encode(bytes) == expected)
 	}
+
+	@Test("Installing on a closed or closing channel fails and settles the upgrade promise", arguments: [false, true])
+	func installAfterClose(closing: Bool) async throws {
+		let channel = NIOAsyncTestingChannel()
+		try await channel.connect(to: SocketAddress(ipAddress: "127.0.0.1", port: 8443))
+		if !closing {
+			try await channel.close()
+			await channel.testingEventLoop.run()
+		}
+		await #expect(throws: RegistrationError.self) {
+			// While closing, the channel is inactive but keeps its handlers for one turn.
+			let upgrade = try await channel.testingEventLoop.executeInContext {
+				if closing { channel.close(promise: nil) }
+				return try ControlHTTPUpgrade.install(on: channel, authority: "localhost", initiation: "test")
+			}
+			await channel.testingEventLoop.run()
+			_ = try await upgrade.get()
+		}
+		_ = try? await channel.finish(acceptAlreadyClosed: true)
+	}
 }

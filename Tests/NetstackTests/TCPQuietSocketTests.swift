@@ -1,6 +1,7 @@
 // Copyright (c) Tailscale Inc & AUTHORS
 // SPDX-License-Identifier: BSD-3-Clause
 
+import Compatibility
 import Testing
 import Tunnel
 
@@ -83,6 +84,10 @@ struct TCPQuietSocketTests {
 				}
 				skipping.accept()
 				walking.accept()
+				try #require(skipping.client.releasedTCPCount == Self.releasedCount(skipping.client))
+				try #require(skipping.server.releasedTCPCount == Self.releasedCount(skipping.server))
+				try #require(skipping.client.nextTCPDeadline == Self.fullScan(skipping.client))
+				try #require(skipping.server.nextTCPDeadline == Self.fullScan(skipping.server))
 				if moved == 0 { break }
 			}
 		}
@@ -116,8 +121,25 @@ struct TCPQuietSocketTests {
 		#expect(pair.client.pollTCP(now: .milliseconds(2)).count == 1)
 	}
 
+	private static func releasedCount(_ stack: borrowing StackInterface) -> Int {
+		var released = 0
+		for index in stack.tcpSockets.indices where stack.tcpSockets[index].released { released += 1 }
+		return released
+	}
+
+	/// Recompute every timer independently of the slot's quiet state.
+	private static func fullScan(_ stack: borrowing StackInterface) -> Duration? {
+		var earliest: Duration?
+		for index in stack.tcpSockets.indices {
+			if let next = stack.tcpSockets[index].current.nextDeadline {
+				earliest = min(earliest ?? next, next)
+			}
+		}
+		return earliest
+	}
+
 	private static func bytes(_ packets: borrowing UniqueArray<Packet>) -> [[UInt8]] {
-		(0..<packets.count).map { Array(copying: packets[$0].bytes) }
+		(0..<packets.count).map { Pair.copy(packets[$0]) }
 	}
 }
 
@@ -223,7 +245,7 @@ private struct Pair: ~Copyable {
 		return copies
 	}
 
-	private static func copy(_ packet: borrowing Packet) -> [UInt8] {
+	fileprivate static func copy(_ packet: borrowing Packet) -> [UInt8] {
 		Array(copying: packet.bytes)
 	}
 }

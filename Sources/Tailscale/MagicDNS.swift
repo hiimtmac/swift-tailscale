@@ -11,17 +11,24 @@ struct MagicDNS {
 
 	init() {}
 
-	init(snapshot: NetmapSnapshot) {
+	/// `orderedPeers` are the snapshot's peers by ID, for a caller that has them.
+	init(
+		snapshot: NetmapSnapshot,
+		orderedPeers: [Control::Node]? = nil
+	) {
 		// Go netmap.MagicDNSSuffixOfNodeName derives search names from self,
 		// not from arbitrary DNS search domains or the first label of each peer.
 		var localName = (snapshot.node?.name ?? "")[...]
 		while localName.first == "." { localName.removeFirst() }
 		while localName.last == "." { localName.removeLast() }
-		let suffix = localName.firstIndex(of: ".").map { localName[localName.index(after: $0)...] } ?? localName
+		// Lowercased like the names it is compared with.
+		let suffix = (localName.firstIndex(of: ".").map { localName[localName.index(after: $0)...] } ?? localName)
+			.lowercased()
 		if let node = snapshot.node { insert(node, suffix: suffix) }
 		// Control's ordered peer list is keyed by ID in NetmapSnapshot. Retain
 		// deterministic full-snapshot overwrite order for duplicate names.
-		for node in snapshot.peers.values.sorted(by: { $0.id < $1.id }) { insert(node, suffix: suffix) }
+		let peers = orderedPeers ?? snapshot.peers.values.sorted { $0.id < $1.id }
+		for node in peers { insert(node, suffix: suffix) }
 		// Go's resolveMagicDNS falls back to DNS.ExtraRecords (service VIP names,
 		// for example) after node names, which always win. Go's
 		// dialer skips records with an explicit type; its DNS server, like this
@@ -66,7 +73,7 @@ struct MagicDNS {
 
 	private mutating func insert(
 		_ node: Control::Node,
-		suffix: Substring
+		suffix: String
 	) {
 		guard !node.name.isEmpty else { return }
 		let name = Self.canonicalName(node.name)

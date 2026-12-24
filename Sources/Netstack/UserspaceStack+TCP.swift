@@ -18,11 +18,18 @@ extension UserspaceStack {
 			tcpChanged()
 		}
 		tcpChanged()
+		try await waitForTCPConnection(handle)
+		return try await body(TCPStream(stack: self, handle: handle, local: local, remote: remote))
+	}
+
+	/// Suspends until an outgoing connection's handshake completes. The peer's FIN
+	/// can arrive before this task resumes: CLOSE_WAIT still has buffered data to
+	/// read and an open sending half, as in tailscale-rs `check_conn`.
+	func waitForTCPConnection(_ handle: TCPHandle) async throws(NetstackError) {
 		while true {
 			try checkSocketOperation()
 			switch try interface.tcpState(handle) {
-			case .established:
-				return try await body(TCPStream(stack: self, handle: handle, local: local, remote: remote))
+			case .established, .closeWait: return
 			case .synSent, .synReceived: await waitForSocketChange(.connect(handle))
 			default: throw interface.tcpTimedOut(handle) ? .timedOut : .connectionReset
 			}

@@ -15,82 +15,142 @@ import NIOSSL
 extension TailscaleNode {
 	/// Resolves a name that is not a tailnet node name, as Go's tsnet
 	/// `LookupIP` does: through the selected exit node's resolvers when one is
-	/// selected (``resolvePublic(_:family:all:)``), otherwise through the split
-	/// routes and default resolvers control configures, falling back to the
-	/// host's resolver for a name no route covers. Returns the first address of
-	/// the preferred family (IPv4), or with `all` the first of each family,
-	/// IPv6 first.
+	/// selected, otherwise through the split routes and default resolvers
+	/// control configures, falling back to the host's resolver for a name no
+	/// route covers. Returns the first address of the preferred family (IPv4),
+	/// or with `all` the first of each family, IPv6 first.
+	///
+	/// A lookup that a policy change overtakes (another exit node, a logout,
+	/// new resolvers) stops and starts again under the new policy, so an answer
+	/// or failure of the old one is never returned. Each start looks among the
+	/// tailnet's names first: the map that changed the policy may have added this
+	/// one, and a tailnet name never leaves the node, even in a family it lacks.
 	func resolveName(
 		_ hostname: String,
 		family: IPAddressFamily,
 		all: Bool
 	) async throws(NodeError) -> [IPAddress] {
-		if configuration.preferences.selectedExitNodeID != nil {
-			return try await resolvePublic(hostname, family: family, all: all)
+		for _ in 0..<3 {
+			if let addresses = tailnetAddresses(hostname, family: family) { return addresses }
+			let revision = dnsRevision
+			do throws(NodeError) {
+				let addresses = try await untilDNSPolicyChanges(from: revision) { () async throws(NodeError) in
+					try await self.resolveName(hostname, family: family, all: all, revision: revision)
+				}
+				// The policy can also change after the answer, on its way here.
+				if let addresses, revision == dnsRevision { return addresses }
+			} catch {
+				guard revision != dnsRevision, error != .cancelled else { throw error }
+			}
 		}
-		guard let snapshot else { throw .nameNotFound }
+		throw configuration.preferences.selectedExitNodeID != nil
+			? .exitNodeUnavailable(.notInNetworkMap) : .nameResolutionFailed
+	}
+
+	/// One attempt under the policy of `revision`, or nil when a change overtook
+	/// it. The revision is checked in the same actor step as the choice between
+	/// exit-node and split resolution, so a selection made before this child task
+	/// started cannot leave a lookup with the host fallback of the old policy.
+	func resolveName(
+		_ hostname: String,
+		family: IPAddressFamily,
+		all: Bool,
+		revision: UInt64
+	) async throws(NodeError) -> [IPAddress]? {
+		guard revision == dnsRevision else { return nil }
+		return configuration.preferences.selectedExitNodeID != nil
+			? try await resolvePublic(hostname, family: family, all: all, revision: revision)
+			: try await resolveSplit(hostname, family: family, all: all, revision: revision)
+	}
+
+	/// `body`, or nil once the policy of `revision` is replaced, which cancels
+	/// it: a resolver of the old policy may never answer.
+	private func untilDNSPolicyChanges(
+		from revision: UInt64,
+		_ body: @escaping @Sendable () async throws(NodeError) -> [IPAddress]?
+	) async throws(NodeError) -> [IPAddress]? {
+		let outcome = await withTaskGroup(of: Result<[IPAddress]?, NodeError>.self) { group in
+			defer { group.cancelAll() }
+			group.addTask {
+				do throws(NodeError) { return try await .success(body()) } catch { return .failure(error) }
+			}
+			group.addTask {
+				await self.waitForDNSPolicyChange(from: revision)
+				return .success(nil)
+			}
+			return await group.next()!
+		}
+		guard !Task.isCancelled else { throw .cancelled }
+		return try outcome.get()
+	}
+
+	private func waitForDNSPolicyChange(from revision: UInt64) async {
+		guard revision == dnsRevision, !Task.isCancelled else { return }
+		let id = allocateID()
+		let (stream, continuation) = AsyncStream<Void>.makeStream()
+		dnsWaiters[id] = continuation
+		defer { dnsWaiters.removeValue(forKey: id) }
+		for await _ in stream {}
+	}
+
+	/// Resolution without an exit node. Nil when a policy change overtook it.
+	private func resolveSplit(
+		_ hostname: String,
+		family: IPAddressFamily,
+		all: Bool,
+		revision: UInt64
+	) async throws(NodeError) -> [IPAddress]? {
+		guard let policy = currentDNSPolicy() else { throw .nameNotFound }
+		let context = DNSLookupContext(revision: revision, policy: policy, route: .split)
 		let families: LookupFamilies =
 			switch family {
 			case .ipv4: .ipv4
 			case .ipv6: .ipv6
 			case .any: .both
 			}
-		let addresses = try await lookUpName(
-			hostname,
-			families: families,
-			plan: DNSPlan(snapshot: snapshot),
-			searchDomains: NameLookup.searchDomains(in: snapshot),
-			cacheKey: nil,
-			hostFallback: true
-		)
+		let addresses = try await lookUpName(hostname, families: families, context: context)
+		guard revision == dnsRevision else { return nil }
 		return try Self.candidates(addresses, family: family, all: all, prefersIPv6: false)
 	}
 
-	/// Go's `lookupIP` over `plan`: search candidates in order, A and AAAA in
-	/// parallel. With `hostFallback`, a candidate no route covers whose every
-	/// query failed goes to the host resolver. With a `cacheKey`, positive
-	/// forwarded answers are cached for it.
+	/// The compiled policy for the current map and exit-node selection; nil
+	/// without a map.
+	func currentDNSPolicy() -> DNSPolicy? {
+		if let dnsPolicy { return dnsPolicy }
+		dnsPolicy = snapshot.map(makeDNSPolicy)
+		return dnsPolicy
+	}
+
+	func makeDNSPolicy(for snapshot: NetmapSnapshot) -> DNSPolicy {
+		DNSPolicy(
+			plan: DNSPlan(snapshot: snapshot, exitNodeID: configuration.preferences.selectedExitNodeID),
+			searchDomains: NameLookup.searchDomains(in: snapshot)
+		)
+	}
+
+	/// Go's `lookupIP` under the policy of `context`, which must be current:
+	/// search candidates in order, A and AAAA in parallel. Without an exit node,
+	/// a candidate no route covers whose every query failed goes to the host
+	/// resolver; with one, positive forwarded answers are cached. After a policy
+	/// change it asks nothing more, and its result means nothing.
 	func lookUpName(
 		_ hostname: String,
 		families: LookupFamilies,
-		plan: DNSPlan,
-		searchDomains: [String],
-		cacheKey: String?,
-		hostFallback: Bool
+		context: DNSLookupContext
 	) async throws(NodeError) -> [BART::IPAddress] {
-		// The TLS context loads the system trust roots, so only a plan with
-		// an https resolver builds it.
-		let resolvers = plan.defaultResolvers + plan.routes.values.joined()
-		let exchange =
-			dnsExchange
-			?? NodeDNSExchange(
-				node: self,
-				tlsContext: NodeDNSExchange.needsTLS(resolvers) ? dohTLSContext() : nil,
-				timers: timers
-			)
-		let hostLookup: (@Sendable (String, LookupFamilies) async -> HostLookupOutcome<NodeError>)?
-		if hostFallback {
-			let lookup = hostAddressLookup ?? Self.hostAddress
-			hostLookup = { name, families in
-				// NIO's getaddrinfo path gives one address of either family (MD3).
-				guard let address = await lookup(name) else { return .notFound }
-				switch families {
-				case .both: break
-				case .ipv4: guard address.isIPv4 else { return .notFound }
-				case .ipv6: guard !address.isIPv4 else { return .notFound }
-				}
-				return .addresses([address.raw])
-			}
-		} else {
-			hostLookup = nil
+		let revision = context.revision
+		let exchange = dnsExchange ?? NodeDNSExchange(node: self, revision: revision, timers: timers)
+		var hostLookup: (@Sendable (String, LookupFamilies) async -> HostLookupOutcome<NodeError>)?
+		if context.usesHostFallback {
+			hostLookup = { await self.lookUpOnHost($0, families: $1, revision: revision) }
 		}
 		do throws(NameLookupError<NodeError>) {
 			return try await NameLookup.lookUp(
 				hostname,
 				families: families,
-				searchDomains: searchDomains,
+				searchDomains: context.policy.searchDomains,
 				query: { name, type in
-					await self.query(name, type: type, plan: plan, exchange: exchange, cacheKey: cacheKey)
+					await self.query(name, type: type, exchange: exchange, context: context)
 				},
 				hostLookup: hostLookup
 			)
@@ -104,6 +164,27 @@ extension TailscaleNode {
 		}
 	}
 
+	/// The host resolver's address for `name`, unless the policy that allowed
+	/// asking it has changed: an exit node selected since must not leak the name.
+	private func lookUpOnHost(
+		_ name: String,
+		families: LookupFamilies,
+		revision: UInt64
+	) async -> HostLookupOutcome<NodeError> {
+		guard revision == dnsRevision else { return .failure(.nameResolutionFailed) }
+		// NIO's getaddrinfo path gives one address of either family (MD3).
+		let address = await (hostAddressLookup ?? Self.hostAddress)(name)
+		// A cancelled lookup has no address either; that is not a missing name.
+		guard !Task.isCancelled else { return .failure(.cancelled) }
+		guard let address else { return .notFound }
+		switch families {
+		case .both: break
+		case .ipv4: guard address.isIPv4 else { return .notFound }
+		case .ipv6: guard !address.isIPv4 else { return .notFound }
+		}
+		return .addresses([address.raw])
+	}
+
 	/// One query as Go's embedded resolver answers it under tsnet: a name in
 	/// an authoritative route from MagicDNS (node names and control's extra
 	/// records), a forwarded name from its route's resolvers, and an unrouted
@@ -111,10 +192,12 @@ extension TailscaleNode {
 	private func query(
 		_ name: String,
 		type: DNSRecordType,
-		plan: DNSPlan,
 		exchange: any DNSExchange,
-		cacheKey: String?
+		context: DNSLookupContext
 	) async -> (DNSQueryOutcome<NodeError>, routed: Bool) {
+		let (revision, plan, caches) = (context.revision, context.policy.plan, context.cachesAnswers)
+		// Later search candidates of an overtaken lookup go nowhere.
+		guard revision == dnsRevision else { return (.failure(.nameResolutionFailed), true) }
 		let routed = plan.hasConfiguredRoute(for: name)
 		switch plan.route(for: name) {
 		case .local:
@@ -131,15 +214,11 @@ extension TailscaleNode {
 				// A name DNS cannot carry has no records.
 				return (.notFound, routed)
 			}
-			if let cacheKey, publicAnswers.selection == cacheKey,
-				let cached = publicAnswers.address(for: query.name, type: type, now: timers.now())
-			{
+			if caches, let cached = publicAnswers.address(for: query.name, type: type, now: timers.now()) {
 				return (.addresses([cached.raw]), routed)
 			}
-			let (outcome, ttl) = await ask(query, resolvers: resolvers, exchange: exchange)
-			if let cacheKey, publicAnswers.selection == cacheKey, case .addresses(let found) = outcome,
-				let first = found.first
-			{
+			let (outcome, ttl) = await ask(query, resolvers: resolvers, exchange: exchange, revision: revision)
+			if caches, revision == dnsRevision, case .addresses(let found) = outcome, let first = found.first {
 				publicAnswers.insert(IPAddress(first), for: query.name, type: type, ttl: ttl, now: timers.now())
 			}
 			return (outcome, routed)
@@ -154,12 +233,14 @@ extension TailscaleNode {
 	/// their DoH endpoint. The first reply other than a UDP or TCP SERVFAIL or
 	/// REFUSED wins and is classified as tsnet's `parseResponse` does; a held
 	/// SERVFAIL or REFUSED is a server failure, and a race past
-	/// ``dnsQueryTimeout`` fails with `timedOut`. Returns the answer's lowest
+	/// ``dnsQueryTimeout`` fails with `timedOut`. A resolver whose turn comes
+	/// after the policy of `revision` was replaced is not asked. Returns the answer's lowest
 	/// TTL along with it.
 	private func ask(
 		_ query: DNSQuery,
 		resolvers: [DNSResolver],
-		exchange: any DNSExchange
+		exchange: any DNSExchange,
+		revision: UInt64
 	) async -> (DNSQueryOutcome<NodeError>, ttl: UInt32) {
 		let schedule = ResolverSchedule.withDelays(resolvers)
 		let timers = timers
@@ -168,7 +249,8 @@ extension TailscaleNode {
 			outcome = try await timers.withTimeout(Self.dnsQueryTimeout) { () async throws(NodeError) in
 				let outcome = await ForwarderRace.run(schedule, now: timers.now, sleep: timers.sleep) {
 					resolver async throws(NodeError) in
-					try await exchange.exchange(query, with: resolver)
+					guard await revision == self.dnsRevision else { throw .nameResolutionFailed }
+					return try await exchange.exchange(query, with: resolver)
 				}
 				guard !Task.isCancelled else { throw NodeError.cancelled }
 				return outcome
@@ -245,10 +327,41 @@ extension TailscaleNode {
 		configuration.preferences.selectedExitNodeID != nil || !usesDefaultRoute(address)
 	}
 
+	/// The same for a query under the DNS policy of `revision`; throws once that
+	/// policy was replaced.
+	func reachesOverTailnet(_ address: IPAddress, revision: UInt64) throws(NodeError) -> Bool {
+		guard revision == dnsRevision else { throw .nameResolutionFailed }
+		return reachesOverTailnet(address)
+	}
+
 	/// This node's tailnet address of `remote`'s family, for a resolver socket.
 	func localAddress(for remote: IPAddress) async throws(NodeError) -> IPAddress {
 		let local = try await selfNode()
 		guard let address = remote.isIPv4 ? local.ipv4Address : local.ipv6Address else { throw .unaddressable }
 		return address
 	}
+}
+
+/// Control's DNS policy as lookups use it.
+struct DNSPolicy: Sendable, Equatable {
+	let plan: DNSPlan
+	let searchDomains: [String]
+}
+
+/// The policy, its revision and the way of resolving that one lookup attempt
+/// uses, read together. Host fallback and caching follow from the route, so
+/// they cannot contradict it.
+struct DNSLookupContext: Sendable {
+	enum Route {
+		case split
+		case exitNode
+	}
+
+	let revision: UInt64
+	let policy: DNSPolicy
+	let route: Route
+
+	/// Names never go to the host's resolver while an exit node is selected (EX3).
+	var usesHostFallback: Bool { route == .split }
+	var cachesAnswers: Bool { route == .exitNode }
 }

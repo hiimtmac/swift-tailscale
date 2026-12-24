@@ -23,7 +23,8 @@ extension TailscaleNode {
 	/// selection in the next map request. Restarts
 	/// and reconnects keep the preferences. The change lasts for this node
 	/// instance: store it and pass it in ``NodeConfiguration/preferences`` to a
-	/// later node. Throws `stopped` once the node is stopping.
+	/// later node. Throws `stopped` once the node is stopping. Cancelling a call
+	/// stops only its wait: a change already made still reaches control.
 	@discardableResult
 	public func updatePreferences(
 		_ edit: (inout NodePreferences) -> Void
@@ -35,19 +36,13 @@ extension TailscaleNode {
 		edit(&updated)
 		guard updated != previous else { return updated }
 		configuration.preferences = updated
+		if updated.selectedExitNodeID != previous.selectedExitNodeID { dnsPolicyChanged() }
 		// A new selection is pending until this runtime installs its routes.
 		exitNodeChanged()
 		guard let services else { return updated }
 		if updated.routePolicy != previous.routePolicy { await applyRuntimePreferences(services) }
-		if updated.selectedExitNodeID != previous.selectedExitNodeID {
-			try await publishToControl(services, \.selectedExitNodeID) { id throws(MapPollingError) in
-				try await services.control.updateExitNode(id ?? "")
-			}
-		}
-		if updated.hostname != previous.hostname {
-			try await publishToControl(services, \.hostname) { hostname throws(MapPollingError) in
-				try await services.control.updateHostname(hostname ?? "")
-			}
+		if updated.selectedExitNodeID != previous.selectedExitNodeID || updated.hostname != previous.hostname {
+			try await publishToControl(services)
 		}
 		return updated
 	}
@@ -72,25 +67,48 @@ extension TailscaleNode {
 		}
 	}
 
-	/// Sends a control-facing preference until control holds the latest value:
-	/// a concurrent update's request could otherwise arrive last with an older one.
-	private func publishToControl<Value: Equatable & Sendable>(
-		_ services: any NodeServices,
-		_ preference: KeyPath<NodePreferences, Value>,
-		send: (Value) async throws(MapPollingError) -> Void
-	) async throws(NodeError) {
+	/// Sends the control-facing preferences until control holds the latest ones:
+	/// a concurrent update's request could otherwise arrive last with older ones.
+	/// The runtime finishes the work of a cancelled caller.
+	private func publishToControl(_ services: any NodeServices) async throws(NodeError) {
 		while true {
-			let value = configuration.preferences[keyPath: preference]
+			let sent = configuration.preferences
 			do {
-				try await send(value)
+				try await sent.publish(to: services.control)
 			} catch .cancelled {
+				services.publishPreferences()
 				throw .cancelled
 			} catch {
-				// The session closed; reconnecting registers with the new value.
+				// The session closed; reconnecting registers with the new values.
 				recordNetworkIssue(.service(error, in: .control))
 				return
 			}
-			guard self.services === services, configuration.preferences[keyPath: preference] != value else { return }
+			let latest = configuration.preferences
+			guard self.services === services,
+				latest.hostname != sent.hostname || latest.selectedExitNodeID != sent.selectedExitNodeID
+			else { return }
 		}
+	}
+
+	/// Sends the preferences current at each request; a runtime's child task.
+	func publishPreferences(
+		on requests: AsyncStream<Void>,
+		to control: ControlLifecycle
+	) async {
+		for await _ in requests {
+			do throws(MapPollingError) {
+				try await configuration.preferences.publish(to: control)
+			} catch .cancelled {
+				// The runtime is ending; its replacement starts with these preferences.
+			} catch {
+				recordNetworkIssue(.service(error, in: .control))
+			}
+		}
+	}
+}
+
+extension NodePreferences {
+	fileprivate func publish(to control: ControlLifecycle) async throws(MapPollingError) {
+		try await control.updatePreferences(hostname: hostname ?? "", exitNodeID: selectedExitNodeID ?? "")
 	}
 }

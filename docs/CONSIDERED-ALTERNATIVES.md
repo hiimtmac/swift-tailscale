@@ -20,6 +20,8 @@ Unless an entry says otherwise, the measurements come from one Linux arm64 devel
   - A consuming cursor doesn't fit the random-access header views in `Wire`, or the incremental `ByteBuffer` decoders.
 - **Revisit when:** per-field overhead, the swift-syntax requirement and the error model have all changed.
 
+**FoundationXML, [XMLCoder](https://github.com/CoreOffice/XMLCoder), [AEXML](https://github.com/tadija/AEXML) or [SWXMLHash](https://github.com/drmohundro/SWXMLHash) for UPnP.** Not adopted. All three packages wrap Foundation's `XMLParser`, which on Linux is FoundationXML: full Foundation with its ICU data (about 54 MB) and libxml2, a C parser, for the few small documents a router sends. swift-binary-parsing is for fixed binary layouts, not text. A bounded reader of a few hundred lines covers what UPnP needs and rejects document types and entities outright; see [port mapping](../Sources/TransportNative/TransportNative.docc/PortMapping.md#reading-gateway-xml). **Revisit when:** another feature needs general XML.
+
 **A Swift CBOR library for Tailcat.** No available library reproduces the defaults of Go's `fxamacker/cbor` that Tailcat interoperates with: first duplicate key wins, case-insensitive keys, tag handling, and simple values as integers. That rules layer and its Go-generated fixtures would remain either way, so a library would replace only about 250 lines of parser and encoder for one small fixed map.
 
 **Swift-Sodium, HACL, TweetNaCl or Monocypher for NaCl boxes, or keeping libsodium.** See [NaCl boxes](../Sources/CryptoPrimitives/CryptoPrimitives.docc/NaClBoxes.md). The Swift backend is slower than libsodium but allocates far less and removes a C dependency.

@@ -21,10 +21,14 @@ enum TCPPerformanceBenchmarks {
 				var stack = StackInterface(configuration: .init())
 				blackHole(connect(&stack, inputs: inputs, ipv6: ipv6))
 			}
-			for idle in ipv6 ? [0] : [0, 1000] {
+			// Keep the poll-only controls. The runner also asks for the next
+			// deadline after polling, including when most sockets are idle.
+			let passes = ipv6 ? [(0, false)] : [(0, false), (1000, false), (7, true), (1000, true)]
+			for (idle, checkDeadline) in passes {
 				// `idle` other connections waiting in SYN-SENT price the
 				// runner's per-pass walk over every socket; diagnostic.
-				let name = idle == 0 ? "established64" : "established64idle\(idle)"
+				var name = idle == 0 ? "established64" : "established64idle\(idle)"
+				if checkDeadline { name += "Deadline" }
 				Benchmark("tcpDiagnostic.\(ipv6 ? 6 : 4).\(name)", configuration: configuration) { benchmark in
 					var stack = StackInterface(configuration: .init())
 					let handle = connect(&stack, inputs: inputs, ipv6: ipv6, idle: idle)
@@ -39,6 +43,7 @@ enum TCPPerformanceBenchmarks {
 						default: preconditionFailure("TCP diagnostic failed to receive")
 						}
 						let output = stack.pollTCP(now: .zero)
+						if checkDeadline { blackHole(stack.nextTCPDeadline) }
 						for index in output.indices { total += output[index].count }
 					}
 					benchmark.stopMeasurement()

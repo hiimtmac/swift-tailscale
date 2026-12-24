@@ -31,31 +31,30 @@ struct NodeDNSExchange: DNSExchange {
 	static let tcpTimeout = Duration.seconds(5)
 
 	let node: TailscaleNode
-	let tlsContext: NIOSSLContext?
+	/// The DNS policy the query belongs to. Each connection checks it together
+	/// with the choice of sockets, so a query of an earlier policy never leaves
+	/// through a network that policy would not have used.
+	let revision: UInt64
 	var timers: NodeTimers = .continuous
-
-	/// Whether any of `resolvers` is reached over TLS.
-	static func needsTLS(_ resolvers: [DNSResolver]) -> Bool {
-		resolvers.contains { resolver in
-			if case .https = resolver.addr { true } else { false }
-		}
-	}
 
 	func exchange(_ query: DNSQuery, with resolver: DNSResolver) async throws(NodeError) -> ResolverReply {
 		switch resolver.addr {
 		case .plaintext(let address):
 			let remote = SocketEndpoint(address: IPAddress(address.ip.address), port: address.port)
-			return try await Self.udpAndTCP(query, to: remote, node: node, timers: timers)
+			return try await udpAndTCP(query, to: remote)
 		case .httpWireguard(let url):
 			guard let target = DoHTarget(url, secure: false) else { throw .nameResolutionFailed }
 			// Go's sendDoH returns any 200 reply, whatever its RCODE.
 			return try await .answer(
-				Self.doh(query, to: target, at: target.literal.map { [$0] } ?? [], node: node, tls: nil)
+				doh(query, to: target, at: target.literal.map { [$0] } ?? [], tls: nil)
 			)
 		case .https(let url):
-			guard let target = DoHTarget(url, secure: true), let tlsContext else { throw .nameResolutionFailed }
+			// Made on first use, because it loads the system trust roots.
+			guard let target = DoHTarget(url, secure: true), let tls = await node.dohTLSContext() else {
+				throw .nameResolutionFailed
+			}
 			let addresses = Self.bootstrap(for: resolver, target: target)
-			return try await .answer(Self.doh(query, to: target, at: addresses, node: node, tls: tlsContext))
+			return try await .answer(doh(query, to: target, at: addresses, tls: tls))
 		case .tls, .other:
 			// DNS over TLS (unsupported in Go too) and app-connector resolvers.
 			throw .nameResolutionFailed
@@ -73,24 +72,22 @@ struct NodeDNSExchange: DNSExchange {
 	/// for TCP and is the answer if TCP fails. A TCP SERVFAIL or REFUSED waits
 	/// for the UDP query. TCP has Go's five-second limit; UDP waits for the
 	/// caller's.
-	private static func udpAndTCP(
+	private func udpAndTCP(
 		_ query: DNSQuery,
-		to remote: SocketEndpoint,
-		node: TailscaleNode,
-		timers: NodeTimers
+		to remote: SocketEndpoint
 	) async throws(NodeError) -> ResolverReply {
 		let outcome = await withTaskGroup(of: Arm.self) { group -> Result<ResolverReply, NodeError> in
 			group.addTask {
 				do throws(NodeError) {
-					return try await .udp(.success(udp(query, to: remote, node: node)))
+					return try await .udp(.success(udp(query, to: remote)))
 				} catch {
 					return .udp(.failure(error))
 				}
 			}
 			group.addTask {
 				do throws(NodeError) {
-					let reply = try await timers.withTimeout(tcpTimeout) { () async throws(NodeError) in
-						try await overTCP(to: remote, node: node) { stream throws(DNSExchangeError<NodeError>) in
+					let reply = try await timers.withTimeout(Self.tcpTimeout) { () async throws(NodeError) in
+						try await overTCP(to: remote) { stream throws(DNSExchangeError<NodeError>) in
 							try await DNSOverTCP.exchange(query, over: stream)
 						}
 					}
@@ -144,12 +141,11 @@ struct NodeDNSExchange: DNSExchange {
 		return target.literal.map { [$0] } ?? []
 	}
 
-	private static func udp(
+	private func udp(
 		_ query: DNSQuery,
-		to remote: SocketEndpoint,
-		node: TailscaleNode
+		to remote: SocketEndpoint
 	) async throws(NodeError) -> DNSResponse {
-		guard await node.reachesOverTailnet(remote.address) else {
+		guard try await node.reachesOverTailnet(remote.address, revision: revision) else {
 			let address = try remote.hostSocketAddress()
 			do throws(HostDNSError) {
 				return try await HostDNS.udp(query, to: address)
@@ -173,13 +169,12 @@ struct NodeDNSExchange: DNSExchange {
 
 	/// Runs `body` over a TCP connection to `remote`, over tailnet or host
 	/// sockets.
-	private static func overTCP<R: Sendable>(
+	private func overTCP<R: Sendable>(
 		to remote: SocketEndpoint,
-		node: TailscaleNode,
 		body: @Sendable (ResolverStream) async throws(DNSExchangeError<NodeError>) -> R
 	) async throws(NodeError) -> R {
-		guard await node.reachesOverTailnet(remote.address) else {
-			return try await overHostTCP(to: remote, body: body)
+		guard try await node.reachesOverTailnet(remote.address, revision: revision) else {
+			return try await Self.overHostTCP(to: remote, body: body)
 		}
 		do throws(SocketScopeError<NodeError>) {
 			return try await node.withTCPConnection(to: remote) { stream async throws(NodeError) -> R in
@@ -228,11 +223,10 @@ struct NodeDNSExchange: DNSExchange {
 	}
 
 	/// DoH to each of the server's addresses in turn.
-	private static func doh(
+	private func doh(
 		_ query: DNSQuery,
 		to target: DoHTarget,
 		at addresses: [BART::IPAddress],
-		node: TailscaleNode,
 		tls: NIOSSLContext?
 	) async throws(NodeError) -> DNSResponse {
 		guard !addresses.isEmpty else { throw .nameResolutionFailed }
@@ -240,7 +234,7 @@ struct NodeDNSExchange: DNSExchange {
 		for address in addresses {
 			do throws(NodeError) {
 				let remote = SocketEndpoint(address: IPAddress(address), port: target.port)
-				let body = try await overTCP(to: remote, node: node) { stream throws(DNSExchangeError<NodeError>) in
+				let body = try await overTCP(to: remote) { stream throws(DNSExchangeError<NodeError>) in
 					try await DoHExchange.run(query.bytes, target: target, tls: tls, over: stream)
 				}
 				do {

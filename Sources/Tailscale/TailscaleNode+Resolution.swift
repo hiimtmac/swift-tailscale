@@ -49,19 +49,25 @@ extension TailscaleNode {
 			address = try IPAddress(hostname)
 		} catch {
 			// Failure to parse a numeric address is expected for a hostname.
-			if let both = magicDNS.addresses(hostname) {
-				let candidates: [IPAddress?] =
-					switch family {
-					case .ipv4: [both.ipv4]
-					case .ipv6: [both.ipv6]
-					case .any: [both.ipv4 ?? both.ipv6]
-					}
-				// Tailnet names never leave the node, even in a family they lack.
-				return candidates.compactMap(\.self)
-			}
 			return try await resolveName(hostname, family: family, all: bothFamilies && family == .any)
 		}
 		guard family.accepts(address) else { throw .nameNotFound }
 		return [address]
+	}
+
+	/// A tailnet name's address in `family`, empty in a family it lacks; nil for
+	/// a name that is not the tailnet's.
+	func tailnetAddresses(
+		_ hostname: String,
+		family: IPAddressFamily
+	) -> [IPAddress]? {
+		guard let both = magicDNS.addresses(hostname) else { return nil }
+		let address: IPAddress? =
+			switch family {
+			case .ipv4: both.ipv4
+			case .ipv6: both.ipv6
+			case .any: both.ipv4 ?? both.ipv6
+			}
+		return address.map { [$0] } ?? []
 	}
 }

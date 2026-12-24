@@ -35,6 +35,21 @@ public struct NodeConfiguration: Sendable, Equatable {
 	/// created. Direct UDP paths and STUN are never proxied, so a node that
 	/// reaches the internet only through a proxy relays its traffic over DERP.
 	public var proxies: Proxies
+	/// Whether the node asks a home router to forward a public UDP port to it
+	/// (NAT-PMP, PCP or UPnP), so peers can connect directly instead of through
+	/// a relay. When false, the node never contacts the router.
+	///
+	/// On by default on macOS and Linux, as in Go, and off on iOS, tvOS, watchOS
+	/// and visionOS, where contacting the router shows the system's local-network
+	/// permission prompt. A true `TS_DISABLE_PORTMAPPER` in the process
+	/// environment turns mapping off whatever this says.
+	public var mapsPorts: Bool = {
+		#if os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
+			false
+		#else
+			true
+		#endif
+	}()
 
 	/// Go's platform default for accepting subnet routes: on for iOS, tvOS,
 	/// watchOS, visionOS, Android and Windows; off for macOS and Linux, as with

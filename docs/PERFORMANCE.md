@@ -6,15 +6,15 @@ This page summarizes how swift-tailscale performs, the design choices behind it,
 
 The [four-way benchmark](../Benchmarks/FourWay/README.md) runs a TCP transfer application through the public API as a separate optimized process. It transfers to a fixed Go `tsnet` peer through a disposable Headscale tailnet over three paths: direct, through a NAT, and forced through a local DERP relay. Each sample moves 4 MiB per connection after a 256 KiB warm-up, in 16 KiB application writes, and the receiver verifies every byte. The node gets two CPUs; the peer and relay get the other two.
 
-Measured on 2026-12-12 with Swift 6.4.3 against a Tailscale v1.106.3 peer. Median MiB/s over four samples:
+Measured on 2026-12-23 with Swift 6.4.4 against a Tailscale v1.106.3 peer. Median MiB/s over four samples:
 
 | Path | Send, 1 / 8 connections | Receive, 1 / 8 connections |
 | --- | ---: | ---: |
-| Direct | 323 / 370 | 285 / 437 |
-| Through a NAT | 299 / 382 | 287 / 417 |
-| DERP relay | 49 / 47 | 60 / 32 |
+| Direct | 299 / 371 | 292 / 436 |
+| Through a NAT | 288 / 390 | 280 / 408 |
+| DERP relay | 44 / 47 | 58 / 28 |
 
-A 4 MiB transfer lasts only 13–36 ms on a direct path, so one scheduling delay moves a single-connection sample by 10% or more. Over 512 MiB per sample, single-connection direct send runs at 384 MiB/s (median of six; 368–390). Relay throughput varies widely between samples, and single slow samples are common.
+A 4 MiB transfer lasts only 13–36 ms on a direct path, so one scheduling delay moves a single-connection sample by 10% or more. Over 512 MiB per sample, single-connection direct send runs at 385 MiB/s (median of six; 380–391). Relay throughput varies widely between samples, and single slow samples are common.
 
 ## Connections
 
@@ -22,10 +22,10 @@ The same benchmark's connection workloads open a TCP connection, deliver 64 byte
 
 | Role | 1 connection | 8 concurrent connections |
 | --- | ---: | ---: |
-| Opening (client) | 1,014 | 3,239 |
-| Accepting (server) | 553 | 1,867 |
+| Opening (client) | 1,023 | 3,732 |
+| Accepting (server) | 563 | 2,127 |
 
-An open takes about 0.7 ms and an accept about 1.5 ms. Through a NAT the rates are within 15% of these; through the relay, opening runs at 816 / 2,854 and accepting at 513 / 1,435. The first connection after startup also completes the WireGuard handshake and takes 2.6–2.8 ms to open or 3.6–3.7 ms to accept on a direct or NAT path.
+An open takes about 0.7 ms and an accept about 1.6 ms. Through a NAT the rates are within 15% of these; through the relay, opening runs at 887 / 2,354 and accepting at 500 / 1,380. The first connection after startup also completes the WireGuard handshake and takes about 2.5 ms to open or 3.5–3.6 ms to accept on a direct or NAT path.
 
 ## CPU, memory and startup
 
@@ -33,8 +33,8 @@ Same capture, direct path:
 
 | Measure | Value |
 | --- | ---: |
-| CPU-seconds per MiB, 8 connections (send / receive) | 0.0031 / 0.0031 |
-| Idle resident memory | 29 MiB |
+| CPU-seconds per MiB, 8 connections (send / receive) | 0.0034 / 0.0031 |
+| Idle resident memory | 30 MiB |
 | Peak resident memory, 8 connections | 40–47 MiB |
 | Node startup to ready | 1.2–1.9 s |
 

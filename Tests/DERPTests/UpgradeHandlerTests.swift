@@ -137,4 +137,24 @@ struct UpgradeHandlerTests {
 			await Self.finish(channel)
 		}
 	}
+
+	@Test("Installing on a closed or closing channel fails and settles the upgrade promise", arguments: [false, true])
+	func installAfterClose(closing: Bool) async throws {
+		let channel = NIOAsyncTestingChannel()
+		try await channel.connect(to: SocketAddress(ipAddress: "127.0.0.1", port: 443))
+		if !closing {
+			try await channel.close()
+			await channel.testingEventLoop.run()
+		}
+		await #expect(throws: ConnectionError.self) {
+			// While closing, the channel is inactive but keeps its handlers for one turn.
+			let upgraded = try await channel.testingEventLoop.executeInContext {
+				if closing { channel.close(promise: nil) }
+				return try HTTPTransport.configureHTTP(on: channel, authority: "relay.example", upgrade: .derp)
+			}
+			await channel.testingEventLoop.run()
+			_ = try await upgraded.get()
+		}
+		_ = try? await channel.finish(acceptAlreadyClosed: true)
+	}
 }

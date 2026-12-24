@@ -133,6 +133,12 @@ public enum NodeError: Error, Sendable, Equatable {
 			error == .cancelled ? .cancelled : .serviceFailed(service, String(describing: error))
 		case let error as STUNError:
 			error == .cancelled ? .cancelled : .serviceFailed(service, String(describing: error))
+		case let error as PortMapperError:
+			switch error {
+			case .cancelled: .cancelled
+			case .alreadyStarted: .alreadyStarted
+			case .clockFailed: .serviceFailed(service, String(describing: error))
+			}
 		case let error as PeerRuntimeError:
 			switch error {
 			case .cancelled: .cancelled

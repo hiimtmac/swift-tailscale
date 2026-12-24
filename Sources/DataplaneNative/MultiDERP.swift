@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 package import BART
-// ts_runtime::multiderp at tailscale-rs 850e4b73, with the D7/D8 recovery and removal
+// ts_runtime::multiderp at tailscale-rs 83331e53, with the D7/D8 recovery and removal
 // fixes described in the DataplaneNative RelayRegions article.
 package import Control
 package import ControlNative

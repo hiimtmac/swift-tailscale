@@ -110,7 +110,10 @@ async fn run() -> Result<(), Failure> {
         wait(dir, "stop").await?;
         Ok::<(), Failure>(())
     }.await;
-    if !dev.shutdown(Some(Duration::from_secs(20))).await {
+    if !matches!(
+        dev.shutdown(Some(Duration::from_secs(20))).await,
+        tailscale::ShutdownStatus::Success
+    ) {
         if result.is_ok() {
             return Err("node cleanup exceeded completion budget".into());
         }

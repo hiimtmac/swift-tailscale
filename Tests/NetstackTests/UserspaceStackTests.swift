@@ -185,6 +185,38 @@ struct UserspaceStackTests {
 		#expect(await clock.pendingSleepCount == 0)
 	}
 
+	@Test("Closing the stack ends its runner without waiting for a pending timer")
+	func closeWithPendingTimer() async throws {
+		let clock = NetstackManualClock()
+		let stack = UserspaceStack()
+		await withTaskGroup(of: NetstackError?.self) { group in
+			group.addTask {
+				do throws(NetstackError) {
+					try await stack.run(clock: clock)
+					return nil
+				} catch {
+					return error
+				}
+			}
+			group.addTask {
+				do throws(NetstackError) {
+					try await stack.setAddresses([tcpLocal.address])
+					// The unanswered SYN arms a retransmission timer.
+					_ = try await stack.openTCPConnection(from: tcpLocal, to: tcpRemote)
+					return nil
+				} catch {
+					return error
+				}
+			}
+			#expect(await clock.waitForSleepers(1))
+			await stack.close()
+			// The clock never advances and the parent is never cancelled.
+			#expect(await group.next() == .some(.closed))
+			#expect(await group.next() == .some(.closed))
+		}
+		#expect(await clock.pendingSleepCount == 0)
+	}
+
 	@Test("Each reassembly slot expires 30 s after its own first fragment (N9)")
 	func perSlotFragmentDeadlines() async throws {
 		let clock = NetstackManualClock()

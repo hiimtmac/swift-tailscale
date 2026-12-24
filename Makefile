@@ -46,7 +46,7 @@ IR_CHECKS := key-erasure nacl-codegen noise-state
 .DEFAULT_GOAL := help
 MAKEFLAGS += --no-print-directory
 .NOTPARALLEL:
-.PHONY: help build test test-release test-asan test-tsan test-ios-simulator lint format docs \
+.PHONY: help build test test-release test-asan test-tsan test-ios-simulator test-simulator-unit lint format docs \
 	docs-contributor doc-links tooling-test checks dependencies tooling-packages \
 	fuzz-replay test-wasm-filter reference reference-check fixtures go-toolchain bench bench-list bench-guard interop interop-list ci
 
@@ -76,6 +76,18 @@ test-tsan: ## ThreadSanitizer tests with the approved instrumentation checks
 # Headscale fixture (a container runtime, or SWIFT_TAILSCALE_HEADSCALE_BINARY).
 test-ios-simulator: ## iOS Simulator URLSession/managed-proxy probe app against local control, relay and Go peer
 	python3 scripts/platform/apple-simulator-validation.py $(ARGS)
+
+# macOS with Xcode only. FILTER is a comma-separated list of test targets, suites or
+# tests as xcodebuild names them (NetstackTests or NetstackTests/SuiteType); empty runs
+# them all. The flags resolve only the reviewed pins, trust the package macros and
+# plugins without Xcode's prompt, and skip signing, which rejects the WireTests bundle.
+SIMULATOR ?= platform=iOS Simulator,name=iPhone 18 Pro
+comma := ,
+test-simulator-unit: ## Core unit tests on an Apple Simulator: FILTER=NetstackTests,WireTests SIMULATOR='<xcodebuild destination>'
+	xcodebuild test -scheme swift-tailscale-Package -destination '$(SIMULATOR)' \
+	  -derivedDataPath .build/validation/simulator $(if $(JOBS),-jobs $(JOBS)) \
+	  -onlyUsePackageVersionsFromResolvedFile -skipMacroValidation -skipPackagePluginValidation \
+	  $(foreach test,$(subst $(comma), ,$(FILTER)),'-only-testing:$(test)') CODE_SIGNING_ALLOWED=NO $(ARGS)
 
 lint: ## Strict swift-format lint of every tracked core Swift tree
 	swift format lint --strict --recursive $(LINT_TREES)

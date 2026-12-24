@@ -1,7 +1,7 @@
 // Copyright (c) Tailscale Inc & AUTHORS
 // SPDX-License-Identifier: BSD-3-Clause
 
-// Initial dump/event ordering follows ts_netmon::linux at tailscale-rs 850e4b73.
+// Initial dump/event ordering follows ts_netmon::linux at tailscale-rs 83331e53.
 struct NetlinkSnapshot {
 	private var state = NetworkState()
 	private var initialized = false

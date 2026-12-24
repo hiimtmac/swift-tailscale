@@ -27,13 +27,18 @@ package actor STUNRuntime<C: Clock<Duration>> {
 	private(set) var revision: UInt64 = 0
 	private var endpointsRevision: UInt64 = 0
 	private var localEndpoints: [Control::Endpoint] = []
+	/// The external address of a port mapping on the home gateway.
+	private var portMapping: SocketAddressText?
+	/// The gateway route `portMapping` belongs to, as the port mapper counts them.
+	private var gatewayRevision: UInt64 = 0
 	/// This node's public UDP address as the last STUN reply reported it.
 	package private(set) var mappedAddress: SocketAddress?
 	private var wake: AsyncStream<Void>.Continuation?
 	private var pending: Pending?
 	private var started = false
 	private var probeAfterResolution = true
-	/// Set when local endpoints change; probes once servers are known.
+	/// Set when local endpoints change; probes once servers are known. While it is
+	/// set, a round in progress measures the previous network and is obsolete.
 	private var probeAfterEndpointChange = false
 
 	private struct Pending {
@@ -82,13 +87,48 @@ package actor STUNRuntime<C: Clock<Duration>> {
 		wake?.finish()
 	}
 
-	package func updateLocalEndpoints(_ endpoints: [Control::Endpoint]) {
+	/// A `gatewayRevision` newer than the port mapping's also drops that mapping,
+	/// in the same step: withdrawing it otherwise waits for the mapper's runner,
+	/// and the old gateway's address would be published beside the new endpoints.
+	package func updateLocalEndpoints(
+		_ endpoints: [Control::Endpoint],
+		gatewayRevision: UInt64? = nil
+	) {
+		if let gatewayRevision, gatewayRevision > self.gatewayRevision {
+			updatePortMapping(nil, gatewayRevision: gatewayRevision)
+		}
 		guard localEndpoints != endpoints else { return }
 		localEndpoints = endpoints
 		endpointsRevision += 1
 		// New local addresses mean a new network: the old public mapping is
-		// likely gone, so measure again now rather than at the next 20 s tick.
+		// likely gone, so never publish it beside them, and measure again now
+		// rather than at the next 20 s tick.
+		mappedAddress = nil
 		probeAfterEndpointChange = true
+		// A reply already on its way reports the previous network's mapping.
+		pending?.reply.finish()
+		pending = nil
+		wake?.finish()
+	}
+
+	/// Whether a round begun at `generation` still measures the current servers
+	/// from the current network.
+	private func isCurrent(_ generation: UInt64) -> Bool {
+		generation == revision && !probeAfterEndpointChange
+	}
+
+	/// Advertises or withdraws a gateway port mapping. It changes neither this
+	/// node's addresses nor its STUN mapping, so it triggers no probe. A report
+	/// about an earlier gateway than the current one is ignored.
+	package func updatePortMapping(
+		_ external: SocketAddressText?,
+		gatewayRevision: UInt64
+	) {
+		guard gatewayRevision >= self.gatewayRevision else { return }
+		self.gatewayRevision = gatewayRevision
+		guard portMapping != external else { return }
+		portMapping = external
+		endpointsRevision += 1
 		wake?.finish()
 	}
 
@@ -199,10 +239,10 @@ package actor STUNRuntime<C: Clock<Duration>> {
 				if clock.now >= nextTick { nextTick = clock.now.advanced(by: .seconds(20)) }
 				var answered = false
 				for server in servers {
-					guard !Task.isCancelled, generation == revision else { break }
-					if let address = try await roundtrip(server, send: send), generation == revision,
-						!Task.isCancelled
-					{
+					guard !Task.isCancelled, isCurrent(generation) else { break }
+					let reply = try await roundtrip(server, send: send)
+					guard !Task.isCancelled, isCurrent(generation) else { break }
+					if let address = reply {
 						answered = true
 						mappedAddress = address
 						endpointsRevision += 1
@@ -212,11 +252,18 @@ package actor STUNRuntime<C: Clock<Duration>> {
 						if !Task.isCancelled { await onMeasurement(address) }
 						break
 					}
+					// Silent servers take three seconds each; a gateway mapping found
+					// meanwhile does not wait for the rest of them.
+					if publishRevision != endpointsRevision {
+						let version = endpointsRevision
+						await publish(onEndpoints: onEndpoints, onError: onControlError)
+						publishRevision = version
+					}
 				}
 				// A complete round without an answer withdraws the old mapping, as
 				// Go's endpoints follow the latest report; the next
 				// publication below advertises local endpoints only.
-				if !answered, !servers.isEmpty, generation == revision, !Task.isCancelled, mappedAddress != nil {
+				if !answered, !servers.isEmpty, isCurrent(generation), !Task.isCancelled, mappedAddress != nil {
 					mappedAddress = nil
 					endpointsRevision += 1
 				}
@@ -228,7 +275,7 @@ package actor STUNRuntime<C: Clock<Duration>> {
 				publishRevision = version
 			}
 			guard !Task.isCancelled, generation == revision,
-				publishRevision == endpointsRevision
+				publishRevision == endpointsRevision, servers.isEmpty || !probeAfterEndpointChange
 			else { continue }
 			// Each race owns a fresh stream: cancelling an AsyncStream iterator also
 			// terminates that stream. Install this waiter only after publication, and
@@ -264,12 +311,15 @@ package actor STUNRuntime<C: Clock<Duration>> {
 		onError: @Sendable (MapPollingError) async -> Void
 	) async {
 		var endpoints = localEndpoints
+		if let portMapping {
+			endpoints.append(Control::Endpoint(address: portMapping, type: .portMapped))
+		}
 		if let mappedAddress, let text = mappedAddress.ipAddress, let port = mappedAddress.port {
 			do {
 				let ip = try IPAddressText(text)
-				endpoints.append(
-					Control::Endpoint(address: SocketAddressText(ip: ip, port: UInt16(port)), type: .stun)
-				)
+				let address = SocketAddressText(ip: ip, port: UInt16(port))
+				// Go lists an address once, as the port mapping.
+				if address != portMapping { endpoints.append(Control::Endpoint(address: address, type: .stun)) }
 			} catch {
 				// A mapped address without numeric IP text cannot be advertised.
 			}

@@ -109,7 +109,7 @@ struct ControlLifecycleTests {
 			connect: { () throws(RegistrationError) in try await connections.next() },
 			onUpdate: { update in
 				guard await consumer.receive(update) else { return false }
-				try? await lifecycle.updateHostname("renamed")
+				try? await lifecycle.updatePreferences(hostname: "renamed", exitNodeID: "")
 				try? await lifecycle.logout()
 				return true
 			}
@@ -193,6 +193,33 @@ struct ControlLifecycleTests {
 			#expect(request.hostInfo?.netInfo?.derpLatency == ["2-v4": 0.012])
 		}
 		#expect(await first.updates.first?.omitPeers == true)
+	}
+
+	@Test("Port mapping reports keep other network fields and are replayed")
+	func portMapping() async throws {
+		let first = LifecycleTestSession(updateError: .httpStatus(500))
+		let second = LifecycleTestSession(includePeer: false)
+		let connections = LifecycleTestConnections([first, second])
+		let lifecycle = ControlLifecycle(request: MapRequest(), retryDelay: { _ in .zero })
+		let consumer = LifecycleTestConsumer()
+		try await lifecycle.run(
+			clock: ControlManualClock(),
+			connect: { () throws(RegistrationError) in try await connections.next() },
+			onUpdate: { update in
+				guard await consumer.receive(update) else { return false }
+				await #expect(throws: MapPollingError.httpStatus(500)) {
+					try await lifecycle.update(endpoints: [], preferredDERP: 7)
+				}
+				await #expect(throws: MapPollingError.self) {
+					try await lifecycle.updatePortMapping(active: true, upnp: false, pmp: true, pcp: nil)
+				}
+				return true
+			}
+		)
+		let net = try #require(await second.requests.first?.hostInfo?.netInfo)
+		#expect(net.preferredDerp == 7)
+		#expect(net.havePortMap == true)
+		#expect(net.upnp == false && net.pmp == true && net.pcp == nil)
 	}
 
 	@Test("Failed local updates close the old connection and replay current endpoints")

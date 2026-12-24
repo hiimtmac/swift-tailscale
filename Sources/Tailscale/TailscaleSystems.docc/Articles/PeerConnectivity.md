@@ -12,6 +12,10 @@ Path selection comes after route selection. BART answers which peer owns a desti
 
 STUN lets a node ask an external server which source address and port the server observed for a UDP request. This can reveal a router's public mapping. It is a clue for connection setup, not a guarantee that an arbitrary peer can send to that mapping. NAT filtering, port-dependent behavior, firewalls and network changes can still prevent a direct path.
 
+### A port mapping asks the router instead
+
+Many home routers accept a request to forward one public UDP port to a device. The node asks with NAT-PMP, PCP or UPnP, advertises the public address it is given, renews the lease and deletes it on shutdown. This opens direct paths through routers that choose a new port for every destination, where a STUN address does not help. It is on by default on Linux and macOS and off on iOS, tvOS, watchOS and visionOS; `NodeConfiguration.mapsPorts` changes that (<doc:RunningANode#Let-the-router-forward-a-port>). Setting `TS_DISABLE_PORTMAPPER=1`, as for Go Tailscale, always turns it off. <doc:/documentation/TransportNative/PortMapping> describes the protocols and limits.
+
 ### Authenticated probes test a candidate
 
 Peers exchange discovery messages containing transaction identifiers and cryptographic identity. A matching authenticated reply proves that the responding peer received the probe and reports its observed source endpoint. The sender can measure round-trip time and retain the candidate that actually answered. Merely seeing an address in a control map or STUN response does not prove it is reachable from the other peer.

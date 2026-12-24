@@ -1,7 +1,7 @@
 // Copyright (c) Tailscale Inc & AUTHORS
 // SPDX-License-Identifier: BSD-3-Clause
 
-// ts_netcheck::https and ts_derp::dial at tailscale-rs 850e4b73, using scoped SwiftNIO I/O.
+// ts_netcheck::https and ts_derp::dial at tailscale-rs 83331e53, using scoped SwiftNIO I/O.
 package import BART
 package import Control
 package import ControlNative

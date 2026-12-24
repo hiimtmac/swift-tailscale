@@ -50,15 +50,8 @@ extension UserspaceStack {
 		let handle = try interface.connectTCP(from: local, to: remote)
 		tcpChanged()
 		do throws(NetstackError) {
-			while true {
-				try checkSocketOperation()
-				switch try interface.tcpState(handle) {
-				case .established:
-					return TCPStream(stack: self, handle: handle, local: local, remote: remote)
-				case .synSent, .synReceived: await waitForSocketChange(.connect(handle))
-				default: throw interface.tcpTimedOut(handle) ? .timedOut : .connectionReset
-				}
-			}
+			try await waitForTCPConnection(handle)
+			return TCPStream(stack: self, handle: handle, local: local, remote: remote)
 		} catch {
 			releaseTCPStream(handle)
 			throw error

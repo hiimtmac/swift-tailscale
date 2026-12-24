@@ -7,8 +7,8 @@ import Synchronization
 extension TailscaleNode {
 	/// Resolves the hostname through this node before opening the transport.
 	/// Keep the original hostname in the application for TLS/HTTP; the stream's
-	/// remote endpoint is numeric. For `.any`, a public name resolved through
-	/// an exit node with addresses in both families races them as Go's
+	/// remote endpoint is numeric. For `.any`, a name outside the tailnet
+	/// with addresses in both families races them as Go's
 	/// embedded dialer does: IPv6 first, IPv4 after 300 ms or as soon as IPv6
 	/// fails; the first connection wins. Tailnet names have one address. The
 	/// body runs once, on the winner, and is not retried.
@@ -131,13 +131,22 @@ extension TailscaleNode {
 		at local: SocketEndpoint,
 		body: @Sendable (borrowing TCPListener) async throws(E) -> R
 	) async throws(SocketScopeError<E>) -> R {
-		let listener: TCPListener
 		let (stack, lifetime): (UserspaceStack, SocketLifetime)
 		do {
 			(stack, lifetime) = try await readyStack()
 		} catch {
 			throw .operation(.service(error, in: .stack))
 		}
+		return try await withTCPListener(at: local, on: stack, lifetime: lifetime, body: body)
+	}
+
+	private func withTCPListener<R: Sendable, E: Error>(
+		at local: SocketEndpoint,
+		on stack: UserspaceStack,
+		lifetime: SocketLifetime,
+		body: @Sendable (borrowing TCPListener) async throws(E) -> R
+	) async throws(SocketScopeError<E>) -> R {
+		let listener: TCPListener
 		do {
 			listener = try await TCPListener(
 				stack.openTCPListener(at: .init(address: local.address.raw, port: local.port)),
@@ -161,10 +170,84 @@ extension TailscaleNode {
 		at local: SocketEndpoint,
 		body: @Sendable (borrowing TCPListener) async throws(E) -> Void
 	) async throws(SocketScopeError<E>) {
+		try await repeatingAcrossRestarts { () async throws(SocketScopeError<E>) in
+			try await withTCPListener(at: local, body: body)
+		}
+	}
+
+	/// The same on `port` at every tailnet address this node has, with `body`
+	/// running for each listener at once. A new login can add, change or remove
+	/// addresses, so after a restart all listeners close and the addresses are
+	/// read again. The first failure cancels the other listeners. Throws
+	/// `unaddressable` when the node has no address.
+	@_spi(AdapterSupport) public func withTCPListenersAcrossRestarts<E: Error>(
+		port: UInt16,
+		body: @escaping @Sendable (borrowing TCPListener) async throws(E) -> Void
+	) async throws(SocketScopeError<E>) {
+		try await repeatingAcrossRestarts { () async throws(SocketScopeError<E>) in
+			let network: ListenerNetwork
+			do throws(NodeError) { network = try await listenerNetwork() } catch { throw .operation(error) }
+			try await withTCPListeners(port: port, on: network, body: body)
+		}
+	}
+
+	/// One runtime's stack with the addresses it owns.
+	struct ListenerNetwork: Sendable {
+		let stack: UserspaceStack
+		let lifetime: SocketLifetime
+		let addresses: [IPAddress]
+	}
+
+	/// Read in one actor step, so a restart cannot pair the old login's addresses
+	/// with the new stack, which would listen on them although it does not own them.
+	func listenerNetwork() async throws(NodeError) -> ListenerNetwork {
+		let (stack, lifetime) = try await readyStack()
+		let addresses = [selfInfo?.ipv4Address, selfInfo?.ipv6Address].compactMap(\.self)
+		guard !addresses.isEmpty else { throw .unaddressable }
+		return ListenerNetwork(stack: stack, lifetime: lifetime, addresses: addresses)
+	}
+
+	/// Listens on every address of `network`; fails with `restarted` once its
+	/// runtime has been replaced.
+	func withTCPListeners<E: Error>(
+		port: UInt16,
+		on network: ListenerNetwork,
+		body: @escaping @Sendable (borrowing TCPListener) async throws(E) -> Void
+	) async throws(SocketScopeError<E>) {
+		let failure = await withTaskGroup(of: SocketScopeError<E>?.self) { group in
+			for address in network.addresses {
+				group.addTask {
+					do throws(SocketScopeError<E>) {
+						try await self.withTCPListener(
+							at: .init(address: address, port: port),
+							on: network.stack,
+							lifetime: network.lifetime,
+							body: body
+						)
+						return nil
+					} catch {
+						return error
+					}
+				}
+			}
+			var first: SocketScopeError<E>?
+			for await failure in group {
+				guard first == nil, let failure else { continue }
+				first = failure
+				group.cancelAll()
+			}
+			return first
+		}
+		if let failure { throw failure }
+	}
+
+	private func repeatingAcrossRestarts<E: Error>(
+		_ listen: () async throws(SocketScopeError<E>) -> Void
+	) async throws(SocketScopeError<E>) {
 		var restarts = state.restartCount
 		while true {
 			do throws(SocketScopeError<E>) {
-				try await withTCPListener(at: local, body: body)
+				try await listen()
 				return
 			} catch {
 				// The count rises before a restart closes the old stack's sockets.

@@ -267,6 +267,7 @@ private actor FakeServices: NodeServices {
 	}
 
 	nonisolated func advertiseServices(hash: String) {}
+	nonisolated func publishPreferences() {}
 
 	func currentPath(controlID: Int64) async throws(NodeError) -> DiscoPingPath? {
 		pathQueries.append(controlID)

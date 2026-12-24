@@ -222,6 +222,144 @@ struct NodeQueryTests {
 		}
 	}
 
+	@Test("A listener on the node's own address follows it when a new login changes it")
+	func listenerFollowsAddress() async throws {
+		let node = try TailscaleNode()
+		var changed = try NetmapSnapshot.nodeTestFixture()
+		changed.node!.addresses = try [IPPrefixText("100.64.0.1/32")]
+		let snapshot = changed
+		changed.node!.addresses = try [IPPrefixText("100.64.0.77/32")]
+		let replacement = changed
+		let first = UserspaceStack()
+		let second = UserspaceStack()
+		let bodies = BodyCount()
+		try await withThrowingTaskGroup(of: Void.self) { group async throws(any Error) in
+			defer { group.cancelAll() }
+			group.addTask {
+				try await node.run { owner throws(NodeError) in
+					await owner.receive(snapshot, stack: first)
+					await owner.waitForStopRequest()
+				}
+			}
+			for stack in [first, second] {
+				group.addTask {
+					do throws(NetstackError) {
+						try await stack.run(clock: ContinuousClock())
+					} catch {
+						#expect(error == .closed)
+					}
+				}
+			}
+			let original = try await node.ipv4Address()
+			group.addTask {
+				// The replacement runtime's first map, once the reopened listener waits for it.
+				while await bodies.value < 1 { await Task.yield() }
+				while await node.pendingMapCount == 0 { await Task.yield() }
+				await node.endRestart()
+				await node.receive(replacement, stack: second)
+			}
+			try await node.withTCPListenersAcrossRestarts(port: 4001) { listener throws(NodeError) in
+				guard await bodies.increment() == 1 else {
+					#expect(listener.localEndpoint.address.description == "100.64.0.77")
+					#expect(listener.localEndpoint.port == 4001)
+					return
+				}
+				#expect(listener.localEndpoint.address == original)
+				await node.beginRestart()
+				await first.close()
+				do throws(SocketScopeError<Never>) {
+					try await listener.acceptor.withConnection { _ in }
+				} catch {
+					guard case .operation(let failure) = error else { return }
+					#expect(failure == .restarted)
+					throw failure
+				}
+			}
+			#expect(await bodies.value == 2)
+			await node.shutdown()
+			await second.close()
+			try await group.waitForAll()
+		}
+	}
+
+	@Test("Addresses read before a restart are never listened on in the replacement stack")
+	func listenerNetworkAcrossRestart() async throws {
+		let node = try TailscaleNode()
+		let snapshot = try NetmapSnapshot.nodeTestFixture()
+		var changed = snapshot
+		changed.node!.addresses = try [IPPrefixText("100.64.0.77/32")]
+		let replacement = changed
+		let first = UserspaceStack()
+		let second = UserspaceStack()
+		try await withThrowingTaskGroup(of: Void.self) { group async throws(any Error) in
+			defer { group.cancelAll() }
+			group.addTask {
+				try await node.run { owner throws(NodeError) in
+					await owner.receive(snapshot, stack: first)
+					await owner.waitForStopRequest()
+				}
+			}
+			for stack in [first, second] {
+				group.addTask {
+					do throws(NetstackError) {
+						try await stack.run(clock: ContinuousClock())
+					} catch {
+						#expect(error == .closed)
+					}
+				}
+			}
+			let network = try await node.listenerNetwork()
+			#expect(network.addresses.count == 2)
+			await node.beginRestart()
+			await first.close()
+			await node.endRestart()
+			await node.receive(replacement, stack: second)
+			do throws(SocketScopeError<Never>) {
+				try await node.withTCPListeners(port: 4004, on: network) { listener in
+					Issue.record("Listened on \(listener.localEndpoint.address)")
+				}
+				Issue.record("The replaced runtime still listens")
+			} catch {
+				guard case .operation(.restarted) = error else {
+					Issue.record(error)
+					return
+				}
+			}
+			#expect(try await node.listenerNetwork().addresses.map(\.description) == ["100.64.0.77"])
+			await node.shutdown()
+			await second.close()
+			try await group.waitForAll()
+		}
+	}
+
+	@Test("One address's failed listener ends the others and its error propagates")
+	func oneListenerFails() async throws {
+		struct BodyFailure: Error, Equatable {}
+		try await TailscaleNode.withLocalTestRuntime { node async throws in
+			let accepting = BodyCount()
+			do throws(SocketScopeError<any Error>) {
+				try await node.withTCPListenersAcrossRestarts(port: 4003) { listener throws(any Error) in
+					guard !listener.localEndpoint.address.isIPv4 else {
+						_ = await accepting.increment()
+						// Waits until the other listener's failure cancels it.
+						try await listener.acceptor.withConnection { _ in }
+						return
+					}
+					while await accepting.value == 0 { await Task.yield() }
+					throw BodyFailure()
+				}
+				Issue.record("The listener's error was swallowed")
+			} catch {
+				guard case .body(let failure) = error else {
+					Issue.record(error)
+					return
+				}
+				#expect(failure is BodyFailure)
+			}
+			#expect(await accepting.value == 1)
+		}
+	}
+
 	@Test("An unrelated listener body error during a restart propagates instead of reopening")
 	func listenerErrorDuringRestart() async throws {
 		struct BodyFailure: Error, Equatable {}

@@ -3,7 +3,7 @@
 // tailscale-rs 850e4b73 removed `ts_runtime::peer_tracker::PeerDb`: peers live in
 // `ts_runtime::kv`'s `Peers` table, which `ts_runtime` keeps private. This consumer
 // declares the same table with `ts_kv_store::store!`: the schema and both BART index
-// types below are copied from `crates/ts_runtime/src/kv.rs` at 850e4b73, and the
+// types below are copied from `crates/ts_runtime/src/kv.rs` at 83331e53, and the
 // operations follow `crates/ts_runtime/src/peer_tracker.rs` (`upsert_peer`, the
 // control-ID delete of delta updates, and the node-key and tailnet-IP lookups).
 // `peer_reference.rs` keeps the PeerDb workloads and the fixture transcripts of the
@@ -37,7 +37,6 @@ store! {
             index(control_id: ts_control::NodeId = |node: &Node| Some(node.id); replace);
             index(hostname: String; replace);
             index(fqdn: String = |node: &Node| node.fqdn_opt(false); assert);
-            index(disco_key: DiscoPublicKey = |node: &Node| node.disco_key);
             index(
                 tailnet_ip: IpNet = |node: &Node| [node.tailnet_address.ipv4.into(), node.tailnet_address.ipv6.into()];
                 custom(BartIpIndex)

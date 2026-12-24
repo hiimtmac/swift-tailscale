@@ -3,6 +3,7 @@
 
 // Behavioral coverage for ts_runtime::stunner at b44db0da2dc2.
 import Control
+import Dispatch
 import NIOCore
 import Testing
 @testable import TransportNative
@@ -46,7 +47,7 @@ struct STUNServersTests {
 	}
 
 	@Test(
-		"Native resolver returns the selected address and requested port and joins each scoped worker"
+		"Native resolver returns the selected address and requested port"
 	)
 	func resolver() async {
 		for port in [UInt16(12345), 12346] {
@@ -56,6 +57,38 @@ struct STUNServersTests {
 			)
 		}
 		#expect(await STUNServers.resolve("", port: 12345) == nil)
+	}
+
+	@Test("Cancellation leaves a blocked lookup behind and asks for no further server", .timeLimit(.minutes(1)))
+	func cancelledLookup() async {
+		var region = DerpRegion()
+		region.nodes = ["stuck.test", "next.test"].map {
+			var server = DerpServer()
+			server.hostname = $0
+			return server
+		}
+		var map = DerpMap()
+		map.regions[1] = region
+		let servers = map
+		let (names, asked) = AsyncStream<String>.makeStream()
+		let release = DispatchSemaphore(value: 0)
+		defer { release.signal() }
+		await withTaskGroup(of: [SocketAddress].self) { group in
+			group.addTask {
+				await STUNServers.endpoints(in: servers) { host, port in
+					asked.yield(host)
+					// Longer than the time limit if the caller had to wait for it.
+					_ = release.wait(timeout: .now() + 90)
+					return try SocketAddress(ipAddress: "192.0.2.1", port: port)
+				}
+			}
+			var iterator = names.makeAsyncIterator()
+			#expect(await iterator.next() == "stuck.test")
+			group.cancelAll()
+			#expect(await group.next() == [])
+			asked.finish()
+			#expect(await iterator.next() == nil)
+		}
 	}
 
 	@Test("Without an injected resolver, named servers share one worker, and fixed-only maps start none")

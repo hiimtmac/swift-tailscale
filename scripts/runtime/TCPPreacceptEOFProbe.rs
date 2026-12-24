@@ -121,7 +121,7 @@ fn main() {
                 request(
                     &mut client,
                     Some(handle),
-                    netcore::tcp::stream::Command::Close
+                    netcore::tcp::stream::Command::Shutdown
                 )
                 .try_recv()
                 .unwrap(),

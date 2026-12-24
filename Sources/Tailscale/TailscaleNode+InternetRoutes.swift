@@ -29,11 +29,6 @@ extension TailscaleNode {
 		// This node's own addresses are delivered locally.
 		if snapshot.node?.addresses.contains(where: { $0.prefix.contains(address.raw) }) == true { return false }
 		let policy = configuration.preferences.routePolicy
-		for peer in snapshot.peers.values {
-			for prefix in peer.routes(under: policy) where prefix.length > 0 && prefix.contains(address.raw) {
-				return false
-			}
-		}
-		return true
+		return !snapshot.peers.values.contains { $0.carries(address.raw, under: policy) }
 	}
 }

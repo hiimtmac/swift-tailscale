@@ -26,5 +26,21 @@ struct HTTPUpgrade: UpgradeRequest {
 		response.status.code == 101 ? nil : .httpStatus(Int(response.status.code))
 	}
 
-	func framingHandlers() -> [any ChannelHandler] { [] }
+	func framingHandlers() -> [any ChannelHandler] { [DERPReadBuffer()] }
+}
+
+/// NIOSSL reuses its plaintext buffer after firing a read. If the async
+/// reader still holds it, the next decrypt copies the full buffer capacity.
+/// Hand off just the readable bytes so that TLS can reuse its storage.
+private final class DERPReadBuffer: ChannelInboundHandler {
+	typealias InboundIn = ByteBuffer
+	typealias InboundOut = ByteBuffer
+
+	func channelRead(
+		context: ChannelHandlerContext,
+		data: NIOAny
+	) {
+		let bytes = context.channel.allocator.buffer(buffer: unwrapInboundIn(data))
+		context.fireChannelRead(wrapInboundOut(bytes))
+	}
 }

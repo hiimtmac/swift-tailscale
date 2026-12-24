@@ -186,8 +186,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hiimtmac/swift-serialization.git",
       "state" : {
-        "revision" : "0d7422639e66cdf974bcfc39ed7fa4b4b59c3e72",
-        "version" : "0.1.7"
+        "revision" : "347f4ffe7c3e7626bac8c6420b61c0a73bc0dd98",
+        "version" : "0.1.8"
       }
     },
     {

@@ -9,6 +9,32 @@ import Testing
 @_spi(AdapterSupport) @testable import TailscaleProxy
 @Suite("Managed proxy deterministic deadlines", .timeLimit(.minutes(1)))
 struct ProxyDeadlineTests {
+	@Test(
+		"A phase succeeds only before its deadline, even when nothing has closed the connection yet",
+		arguments: [(-1, true), (0, false), (1, false)]
+	)
+	func transitionDeadlines(offset: Int, succeeds: Bool) async {
+		// No watchdog runs here, as when its task is delayed.
+		func establishment() -> (ProxyEstablishment<NetstackManualClock>, NetstackManualClock) {
+			let clock = NetstackManualClock()
+			let deadline = clock.now.advanced(by: .seconds(5))
+			return (ProxyEstablishment(clock: clock, handshakeDeadline: deadline), clock)
+		}
+		let (handshake, handshakeClock) = establishment()
+		await handshakeClock.advance(by: .seconds(5) + .milliseconds(offset))
+		#expect(await handshake.beginDial(timeout: .seconds(30)) == succeeds)
+		#expect(await handshake.expire() == !succeeds)
+
+		let (dial, dialClock) = establishment()
+		#expect(await dial.beginDial(timeout: .seconds(30)))
+		await dialClock.advance(by: .seconds(30) + .milliseconds(offset))
+		#expect(await dial.complete() == succeeds)
+		#expect(await dial.connected == succeeds)
+		// A connected proxy has no deadline left.
+		await dialClock.advance(by: .seconds(60))
+		#expect(await dial.expire() == !succeeds)
+	}
+
 	@Test("A partial handshake expires only when the injected clock advances", arguments: ProxyProtocol.allCases)
 	func timeout(protocolKind: ProxyProtocol) async throws(any Error) {
 		let loops = MultiThreadedEventLoopGroup(numberOfThreads: 1)

@@ -103,7 +103,9 @@ extension TailscaleNode {
 			if let terminalError { throw terminalError }
 			if phase == .stopped { return nil }
 			if revision != peerRevision {
-				return (peerRevision, peerInfos.values.sorted { $0.id < $1.id })
+				let peers = orderedPeerInfos ?? peerInfos.values.sorted { $0.id < $1.id }
+				orderedPeerInfos = peers
+				return (peerRevision, peers)
 			}
 			let id = allocateID()
 			let (stream, continuation) = AsyncStream<Void>.makeStream()

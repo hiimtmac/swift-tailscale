@@ -101,7 +101,7 @@ The runner verifies a clean pinned checkout, builds it offline with its lockfile
 
 ### D12 prompt first path
 
-At tailscale-rs v0.7.1 and `850e4b7`, unchanged from `5dfd5a0`, `IncomingDiscoMsg` records an authenticated source in `seen_peer_endpoints`, but the source is pinged only at the next `PROBE_PERIOD` boundary; a successful Pong only marks the probe `Success`, and `start_probes` publishes the best path at the boundary after that. A peer that first hears from a NAT'd peer can stay on DERP for up to two periods. Go magicsock answers a Ping from a new source at once, and `handlePongConnLocked` adopts a better address as soon as its Pong returns.
+At tailscale-rs v0.7.1 through v0.8.1, unchanged from `5dfd5a0`, `IncomingDiscoMsg` records an authenticated source in `seen_peer_endpoints`, but the source is pinged only at the next `PROBE_PERIOD` boundary; a successful Pong only marks the probe `Success`, and `start_probes` publishes the best path at the boundary after that. A peer that first hears from a NAT'd peer can stay on DERP for up to two periods. Go magicsock answers a Ping from a new source at once, and `handlePongConnLocked` adopts a better address as soon as its Pong returns.
 
 Swift adopts the Go-informed rule in <doc:DirectPaths#Prompt-first-path>. Five-second rounds, candidate collection, CallMeMaybe assistance, boundary-time reselection and D9 are unchanged. Before the change, six-second application cells across the one-sided NAT stayed partly on DERP; after it they went direct in every sample. The `PathDiscoveryTests` cases `promptFirstPath()` ("A first successful Pong installs a direct path before the boundary ...") and "A newly seen authenticated source is probed within the current round, once" pin the behavior; both failed on the previous code.
 
@@ -125,7 +125,7 @@ On every Rust reference review, inspect `path_discoverer.rs` and the route updat
 - If Rust explains why selection must wait for a boundary, or why a path should stay until a whole round fails (for example flapping under loss, NAT pinhole timing or rate limits), reassess D12 or D13: emulate the reason, or revert to the boundary-only schedule or D9-only withdrawal.
 - If Rust fixes D9, compare its publication rule with Swift's.
 
-`path_discoverer.rs` is unchanged from `b44db0da` through tailscale-rs v0.7.1. At `850e4b7` it reads a peer's endpoints from the Rust KV store instead of the peer-state message; the endpoint set, probe schedule, heartbeat and trust logic are unchanged, so D9, D12 and D13 remain.
+`path_discoverer.rs` is unchanged from `b44db0da` through tailscale-rs v0.7.1. From `850e4b7` (unchanged through v0.8.1) it reads a peer's endpoints from the Rust KV store instead of the peer-state message; the endpoint set, probe schedule, heartbeat and trust logic are unchanged, so D9, D12 and D13 remain.
 
 ## Validation
 

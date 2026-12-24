@@ -1,7 +1,7 @@
 // Copyright (c) Tailscale Inc & AUTHORS
 // SPDX-License-Identifier: BSD-3-Clause
 
-// ts_derp::dial at tailscale-rs 850e4b73. The caller owns setup deadlines and cancellation.
+// ts_derp::dial at tailscale-rs 83331e53. The caller owns setup deadlines and cancellation.
 package import Control
 package import ControlNative
 import DERP

@@ -63,6 +63,28 @@ struct HTTPUpgradeTests {
 		#expect(!channel.isActive)
 	}
 
+	@Test("A small DERP read does not retain the full TLS buffer across the async handoff")
+	func compactRead() async throws {
+		let (channel, upgraded) = try await Self.start()
+		try await channel.writeInbound(ByteBuffer(string: Self.response))
+		let socket = try await upgraded.get()
+		try await socket.executeThenClose { inbound, _ async throws in
+			var iterator = inbound.makeAsyncIterator()
+			var source = ByteBufferAllocator().buffer(capacity: 65536)
+			source.writeBytes([0xff, 1, 2, 3])
+			source.moveReaderIndex(forwardBy: 1)
+			try await channel.writeInbound(source)
+			let first = try #require(try await iterator.next())
+			#expect(first.storageCapacity < source.storageCapacity)
+			source.clear()
+			source.writeBytes([4, 5])
+			try await channel.writeInbound(source)
+			let second = try #require(try await iterator.next())
+			#expect(Array(first.readableBytesView) == [1, 2, 3])
+			#expect(Array(second.readableBytesView) == [4, 5])
+		}
+	}
+
 	@Test(
 		"Go policy accepts status 101 without validating upgrade header values",
 		arguments: [

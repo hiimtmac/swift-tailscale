@@ -23,7 +23,7 @@ Two deadlines come from ``LocalProxy/init(protocol:maximumConnections:handshakeT
 | `handshakeTimeout` | 5 s | The client's authentication and request, from when a worker starts the connection |
 | `dialTimeout` | 30 s | The node's name resolution and TCP establishment, from the end of the handshake |
 
-Expiry closes the connection; the reason is logged at `debug`, not thrown. The dial needs its own budget: a first request from a newly enrolled node goes to a peer that may not yet know the node, and WireGuard then waits for its five-second handshake retry. A single five-second budget made such first requests fail about half the time.
+Each step also checks the clock itself, so a handshake or dial that finishes at or after its deadline fails even if the timer has not run yet. Expiry closes the connection; the reason is logged at `debug`, not thrown. The dial needs its own budget: a first request from a newly enrolled node goes to a peer that may not yet know the node, and WireGuard then waits for its five-second handshake retry. A single five-second budget made such first requests fail about half the time.
 
 Dialing uses `TailscaleNode.withTCPConnection(to:port:)`, which resolves names through the node and returns only after the TCP connection is established. If the dial fails, the client receives the protocol's failure reply before the socket closes.
 

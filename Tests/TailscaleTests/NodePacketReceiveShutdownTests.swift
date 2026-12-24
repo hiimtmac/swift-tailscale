@@ -49,6 +49,8 @@ struct NodePacketReceiveShutdownTests {
 				clock: clock,
 				peers: peers,
 				stun: stun,
+				control: ControlLifecycle(request: MapRequest()),
+				mapsPorts: false,
 				unixTime: { .zero }
 			),
 			unixTime: { .zero }

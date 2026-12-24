@@ -24,4 +24,20 @@ struct EphemeralPortTests {
 		}
 		try stack.closeTCPListener(listener)
 	}
+
+	@Test("A closed listener's port is available before its slot is reused")
+	func closedListenerPort() throws {
+		var config = NetstackConfiguration()
+		config.tcpBufferSize = 8
+		var stack = StackInterface(configuration: config)
+		// Every dynamic port has a listener, so allocation can only find a released one.
+		var listeners: [UInt16: TCPHandle] = [:]
+		for port in 49152...UInt16.max {
+			listeners[port] = try stack.listenTCP(at: TCPEndpoint(address: tcpLocal.address, port: port))
+		}
+		#expect(throws: NetstackError.unaddressable) { try stack.ephemeralTCPPort(on: tcpLocal.address) }
+		try stack.closeTCPListener(try #require(listeners[51234]))
+		_ = stack.pollTCP(now: .zero)
+		#expect(try stack.ephemeralTCPPort(on: tcpLocal.address) == 51234)
+	}
 }

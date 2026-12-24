@@ -47,6 +47,7 @@ try await withThrowingTaskGroup { services in
 | `ephemeral` | `Bool` | `false`; registers an ephemeral node, independent of how identity is stored |
 | `acceptsSubnetRoutes` | `Bool` | `defaultAcceptsSubnetRoutes`, Go's platform default: on for iOS, tvOS, watchOS, visionOS, Android and Windows, off for macOS and Linux. When on, connections to addresses in a peer's advertised subnet routes go to that peer, like `tailscale up --accept-routes` |
 | `proxies` | `NodeConfiguration.Proxies` | `.environment`: the process's proxy variables when the configuration is created, as Go `tailscaled` and `tsnet` use them. Control, DERP relay, relay-latency and managed-certificate ACME connections go through an HTTP CONNECT proxy (`HTTPS_PROXY`; `HTTP_PROXY` forwards an `http` control URL) or a SOCKS5 proxy (`ALL_PROXY`), honoring `NO_PROXY`. Use `.none` to connect directly or `Proxies(environment:)` to supply the variables |
+| `mapsPorts` | `Bool` | On for macOS and Linux, off for iOS, tvOS, watchOS and visionOS. Whether the node asks a home router to forward a public UDP port to it, so peers can connect directly; see <doc:RunningANode#Let-the-router-forward-a-port>. Set it after creating the configuration |
 
 `hostname` and `acceptsSubnetRoutes` are the node's starting `preferences` (`NodePreferences`), which can change while it runs; see <doc:RunningANode#Rename-or-log-out>. The other fields are fixed for the node's life.
 
@@ -58,6 +59,19 @@ Apart from the proxy variables, which Go's node also reads by default, plain ini
 - `NodeConfiguration.authKey()` and `authKey(environment:)` read the auth key separately from the options: a nonempty `TS_AUTHKEY`, otherwise `TS_AUTH_KEY`, preserving the difference between an absent and an empty value (difference AK1).
 
 `TailscaleNode.init(configuration:identity:authKey:)` validates the control endpoint, consumes the identity and snapshots the options. Changing your copy of the configuration later does not affect a running node. The initializer starts no task and performs no network I/O.
+
+### Let the router forward a port
+
+On iOS, tvOS, watchOS and visionOS, contacting the router shows the system's local-network permission prompt, so an application opts in, ideally when a person has asked for a faster connection:
+
+```swift
+var configuration = NodeConfiguration()
+configuration.mapsPorts = true
+```
+
+Add `NSLocalNetworkUsageDescription` to the application's `Info.plist` to explain the prompt. Finding UPnP routers sends multicast, which on iOS and iPadOS also needs the `com.apple.developer.networking.multicast` entitlement, granted by Apple on request. Without it, NAT-PMP and PCP are unaffected and a UPnP router is found only if it answers the direct search. If permission is denied, the node keeps working over its other paths.
+
+A macOS application can see the same prompt and can set `mapsPorts` to `false` to avoid it. A true `TS_DISABLE_PORTMAPPER` in the process environment turns mapping off on every platform, even when `mapsPorts` is `true`.
 
 ## Manage identity
 
@@ -99,9 +113,9 @@ let preferences = try await node.updatePreferences {
 }
 ```
 
-`NodePreferences` holds the hostname and whether the node uses peers' subnet routes. A node starts with `NodeConfiguration.preferences`, and `preferences` returns the current values. The edit runs on the node in one step, so concurrent updates do not lose each other's fields. A route change applies to new packets at once. A hostname change reaches control in the next map request, and control renames the node and its MagicDNS name in the following network map; open connections are unaffected. Before `run()` an update only changes what registration will use. Reconnects, key regenerations and logouts keep the preferences for this node instance; store them to pass to a later node. `setHostname(_:)` changes the hostname alone, like `tailscale set --hostname`.
+`NodePreferences` holds the hostname and whether the node uses peers' subnet routes. A node starts with `NodeConfiguration.preferences`, and `preferences` returns the current values. The edit runs on the node in one step, so concurrent updates do not lose each other's fields. A route change applies to new packets at once. A hostname change reaches control in the next map request, and control renames the node and its MagicDNS name in the following network map; open connections are unaffected. Cancelling an update stops only the wait: the node keeps the new values and still sends the latest ones to control. Before `run()` an update only changes what registration will use. Reconnects, key regenerations and logouts keep the preferences for this node instance; store them to pass to a later node. `setHostname(_:)` changes the hostname alone, like `tailscale set --hostname`.
 
-`logout()` is `tailscale logout` followed by a fresh login. Control expires the node's key, so the device leaves the tailnet. The node keeps its machine key, generates new node and network-lock keys, discards its auth key, saves the identity as a key regeneration does, and restarts its network services, which closes open sockets with `restarted`. Queries then wait for the next network map, and `authorization()` and `stateUpdates()` report the new login, normally `.interactiveRequired(url:)`. To leave the tailnet for good, call `shutdown()` afterwards. Logging out needs a connected control session: while control is unreachable it throws `controlUnavailable` and changes nothing. When control refuses the logout, `controlRejected(_:)` carries its reason for the user.
+`logout()` is `tailscale logout` followed by a fresh login. Control expires the node's key, so the device leaves the tailnet. The node keeps its machine key, generates new node and network-lock keys, discards its auth key, saves the identity as a key regeneration does, and restarts its network services, which closes open sockets with `restarted`. Queries then wait for the next network map, and `authorization()` and `stateUpdates()` report the new login, normally `.interactiveRequired(url:)`. To leave the tailnet for good, call `shutdown()` afterwards. Logging out needs a connected control session: while control is unreachable it throws `controlUnavailable` and changes nothing. When control refuses the logout, `controlRejected(_:)` carries its reason for the user. When `logout()` returns, the old login is gone and the new identity is saved, so shutting the node down at once cannot bring the old login back. If the identity cannot be saved, both `logout()` and `run()` throw `identityWrite`. Cancelling the call after control has accepted the logout does not undo it: the node still saves the new identity. On Apple platforms the cancelled call can throw `cancelled` before `run()` has saved it, and cancelling the task that runs `run()` as well can prevent the save.
 
 ### Sign out without control
 

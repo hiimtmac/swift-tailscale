@@ -13,7 +13,7 @@ import runpy
 
 ROOT = Path(__file__).resolve().parents[2]
 PIN = json.loads((ROOT / 'Benchmarks/RustReference/upstream.json').read_text())['revision']
-assert PIN == '850e4b73deeaff22d18c438ae6df59b71c592541', 'Review Store coverage for the new pin'
+assert PIN == 'b6775217e8b2180dea9cc1c5dc55b117505de6ca', 'Review Store coverage for the new pin'
 HISTORICAL = '161f742706465aa7292faeeefd0a59025e00aa49'
 # The 5dfd5a0 selection, unchanged through v0.7.1 (a2a56c4).
 SELECTED = '5dfd5a021c0df79f0337ccb3b8135fc19d9d7e8c'

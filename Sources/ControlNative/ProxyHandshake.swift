@@ -75,7 +75,11 @@ final class ProxyHandshake: ChannelInboundHandler, RemovableChannelHandler {
 	) throws -> EventLoopFuture<Void> {
 		let promise = channel.eventLoop.makePromise(of: Void.self)
 		let handler = ProxyHandshake(kind: kind, result: promise)
-		try channel.pipeline.syncOperations.addHandler(handler)
+		do { try channel.pipeline.syncOperations.addHandler(handler) } catch {
+			// The channel closed first; an unsettled promise traps in debug builds.
+			promise.fail(error)
+			throw error
+		}
 		return promise.futureResult
 	}
 
@@ -236,6 +240,11 @@ final class ProxyHandshake: ChannelInboundHandler, RemovableChannelHandler {
 		stage = .done
 		context.pipeline.syncOperations.removeHandler(self, promise: nil)
 		result.succeed()
+	}
+
+	/// A handler added while the channel is closing misses `channelInactive`.
+	func handlerRemoved(context: ChannelHandlerContext) {
+		fail(.unexpectedEOF, context: context)
 	}
 
 	func channelInactive(context: ChannelHandlerContext) {

@@ -13,14 +13,24 @@ import Testing
 /// No OS TCP socket or embedded NIO channel participates.
 @_spi(TestSupport) public enum BridgeNodeFixture {
 	/// `forwarded` is signalled for each batch the loopback forwards, so a test can
-	/// observe that a dial has started without a wall-clock wait.
+	/// observe that a dial has started without a wall-clock wait. `restart` replaces
+	/// the runtime once, when signalled, with one whose node has `addresses`.
 	public static func withNode(
 		hostname: String? = nil,
+		addresses: [String] = ["100.64.0.1/32", "fd7a::1/128"],
 		forwarded: AsyncStream<Void>.Continuation? = nil,
 		gate: PacketGate? = nil,
+		restart: (signal: AsyncStream<Void>, addresses: [String])? = nil,
 		body: @Sendable (TailscaleNode) async throws(any Error) -> Void
 	) async throws(any Error) {
-		try await LoopbackTestSupport.withNode(hostname: hostname, forwarded: forwarded, gate: gate, body: body)
+		try await LoopbackTestSupport.withNode(
+			hostname: hostname,
+			addresses: addresses,
+			forwarded: forwarded,
+			gate: gate,
+			restart: restart,
+			body: body
+		)
 	}
 }
 

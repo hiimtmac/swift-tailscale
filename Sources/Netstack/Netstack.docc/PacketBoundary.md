@@ -61,6 +61,10 @@ The runner loop:
 
 A TCP connection that had nothing to send is marked quiet until its earliest timer: retransmission, keepalive, probe, zero-window probe, close or delayed ACK. Passes skip it until that moment, or until any change to the connection or its slot, or an address update, clears the mark. smoltcp's `poll` visits every socket on every pass, so 1,000 idle connections made each pass about 33 µs longer. The output is unchanged: a connection is skipped only while its own `poll` would return nothing, and `TCPQuietSocketTests` checks this by running a randomized workload against an identical pair of stacks that polls every socket, packet for packet.
 
+The runner also uses the quiet socket's wake time as a lower bound on its next deadline. A timer can wake a socket even when it cannot send, so only the exact deadline can set the runner's timer. Once another socket has an earlier or equal deadline, the runner can skip checking that quiet socket. A quiet socket with no timers can always be skipped.
+
+A released socket may still be completing its TCP close. The interface counts released slots until reuse. When the count is zero, it skips both the search for a reusable slot on insertion and the pass that frees closed sockets’ buffers.
+
 Timer children live in one discarding task group for the life of the loop. A deadline that moves later reuses the pending timer, which wakes early and re-arms; an earlier deadline adds a new child. Every wake re-evaluates all deadlines, so a spurious one is harmless. No unstructured or detached task is created.
 
 Cancelling the runner closes command submission and packet ingress, finishes pending address commands with `NetstackError.closed`, releases every socket and wakes all waiters. Output already accepted drains before `receive()` reports `nil`.

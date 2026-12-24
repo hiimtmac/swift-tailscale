@@ -8,6 +8,7 @@ packages are selected with --package-path; target/product selectors and
 --show-bin-path keep path queries machine-readable for ownership probes. The
 monorepo workspace runs each adapter's own make targets against these caches.
 """
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -72,7 +73,10 @@ def main(arguments):
     if '--show-bin-path' not in arguments:
         # Path queries stay machine-readable; the workspace prints each adapter's header.
         print(f'{arguments[0]}: core', flush=True)
-    return subprocess.run(command(arguments, package)).returncode
+    # As in Go's integration tests: a test's node must not ask this network's router for a port mapping.
+    environment = dict(os.environ)
+    environment.setdefault('TS_DISABLE_PORTMAPPER', '1')
+    return subprocess.run(command(arguments, package), env=environment).returncode
 
 
 if __name__ == '__main__':

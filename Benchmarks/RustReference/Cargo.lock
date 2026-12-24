@@ -1379,7 +1379,7 @@ checksum = "e421abadd41a4225275504ea4d6566923418b7f05506fbc9c0fe86ba7396114b"
 
 [[package]]
 name = "ts_array256"
-version = "0.8.0"
+version = "0.8.1"
 dependencies = [
  "heapless",
  "smallvec",
@@ -1389,7 +1389,7 @@ dependencies = [
 
 [[package]]
 name = "ts_bart"
-version = "0.8.0"
+version = "0.8.1"
 dependencies = [
  "cfg-if",
  "heapless",
@@ -1401,7 +1401,7 @@ dependencies = [
 
 [[package]]
 name = "ts_bart_packetfilter"
-version = "0.8.0"
+version = "0.8.1"
 dependencies = [
  "hashbrown",
  "smallvec",
@@ -1414,7 +1414,7 @@ dependencies = [
 
 [[package]]
 name = "ts_bitset"
-version = "0.8.0"
+version = "0.8.1"
 dependencies = [
  "cfg-if",
  "static_assertions",
@@ -1422,7 +1422,7 @@ dependencies = [
 
 [[package]]
 name = "ts_derp"
-version = "0.8.0"
+version = "0.8.1"
 dependencies = [
  "bytes",
  "crypto_box",
@@ -1447,7 +1447,7 @@ dependencies = [
 
 [[package]]
 name = "ts_dynbitset"
-version = "0.8.0"
+version = "0.8.1"
 dependencies = [
  "smallvec",
  "ts_bitset",
@@ -1455,7 +1455,7 @@ dependencies = [
 
 [[package]]
 name = "ts_http_util"
-version = "0.8.0"
+version = "0.8.1"
 dependencies = [
  "bytes",
  "futures",
@@ -1474,7 +1474,7 @@ dependencies = [
 
 [[package]]
 name = "ts_keys"
-version = "0.8.0"
+version = "0.8.1"
 dependencies = [
  "crypto_box",
  "thiserror",
@@ -1485,7 +1485,7 @@ dependencies = [
 
 [[package]]
 name = "ts_noise"
-version = "0.8.0"
+version = "0.8.1"
 dependencies = [
  "aead 0.6.1",
  "blake2 0.11.0",
@@ -1500,7 +1500,7 @@ dependencies = [
 
 [[package]]
 name = "ts_packet"
-version = "0.8.0"
+version = "0.8.1"
 dependencies = [
  "aead 0.6.1",
  "bytes",
@@ -1512,7 +1512,7 @@ dependencies = [
 
 [[package]]
 name = "ts_packetfilter"
-version = "0.8.0"
+version = "0.8.1"
 dependencies = [
  "hashbrown",
  "ipnet",
@@ -1522,11 +1522,11 @@ dependencies = [
 
 [[package]]
 name = "ts_time"
-version = "0.8.0"
+version = "0.8.1"
 
 [[package]]
 name = "ts_tls_util"
-version = "0.8.0"
+version = "0.8.1"
 dependencies = [
  "tokio",
  "tokio-rustls",
@@ -1537,7 +1537,7 @@ dependencies = [
 
 [[package]]
 name = "ts_transport"
-version = "0.8.0"
+version = "0.8.1"
 dependencies = [
  "dyn-eq",
  "dyn-hash",
@@ -1550,9 +1550,10 @@ dependencies = [
 
 [[package]]
 name = "ts_tunnel"
-version = "0.8.0"
+version = "0.8.1"
 dependencies = [
  "aead 0.6.1",
+ "aws-lc-rs",
  "blake2 0.11.0",
  "chacha20poly1305 0.11.0",
  "itertools",
@@ -1567,7 +1568,7 @@ dependencies = [
 
 [[package]]
 name = "ts_util"
-version = "0.8.0"
+version = "0.8.1"
 dependencies = [
  "futures-core",
  "heapless",

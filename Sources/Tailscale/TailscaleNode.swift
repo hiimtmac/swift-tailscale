@@ -33,7 +33,9 @@ public actor TailscaleNode {
 	/// The construction-time options; `setHostname(_:)` updates the hostname so
 	/// a restarted runtime keeps it.
 	var configuration: NodeConfiguration
+	/// The identity the next runtime starts with, until the node stops.
 	var identity: NodeIdentity?
+	var logouts = LogoutProgress()
 	let onIdentityChange: (@Sendable (borrowing NodeIdentity) async -> Void)?
 	var authKey: String?
 	var snapshot: NetmapSnapshot?
@@ -57,7 +59,9 @@ public actor TailscaleNode {
 	var database = PeerDatabase()
 	var magicDNS = MagicDNS()
 	var selfInfo: NodeInfo?
-	var peerInfos: [Int64: NodeInfo] = [:]
+	var peerInfos: [Int64: NodeInfo] = [:] { didSet { orderedPeerInfos = nil } }
+	/// ``peerInfos`` by ID, sorted once for every `peerUpdates()` reader.
+	var orderedPeerInfos: [NodeInfo]?
 	var peerRevision: UInt64 = 0
 	var stateRevision: UInt64 = 0
 	var mapWaiters: [UInt64: AsyncStream<Void>.Continuation] = [:]
@@ -68,7 +72,13 @@ public actor TailscaleNode {
 	var exitNodeWaiters: [UInt64: AsyncStream<Void>.Continuation] = [:]
 	/// The current runtime's installed exit routes; nil before it reports.
 	var exitRoute: ExitRouteState?
-	/// Public answers for the current exit-node selection.
+	/// Counts changes of DNS policy. A lookup that a change overtook starts again.
+	private(set) var dnsRevision: UInt64 = 0
+	/// The current revision's policy, compiled at its first use.
+	var dnsPolicy: DNSPolicy?
+	/// Lookups to stop when the policy changes.
+	var dnsWaiters: [UInt64: AsyncStream<Void>.Continuation] = [:]
+	/// Public answers through the exit node, for the current revision.
 	var publicAnswers = PublicAnswerCache()
 	/// The client TLS configuration for `https://` resolvers, made on first use.
 	var dohContext: NIOSSLContext?
@@ -162,7 +172,7 @@ public actor TailscaleNode {
 		state.phase = .running
 		stateChanged()
 		onStarted()
-		let failures = await withTaskGroup(of: NodeError?.self) { group in
+		var failures = await withTaskGroup(of: NodeError?.self) { group in
 			group.addTask {
 				do throws(NodeError) {
 					try await service(self)
@@ -185,6 +195,12 @@ public actor TailscaleNode {
 				if let result { results.append(result) }
 			}
 			return results
+		}
+		// Without a cancellation shield, both the `logout()` caller and the service
+		// task can be cancelled before the new identity is saved. Shutdown does not
+		// cancel this scope.
+		if case .failed(.cancelled) = logouts.outcome {
+			do throws(NodeError) { try await replaceLogin() } catch { failures.append(error) }
 		}
 		// Joining cancellation must not replace the failure that caused shutdown.
 		var result: NodeError? =
@@ -404,10 +420,12 @@ public actor TailscaleNode {
 		peerStatuses: [Int64: NodeStatus] = [:],
 		selfStatus: NodeStatus? = nil
 	) {
-		guard phase == .running else { return }
+		// A runtime that is being replaced cannot bring its login back.
+		guard phase == .running, !restarting else { return }
 		database.retain { _, node in snapshot.peers[node.id] != nil }
 		var infos: [Int64: NodeInfo] = [:]
-		for node in snapshot.peers.values.sorted(by: { $0.id < $1.id }) {
+		let peers = snapshot.peers.values.sorted { $0.id < $1.id }
+		for node in peers {
 			database.upsert(node)
 			infos[node.id] = NodeInfo(
 				node,
@@ -426,7 +444,15 @@ public actor TailscaleNode {
 			)
 		}
 		self.snapshot = snapshot
-		magicDNS = MagicDNS(snapshot: snapshot)
+		magicDNS = MagicDNS(snapshot: snapshot, orderedPeers: peers)
+		// Nothing depends on a policy that was never compiled.
+		if let dnsPolicy {
+			let policy = makeDNSPolicy(for: snapshot)
+			if policy != dnsPolicy {
+				dnsPolicyChanged()
+				self.dnsPolicy = policy
+			}
+		}
 		self.stack = stack
 		peerRevision += 1
 		for continuation in mapWaiters.values { continuation.finish() }
@@ -435,7 +461,7 @@ public actor TailscaleNode {
 	}
 
 	func publishAuthorization(_ value: Authorization) {
-		guard phase == .running else { return }
+		guard phase == .running, !restarting else { return }
 		state.authorization = value
 		stateChanged()
 		publish(.value(value))
@@ -461,6 +487,7 @@ public actor TailscaleNode {
 		database.retain { _, _ in false }
 		magicDNS = MagicDNS()
 		certificateDNS = nil
+		dnsPolicyChanged()
 		peerRevision += 1
 		for continuation in peerWaiters.values { continuation.finish() }
 		exitNodeChanged()
@@ -469,7 +496,7 @@ public actor TailscaleNode {
 	/// A rejected key is terminal: move to `.stopping` with the failure published,
 	/// as any other service failure does, before the control child unwinds.
 	func rejectAuthorization() {
-		guard phase == .running else { return }
+		guard phase == .running, !restarting else { return }
 		fail(.authKeyRejected)
 		publish(.failure(.authKeyRejected))
 	}
@@ -512,6 +539,13 @@ public actor TailscaleNode {
 			continuation.yield(result)
 			continuation.finish()
 		}
+	}
+
+	func dnsPolicyChanged() {
+		dnsRevision += 1
+		dnsPolicy = nil
+		publicAnswers = PublicAnswerCache()
+		for continuation in dnsWaiters.values { continuation.finish() }
 	}
 
 	func allocateID() -> UInt64 {

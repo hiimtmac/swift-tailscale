@@ -32,30 +32,30 @@ extension StackInterface {
 		case .accept(let handle):
 			guard isValidListener(handle, in: listeners) else { return true }
 			return listeners[handle.index].pending.contains {
-				sockets[$0.index].connection.state != .synReceived
+				sockets[$0.index].current.state != .synReceived
 			}
 		case .connect(let handle):
 			guard isValidTCP(handle, in: sockets) else { return true }
-			return !sockets[handle.index].connection.state.sendsSYN
+			return !sockets[handle.index].current.state.sendsSYN
 		case .send(let handle):
 			guard isValidTCP(handle, in: sockets) else { return true }
-			return !sockets[handle.index].connection.state.maySend
-				|| sockets[handle.index].connection.transmitted.available > 0
+			return !sockets[handle.index].current.state.maySend
+				|| sockets[handle.index].current.transmitted.available > 0
 		case .sendDrained(let handle):
 			guard isValidTCP(handle, in: sockets) else { return true }
-			return sockets[handle.index].connection.acknowledgedLocalFIN
-				|| sockets[handle.index].connection.state == .closed
+			return sockets[handle.index].current.acknowledgedLocalFIN
+				|| sockets[handle.index].current.state == .closed
 		case .receive(let handle, let maximumLength):
 			guard isValidTCP(handle, in: sockets) else { return true }
-			if sockets[handle.index].connection.received.buffer.count > 0 {
+			if sockets[handle.index].current.received.buffer.count > 0 {
 				return maximumLength != 0
 			}
-			return sockets[handle.index].connection.receivedFIN
-				|| !sockets[handle.index].connection.state.mayReceive
+			return sockets[handle.index].current.receivedFIN
+				|| !sockets[handle.index].current.state.mayReceive
 		case .receiveClosed(let handle):
 			guard isValidTCP(handle, in: sockets) else { return true }
-			return sockets[handle.index].connection.receivedFIN
-				|| !sockets[handle.index].connection.state.mayReceive
+			return sockets[handle.index].current.receivedFIN
+				|| !sockets[handle.index].current.state.mayReceive
 		}
 	}
 
@@ -65,13 +65,16 @@ extension StackInterface {
 	package func ephemeralTCPPort(on address: IPAddress) throws(NetstackError) -> UInt16 {
 		var used = Set<UInt16>()
 		for index in 0..<tcpSockets.count {
-			let local = tcpSockets[index].connection.local
+			let local = tcpSockets[index].current.local
 			let idle =
-				tcpSockets[index].released && tcpSockets[index].connection.state == .closed
-				&& tcpSockets[index].connection.remote == nil
+				tcpSockets[index].released && tcpSockets[index].current.state == .closed
+				&& tcpSockets[index].current.remote == nil
 			if !idle, local.address == address { used.insert(local.port) }
 		}
-		for listener in tcpListeners where listener.local.address == address { used.insert(listener.local.port) }
+		// A closed listener's slot waits for reuse; its port is free.
+		for listener in tcpListeners where !listener.closed && listener.local.address == address {
+			used.insert(listener.local.port)
+		}
 		for _ in 0..<16 {
 			let port = UInt16.random(in: 49152...UInt16.max)
 			if !used.contains(port) { return port }
@@ -85,7 +88,7 @@ extension StackInterface {
 	mutating func resetCongestion(toward addresses: [IPAddress], flightLost: Bool = false) {
 		guard !addresses.isEmpty else { return }
 		for index in 0..<tcpSockets.count {
-			guard let remote = tcpSockets[index].connection.remote, addresses.contains(remote.address) else { continue }
+			guard let remote = tcpSockets[index].current.remote, addresses.contains(remote.address) else { continue }
 			tcpSockets[index].connection.resetPathState(flightLost: flightLost)
 		}
 	}
@@ -104,7 +107,7 @@ extension StackInterface {
 		}
 		let limit = direct ? Int.max : configuration.tcpBufferSize
 		for index in 0..<tcpSockets.count {
-			guard let remote = tcpSockets[index].connection.remote, addresses.contains(remote.address) else { continue }
+			guard let remote = tcpSockets[index].current.remote, addresses.contains(remote.address) else { continue }
 			tcpSockets[index].connection.receiveWindowLimit = limit
 		}
 	}
@@ -236,7 +239,7 @@ extension StackInterface {
 		var pending: [TCPHandle] = []
 		var accepted: TCPHandle?
 		for handle in tcpListeners[listener.index].pending {
-			switch tcpSockets[handle.index].connection.state {
+			switch tcpSockets[handle.index].current.state {
 			case .synReceived: pending.append(handle)
 			case .established, .closeWait:
 				// FIN ends only the peer's sending half. Preserve buffered requests
@@ -246,7 +249,7 @@ extension StackInterface {
 			default:
 				// Failed handshakes and reset connections cannot become streams.
 				tcpSockets[handle.index].connection.close()
-				tcpSockets[handle.index].released = true
+				markTCPReleased(handle.index)
 			}
 		}
 		tcpListeners[listener.index].pending = pending
@@ -255,19 +258,19 @@ extension StackInterface {
 
 	func tcpState(_ handle: TCPHandle) throws(NetstackError) -> TCPState {
 		try validateTCP(handle)
-		return tcpSockets[handle.index].connection.state
+		return tcpSockets[handle.index].current.state
 	}
 
 	/// N14: whether a liveness budget closed this connection.
 	func tcpTimedOut(_ handle: TCPHandle) -> Bool {
 		guard Self.isValidTCP(handle, in: tcpSockets) else { return false }
-		return tcpSockets[handle.index].connection.timedOut
+		return tcpSockets[handle.index].current.timedOut
 	}
 
 	package func endpointsTCP(_ handle: TCPHandle) throws(NetstackError) -> (TCPEndpoint, TCPEndpoint) {
 		try validateTCP(handle)
-		guard let remote = tcpSockets[handle.index].connection.remote else { throw .connectionReset }
-		return (tcpSockets[handle.index].connection.local, remote)
+		guard let remote = tcpSockets[handle.index].current.remote else { throw .connectionReset }
+		return (tcpSockets[handle.index].current.local, remote)
 	}
 
 	package mutating func setTCPNoDelay(
@@ -316,11 +319,16 @@ extension StackInterface {
 
 	func tcpSendIsDrained(_ handle: TCPHandle) throws(NetstackError) -> Bool {
 		try validateTCP(handle)
-		if tcpSockets[handle.index].connection.acknowledgedLocalFIN { return true }
-		if tcpSockets[handle.index].connection.state == .closed {
-			throw tcpSockets[handle.index].connection.timedOut ? .timedOut : .connectionReset
+		if tcpSockets[handle.index].current.acknowledgedLocalFIN { return true }
+		if tcpSockets[handle.index].current.state == .closed {
+			throw tcpSockets[handle.index].current.timedOut ? .timedOut : .connectionReset
 		}
 		return false
+	}
+
+	private mutating func markTCPReleased(_ index: Int) {
+		tcpSockets[index].released = true
+		releasedTCPCount += 1
 	}
 
 	mutating func releaseTCP(_ handle: TCPHandle) {
@@ -337,7 +345,7 @@ extension StackInterface {
 		tcpSockets[handle.index].connection.orphanFinWait2Timeout = configuration.tcpOrphanFinWait2Seconds.map {
 			.seconds($0)
 		}
-		tcpSockets[handle.index].released = true
+		markTCPReleased(handle.index)
 	}
 
 	package mutating func closeTCPListener(_ handle: TCPHandle) throws(NetstackError) {
@@ -425,12 +433,15 @@ extension StackInterface {
 	private mutating func insertTCP(_ connection: consuming TCPConnection) -> TCPHandle {
 		let generation = nextTCPGeneration
 		nextTCPGeneration += 1
-		for index in 0..<tcpSockets.count
-		where tcpSockets[index].released && tcpSockets[index].connection.state == .closed
-			&& tcpSockets[index].connection.remote == nil
-		{
-			tcpSockets[index] = TCPSocketSlot(generation: generation, connection: consume connection)
-			return TCPHandle(index: index, generation: generation)
+		if releasedTCPCount > 0 {
+			for index in 0..<tcpSockets.count
+			where tcpSockets[index].released && tcpSockets[index].current.state == .closed
+				&& tcpSockets[index].current.remote == nil
+			{
+				releasedTCPCount -= 1
+				tcpSockets[index] = TCPSocketSlot(generation: generation, connection: consume connection)
+				return TCPHandle(index: index, generation: generation)
+			}
 		}
 		let index = tcpSockets.count
 		tcpSockets.append(TCPSocketSlot(generation: generation, connection: consume connection))
@@ -440,7 +451,7 @@ extension StackInterface {
 	private mutating func pumpTCPListeners() {
 		for index in tcpListeners.indices where !tcpListeners[index].closed {
 			let handle = tcpListeners[index].current
-			let state = tcpSockets[handle.index].connection.state
+			let state = tcpSockets[handle.index].current.state
 			if state == .listen { continue }
 			if state == .synReceived || state == .established || state == .closeWait,
 				tcpListeners[index].pending.count < configuration.tcpListenBacklog ?? .max
@@ -449,7 +460,7 @@ extension StackInterface {
 			} else if state == .synReceived || state == .established || state == .closeWait {
 				// Backlog full: refuse with a reset rather than queue another pair of rings.
 				tcpSockets[handle.index].connection.abort()
-				tcpSockets[handle.index].released = true
+				markTCPReleased(handle.index)
 			} else {
 				releaseTCP(handle)
 			}
@@ -467,7 +478,7 @@ extension StackInterface {
 		for index in tcpListeners.indices where !tcpListeners[index].closed {
 			for pending in tcpListeners[index].pending.indices.reversed() {
 				let handle = tcpListeners[index].pending[pending]
-				let state = tcpSockets[handle.index].connection.state
+				let state = tcpSockets[handle.index].current.state
 				if state == .synReceived || state == .established || state == .closeWait { continue }
 				releaseTCP(handle)
 				tcpListeners[index].pending.remove(at: pending)
@@ -492,8 +503,8 @@ extension StackInterface {
 		let bytes = payload.extracting(segment.headerLength...)
 		// An ordinary listener, even on the unspecified address, never takes a
 		// Service connection.
-		if let index = tcpSocketIndex(accepting: segment), !service || tcpSockets[index].connection.state != .listen {
-			let previousState = tcpSockets[index].connection.state
+		if let index = tcpSocketIndex(accepting: segment), !service || tcpSockets[index].current.state != .listen {
+			let previousState = tcpSockets[index].current.state
 			let sequence =
 				previousState == .listen && segment.syn
 				? initialTCPSequence(local: segment.destination, remote: segment.source) : 0
@@ -511,7 +522,7 @@ extension StackInterface {
 			) {
 				appendTCPPacket(reply, to: &output)
 			}
-			let state = tcpSockets[index].connection.state
+			let state = tcpSockets[index].current.state
 			if state != previousState, state != .established, state != .synReceived { reapTCPListeners() }
 			pumpTCPListeners()
 			return output
@@ -545,7 +556,7 @@ extension StackInterface {
 			return index
 		}
 		let index = Self.scanTCPSocketIndex(in: tcpSockets, accepting: segment)
-		if let index, tcpSockets[index].connection.state != .listen {
+		if let index, tcpSockets[index].current.state != .listen {
 			// Hints for finished connections are only dropped when looked up again.
 			if tcpFlowHints.count >= 2 * tcpSockets.count { tcpFlowHints.removeAll(keepingCapacity: true) }
 			tcpFlowHints[key] = index
@@ -562,8 +573,8 @@ extension StackInterface {
 		accepting segment: TCPSegment
 	) -> Int? {
 		var listener: Int?
-		for index in 0..<sockets.count where sockets[index].connection.accepts(segment) {
-			guard sockets[index].connection.state == .listen else { return index }
+		for index in 0..<sockets.count where sockets[index].current.accepts(segment) {
+			guard sockets[index].current.state == .listen else { return index }
 			if listener == nil { listener = index }
 		}
 		return listener
@@ -575,8 +586,8 @@ extension StackInterface {
 		in sockets: borrowing UniqueArray<TCPSocketSlot>,
 		accepts segment: TCPSegment
 	) -> Bool {
-		index < sockets.count && sockets[index].connection.state != .listen
-			&& sockets[index].connection.accepts(segment)
+		index < sockets.count && sockets[index].current.state != .listen
+			&& sockets[index].current.accepts(segment)
 	}
 
 	package mutating func pollTCP(now: Duration) -> UniqueArray<Packet> {
@@ -587,33 +598,34 @@ extension StackInterface {
 			// A quiet connection would send nothing: skipping it keeps a pass
 			// proportional to the active connections, not to every socket.
 			if !tcpPollsEverySocket, tcpSockets[index].isQuiet(at: now) { continue }
-			if tcpSockets[index].connection.remote != nil {
+			if tcpSockets[index].current.remote != nil {
 				// A forwarded connection is bound to the destination its client
 				// addressed, never one of the stack's addresses.
-				let local = tcpSockets[index].connection.local.address
+				let local = tcpSockets[index].current.local.address
 				if !addresses.contains(local), serviceAddresses[local] == nil, !tcpSockets[index].forwarded {
 					tcpSockets[index].connection = Self.makeTCPConnection(
 						configuration: configuration,
-						local: tcpSockets[index].connection.local,
+						local: tcpSockets[index].current.local,
 						listening: false
 					)
 					tcpPollChanged = true
 					continue
 				}
 			}
-			let previousState = tcpSockets[index].connection.state
+			let previousState = tcpSockets[index].current.state
 			while let packet = tcpSockets[index].connection.poll(now: now, mtu: configuration.mtu) {
 				appendTCPPacket(packet, to: &output)
 			}
 			tcpSockets[index].markQuiet()
-			tcpPollChanged = tcpPollChanged || previousState != tcpSockets[index].connection.state
+			tcpPollChanged = tcpPollChanged || previousState != tcpSockets[index].current.state
 		}
 		if tcpPollChanged { reapTCPListeners() }
 		pumpTCPListeners()
+		guard releasedTCPCount > 0 else { return output }
 		for index in 0..<tcpSockets.count
-		where tcpSockets[index].released && tcpSockets[index].connection.state == .closed
-			&& tcpSockets[index].connection.remote == nil
-			&& tcpSockets[index].connection.transmitted.capacity > 0
+		where tcpSockets[index].released && tcpSockets[index].current.state == .closed
+			&& tcpSockets[index].current.remote == nil
+			&& tcpSockets[index].current.transmitted.capacity > 0
 		{
 			tcpSockets[index].connection.received = TCPReceiveBuffer(capacity: 0)
 			tcpSockets[index].connection.transmitted = TCPByteBuffer(capacity: 0)
@@ -636,13 +648,20 @@ extension StackInterface {
 		}
 	}
 
-	var nextTCPDeadline: Duration? { Self.nextTCPDeadline(in: tcpSockets) }
+	package var nextTCPDeadline: Duration? { Self.nextTCPDeadline(in: tcpSockets) }
 
 	/// Static over the socket table so the runner does not copy the interface.
 	static func nextTCPDeadline(in sockets: borrowing UniqueArray<TCPSocketSlot>) -> Duration? {
 		var deadline: Duration?
 		for index in 0..<sockets.count {
-			if let next = sockets[index].connection.nextDeadline, deadline == nil || next < deadline! {
+			// A quiet socket's pollWake includes every timer considered by
+			// nextDeadline, even timers that cannot currently send. It can
+			// rule a socket out, but cannot replace its exact deadline.
+			if sockets[index].quiet {
+				guard let wake = sockets[index].wake else { continue }
+				if let deadline, wake >= deadline { continue }
+			}
+			if let next = sockets[index].current.nextDeadline, deadline == nil || next < deadline! {
 				deadline = next
 			}
 		}

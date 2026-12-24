@@ -52,6 +52,19 @@ struct MagicDNSReferenceTests {
 		#expect(MagicDNS(snapshot: snapshot).resolve("not-", family: .any) == nil)
 	}
 
+	@Test("The local suffix is compared without case, so short names work however control spells it")
+	func mixedCaseSuffix() throws {
+		var snapshot = try NetmapSnapshot.magicDNSFixture()
+		snapshot.node!.name = "me.Tail-Scale.TS.NET."
+		for name in ["web.tail-scale.ts.net.", "Web.Tail-Scale.TS.NET."] {
+			snapshot.peers[2]!.name = name
+			let resolver = MagicDNS(snapshot: snapshot)
+			for query in ["web", "WEB", "me", "web.tail-scale.ts.net", "WEB.TAIL-SCALE.TS.NET."] {
+				#expect(resolver.resolve(query, family: .any) != nil, "\(query)")
+			}
+		}
+	}
+
 	@Test("ExtraRecords resolve after node names, which win, as Go's resolveMagicDNS")
 	func extraRecords() throws {
 		var snapshot = try NetmapSnapshot.magicDNSFixture()

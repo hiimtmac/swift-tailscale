@@ -20,6 +20,8 @@ package struct NodeCapability: Hashable, Sendable {
 	package static let disableUDPSegmentation = Self("disable-udp-gso")
 	/// `NeverGSOEqualTail`: end equal-length segmentation runs with a sentinel (141).
 	package static let neverSegmentEqualTail = Self("never-gso-equal-tail")
+	/// `DisableUPnP`: create no port mapping through UPnP.
+	package static let disableUPnP = Self("debug-disable-upnp")
 }
 
 extension Node {

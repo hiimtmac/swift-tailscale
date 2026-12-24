@@ -42,7 +42,7 @@ package enum DNSRoute: Sendable, Equatable {
 /// there is no root route, because tsnet has no OS resolver to read. Name
 /// matching is case-insensitive for route keys as well as names (Go lowercases
 /// only the queried name).
-package struct DNSPlan: Sendable {
+package struct DNSPlan: Sendable, Equatable {
 	/// Go's `CorpDNS` preference. tsnet keeps Go's default, true.
 	package let acceptDNS: Bool
 	/// Resolvers for names no route covers, in control order.

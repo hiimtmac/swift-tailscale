@@ -49,15 +49,23 @@ extension Node {
 	package func routes(under policy: PeerRoutePolicy) -> [IPPrefix] {
 		guard !expired else { return [] }
 		let exitNode = policy.acceptsDefaultRoute || isUsableExitNode(for: policy)
-		return advertisedPrefixes.compactMap { route in
-			if route.length == route.ip.bitCount && route.prefix.address.isTailscaleAddress
-				|| addresses.contains(route)
-			{
-				return route.prefix
-			}
-			if route.isExitRoute { return exitNode ? route.prefix : nil }
-			return policy.acceptsSubnetRoutes ? route.prefix : nil
+		return advertisedPrefixes.filter { route in
+			if route.isExitRoute, !addresses.contains(route) { return exitNode }
+			return isOwnAddress(route) || policy.acceptsSubnetRoutes
+		}.map(\.prefix)
+	}
+
+	/// Whether one of ``routes(under:)``, other than a default route, covers
+	/// `address`, without building them.
+	package func carries(_ address: IPAddress, under policy: PeerRoutePolicy) -> Bool {
+		guard !expired else { return false }
+		return advertisedPrefixes.contains { route in
+			route.length > 0 && route.prefix.contains(address) && (policy.acceptsSubnetRoutes || isOwnAddress(route))
 		}
+	}
+
+	private func isOwnAddress(_ route: IPPrefixText) -> Bool {
+		route.length == route.ip.bitCount && route.prefix.address.isTailscaleAddress || addresses.contains(route)
 	}
 
 	/// Whether this peer offers to be an exit node: its AllowedIPs carry both

@@ -28,6 +28,32 @@ struct PeerRoutesTests {
 		)
 	}
 
+	@Test("carries(_:under:) agrees with the routes a peer is given, apart from default routes")
+	func carries() throws {
+		var exit = try Self.node(
+			addresses: ["100.64.0.1/32", "fd7a:115c:a1e0::1/128", "192.0.2.7/32"],
+			allowed: ["100.64.0.1/32", "100.64.9.9/32", "192.0.2.7/32", "10.0.0.0/8", "1.2.3.4/0", "0.0.0.0/0", "::/0"]
+		)
+		exit.stableId = "exit"
+		var (expired, unsigned) = (exit, exit)
+		expired.expired = true
+		unsigned.unsignedPeerApiOnly = true
+		let addresses = try [
+			"100.64.0.1", "100.64.9.9", "100.64.0.2", "192.0.2.7", "10.1.2.3", "8.8.8.8", "fd7a:115c:a1e0::1",
+			"2001:db8::1",
+		].map { try IPAddressText($0).address }
+		for policy in [Self.off, Self.on, PeerRoutePolicy(acceptsSubnetRoutes: false, exitNodeID: "exit")] {
+			for peer in [exit, expired, unsigned] {
+				let routes = peer.routes(under: policy).filter { $0.length > 0 }
+				for address in addresses {
+					#expect(peer.carries(address, under: policy) == routes.contains { $0.contains(address) })
+				}
+			}
+		}
+		#expect(exit.carries(addresses[0], under: Self.off) && !exit.carries(addresses[4], under: Self.off))
+		#expect(exit.carries(addresses[4], under: Self.on) && !exit.carries(addresses[5], under: Self.on))
+	}
+
 	@Test("TestExitNodeGating: an unselected exit node routes no /0")
 	func exitNode() throws {
 		let node = try Self.node(addresses: ["100.64.0.1/32"], allowed: ["100.64.0.1/32", "0.0.0.0/0", "::/0"])

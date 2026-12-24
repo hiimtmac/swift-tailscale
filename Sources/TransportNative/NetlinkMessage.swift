@@ -1,7 +1,7 @@
 // Copyright (c) Tailscale Inc & AUTHORS
 // SPDX-License-Identifier: BSD-3-Clause
 
-// Event conversion follows ts_netmon::linux at tailscale-rs 850e4b73; safe rtnetlink ABI decoder.
+// Event conversion follows ts_netmon::linux at tailscale-rs 83331e53; safe rtnetlink ABI decoder.
 import BART
 
 /// Linux netlink and rtnetlink ABI values used by the decoder.

@@ -12,7 +12,8 @@ the build commands and stops before the first live process. `list` shows
 each scenario's prerequisites. Scenarios are defined in scenarios_peers.py
 (local Go peers), scenarios_tailnet.py (the Headscale fixture),
 scenarios_host.py (privileged, host-network, public or credentialed runs),
-scenarios_dns.py (split DNS, on the host scenarios' namespace helpers) and
+scenarios_dns.py and scenarios_portmap.py (split DNS and port mapping, on the
+host scenarios' namespace helpers) and
 scenarios_services.py (Tailscale Services on Go's testcontrol).
 A package that depends on this one registers its own scenarios by listing their
 module files in SWIFT_TAILSCALE_INTEROP_SCENARIOS (separated by the platform's
@@ -31,6 +32,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import harness  # noqa: E402
 import scenarios_host  # noqa: E402,F401  (registers scenarios)
 import scenarios_dns  # noqa: E402,F401
+import scenarios_portmap  # noqa: E402,F401
 import scenarios_peers  # noqa: E402,F401
 import scenarios_tailnet  # noqa: E402,F401
 import scenarios_services  # noqa: E402,F401
@@ -113,6 +115,8 @@ def list_scenarios(scenarios):
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else list(argv)
     load_scenario_modules()
+    # A scenario's nodes must not ask this network's real router for a mapping; port-mapping has its own.
+    os.environ.setdefault('TS_DISABLE_PORTMAPPER', '1')
     if argv[:1] == ['--fixture']:
         return fixture_callback(argv)
     if argv[:1] == ['internal'] and len(argv) > 1 and argv[1] in harness.INTERNAL:

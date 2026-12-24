@@ -89,8 +89,13 @@ def split_dns(run):
 @callback('split-dns')
 def split_dns_fixture(fixture_path, control_port):
     """Runs with the Headscale fixture on the host; enters the private namespace."""
+    enter_namespace(fixture_path, control_port, 'split-dns', summarize)
+
+
+def enter_namespace(fixture_path, control_port, name, summarize):
+    """Bridges Headscale through a Unix socket and runs `<name>-namespace` as root in a private namespace."""
     fixture = fixture_directory(fixture_path)
-    work = fixture / 'split-dns'
+    work = fixture / name
     work.mkdir()
     install_relay_certificate(fixture)
     sock = work / 'control.sock'
@@ -112,14 +117,14 @@ def split_dns_fixture(fixture_path, control_port):
         path.chmod(0o600)
         try:
             process = await asyncio.create_subprocess_exec('sudo', '-n', 'unshare', '--net',
-                                                           *internal_command('split-dns-namespace', path))
+                                                           *internal_command(f'{name}-namespace', path))
             status = await process.wait()
         finally:
             server.close()
             await server.wait_closed()
             sock.unlink(missing_ok=True)
         if status:
-            raise RuntimeError(f'split-dns acceptance failed; artifacts: {work}')
+            raise RuntimeError(f'{name} acceptance failed; artifacts: {work}')
         print(json.dumps(summarize(work)), flush=True)
 
     asyncio.run(host())

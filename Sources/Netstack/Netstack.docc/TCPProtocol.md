@@ -4,7 +4,7 @@ Process TCP segments and decide what to transmit, following smoltcp 0.14.0's soc
 
 ## Overview
 
-Each connection is a `TCPConnection`: a noncopyable value inside ``StackInterface`` that owns a receive ring with its out-of-order ranges, a transmit ring, sequence numbers, timers, the RTT estimator and the congestion controller. It is synchronous. No timer owns a task; the runner asks every connection for its earliest deadline, sleeps on the injected clock and polls again (<doc:PacketBoundary#Addresses-and-the-runner>). Deadlines are `Duration`s from the runner's clock epoch.
+Each connection is a `TCPConnection`: a noncopyable value inside ``StackInterface`` that owns a receive ring with its out-of-order ranges, a transmit ring, sequence numbers, timers, the RTT estimator and the congestion controller. It is synchronous. No timer owns a task; the runner finds the earliest deadline across connections, sleeps on the injected clock and polls again (<doc:PacketBoundary#Addresses-and-the-runner>). Deadlines are `Duration`s from the runner's clock epoch.
 
 The connection implements the eleven RFC 9293 states. Sequence numbers wrap modulo 2³². Ordering uses the sign of the 32-bit difference, which is valid because live windows stay below half the sequence space. SYN and FIN each consume one sequence number although neither carries an application byte.
 

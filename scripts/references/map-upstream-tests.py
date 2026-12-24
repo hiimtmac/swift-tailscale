@@ -21,6 +21,8 @@ TARGET = ROOT / "Validation/References/Upstream/parity-test-map.tsv"
 DISPOSITIONS = {
     ("crates/bindings/ts_ffi/src/config.rs", "sentinel_array"):
         ("not-applicable", "C pointer sentinel decoding for the C ABI; no C binding is ported"),
+    ("crates/bindings/ts_ffi/src/net_types.rs", "sockaddr_set_port"):
+        ("not-applicable", "C `sockaddr` port helper for the C ABI; no C binding is ported"),
     ("crates/bindings/ts_ffi/src/config.rs", "tags"):
         ("equivalent", "Tests/ControlTests/ConfigurationTests.swift maps tags into registration; "
                        "RegistrationTests pins that Rust still sends no RequestTags"),
@@ -207,7 +209,7 @@ FENCES = {
         ("design-choice", "-", "fold_debounce_with: no generic debounce combinator; see the debounce tests"),
     "src/axum.rs:5": ("equivalent", "swift-tailscale-hummingbird: Validation/HummingbirdHello", "no_run axum server example; the TailscaleHummingbird adapter example"),
     "src/lib.rs:30": ("ported", "Tests/TailscaleTests/NodeSocketTests.swift", "lib.rs UDP example: send, receive, truncation, and empty datagram"),
-    "src/lib.rs:189": ("interop", "-", "no_run Device::new with a live control server; scripts/interop/live.py run core-api"),
+    "src/lib.rs:220": ("interop", "-", "no_run Device::new with a live control server; scripts/interop/live.py run core-api"),
     # Rust-only actor examples: fixed reviewed source/line identities.
     'crates/utils/ts_actor/src/actors/bus.rs:29':
         ("not-applicable", "-", 'typed Rust actor bus subscription/publication; unused by existing runtime at f75435f; native Swift actors/structured tasks retained'),

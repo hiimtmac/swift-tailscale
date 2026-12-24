@@ -9,6 +9,7 @@
 package import DNS
 package import NIOCore
 import NIOPosix
+import Synchronization
 
 /// Why a host-socket exchange failed.
 package enum HostDNSError: Error, Equatable {
@@ -105,24 +106,41 @@ package enum HostDNS {
 	/// family the host lists first, or nil when the name has none or the
 	/// lookup failed. NIO exposes no lookup returning every address or
 	/// selecting a family.
+	///
+	/// `getaddrinfo` cannot be interrupted and may block for many seconds, so
+	/// cancellation leaves it to finish alone; its worker then shuts down.
+	/// While ``abandonableLookups`` others run, a further call waits for its own
+	/// lookup even when cancelled, so repeated cancellation cannot pile up threads.
 	package static func firstAddress(of name: String) async -> SocketAddress? {
+		await firstAddress(of: name) { try SocketAddress.makeAddressResolvingHost($0, port: 0) }
+	}
+
+	static let abandonableLookups = 64
+	private static let runningLookups = Atomic(0)
+
+	/// Tests replace the blocking `lookUp`.
+	static func firstAddress(
+		of name: String,
+		lookUp: @escaping @Sendable (String) throws -> SocketAddress
+	) async -> SocketAddress? {
 		// Darwin's getaddrinfo resolves an empty name to loopback; Linux and Go reject it.
 		guard !Task.isCancelled, !name.isEmpty else { return nil }
 		let pool = NIOThreadPool(numberOfThreads: 1)
 		pool.start()
-		let address: SocketAddress?
+		let mayAbandon = runningLookups.add(1, ordering: .relaxed).oldValue < abandonableLookups
+		let lookup = pool.runIfActive(eventLoop: MultiThreadedEventLoopGroup.singleton.any()) { try lookUp(name) }
+		lookup.whenComplete { _ in
+			runningLookups.subtract(1, ordering: .relaxed)
+			// The lookup has settled; a shutdown failure leaves nothing to release.
+			pool.shutdownGracefully { _ in }
+		}
 		do {
-			address = try await pool.runIfActive { try SocketAddress.makeAddressResolvingHost(name, port: 0) }
+			let address = try await mayAbandon ? lookup.getAbandoningOnCancel() : lookup.get()
+			return Task.isCancelled ? nil : address
 		} catch {
 			// A failed lookup is reported as no address, as Go reports it not found.
-			address = nil
+			return nil
 		}
-		do {
-			try await pool.shutdownGracefully()
-		} catch {
-			// The lookup has settled; a shutdown failure leaves nothing to release.
-		}
-		return Task.isCancelled ? nil : address
 	}
 }
 

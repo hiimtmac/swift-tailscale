@@ -1,6 +1,6 @@
 # ``TransportNative``
 
-Native underlay networking: STUN, DERP and HTTPS latency checks, and host network monitoring.
+Native underlay networking: STUN, gateway port mapping, DERP and HTTPS latency checks, and host network monitoring.
 
 ## Overview
 
@@ -11,6 +11,7 @@ Relay connections and latency probes reach environment proxies through ControlNa
 ### Mapped endpoint discovery
 
 - <doc:STUNMessages>
+- <doc:PortMapping>
 
 ### Host network state
 

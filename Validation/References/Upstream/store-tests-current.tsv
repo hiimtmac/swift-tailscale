@@ -1,4 +1,4 @@
-# Store test coverage at tailscale-rs 850e4b73deeaff22d18c438ae6df59b71c592541; historical selections in store-tests.tsv and store-tests-5dfd5a0.tsv; BSD-3-Clause.
+# Store test coverage at tailscale-rs b6775217e8b2180dea9cc1c5dc55b117505de6ca (unchanged since 850e4b73deeaff22d18c438ae6df59b71c592541); historical selections in store-tests.tsv and store-tests-5dfd5a0.tsv; BSD-3-Clause.
 rust_source	rust_test	swift_label	swift_file	disposition
 crates/kv_store/ts_kv_store/src/index.rs	index_get_returns_none_when_absent	ts_kv_store::index::test::index_get_returns_none_when_absent	Tests/StoreTests/IndexTests.swift	retained-reviewed-port
 crates/kv_store/ts_kv_store/src/index.rs	index_get_returns_value_after_base_insert	ts_kv_store::index::test::index_get_returns_value_after_base_insert	Tests/StoreTests/IndexTests.swift	retained-reviewed-port

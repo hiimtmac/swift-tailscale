@@ -36,7 +36,11 @@ After a 101 response, every remaining byte belongs to DERP, including bytes that
 
 ## Pipeline ordering
 
-The internal `UpgradeHandler` stays on the channel's event loop. It owns the pipeline changes and cleanup for both upgrades; a small request type supplies each protocol's request head, response check and framing (`HTTPUpgrade` adds none, `WebSocketUpgrade` adds the WebSocket frame handlers). Two ordering rules keep the first DERP bytes from being lost or stalled:
+The internal `UpgradeHandler` stays on the channel's event loop. It owns the pipeline changes and cleanup for both upgrades; a small request type supplies each protocol's request head, response check and inbound handlers. `WebSocketUpgrade` adds the WebSocket frame handlers. `HTTPUpgrade` keeps the raw stream unframed and installs a read handler before the asynchronous consumer.
+
+NIOSSL clears the indices of its plaintext buffer and reuses it for the next decrypt. If an asynchronous consumer still owns any part of that storage, SwiftNIO can copy the entire capacity on the next write. For raw DERP the handler copies only the readable bytes into a fresh buffer on the event loop. A slice alone would still share the backing allocation. This costs a copy even when the consumer would have finished before the next read. The client can still share storage among all frames decoded from that read.
+
+Two ordering rules keep the first DERP bytes from being lost or stalled:
 
 - Removing the decoder can be deferred until its current parse finishes, so the handler keeps forwarding raw bytes and delivers read-complete *after* that removal replays them.
 - That read-complete starts downstream of TLS, because NIOSSL suppresses a read-complete when it produced no new plaintext itself.

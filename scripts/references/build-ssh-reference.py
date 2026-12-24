@@ -16,6 +16,9 @@ from rust_reference import prepare_reference, git
 from validation_cache import ROOT
 
 
+FEATURES = 'ssh,russh/cipher-aes-gcm'
+
+
 def main():
     reference = prepare_reference()
     revision = git(reference, 'rev-parse', 'HEAD')
@@ -49,8 +52,12 @@ def main():
     target = ROOT / '.build/four-way-rust/target'
     env = dict(os.environ, **build_jobs.cargo_environment(), CARGO_TARGET_DIR=str(target))
     with (output / 'build.jsonl').open('w') as log:
+        # russh 0.66 (tailscale-rs from 850e4b7) compiles AES-GCM only with its `cipher-aes-gcm`
+        # feature, which the reference's `default-features = false` drops; the fixture pins
+        # aes256-gcm@openssh.com, the cipher NIOSSH and the Swift server share. Build configuration
+        # only: no reference source changes.
         subprocess.run(['cargo', 'build', '--locked', '--release', *build_jobs.cargo_flag(), '-p', 'tailscale',
-                        '--features', 'ssh', '--message-format=json'], cwd=checkout, env=env, stdout=log, check=True)
+                        '--features', FEATURES, '--message-format=json'], cwd=checkout, env=env, stdout=log, check=True)
     artifacts = {}
     for line in (output / 'build.jsonl').read_text().splitlines():
         item = json.loads(line)
@@ -64,7 +71,7 @@ def main():
         command += ['--extern', f'{name}={artifacts[name]}']
     subprocess.run(command, cwd=checkout, env=env, check=True)
     (output / 'provenance.json').write_text(json.dumps({
-        'revision': revision, 'rustc': subprocess.check_output(['rustc', '--version'], cwd=checkout, text=True).strip(),
+        'revision': revision, 'features': FEATURES, 'rustc': subprocess.check_output(['rustc', '--version'], cwd=checkout, text=True).strip(),
         'sha256': {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest()
                    for p in [source, Path(__file__), checkout / 'Cargo.lock', output / 'fixture-trust.patch', output / 'ssh-reference']},
     }, indent=2) + '\n')

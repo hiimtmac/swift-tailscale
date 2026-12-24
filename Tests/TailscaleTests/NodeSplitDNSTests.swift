@@ -229,6 +229,8 @@ struct NodeSplitDNSTests {
 	@Test("Resolvers on tailnet node and accepted subnet route addresses use tailnet sockets; others host sockets")
 	func socketChoice() async throws {
 		try await TailscaleNode.withLocalTestRuntime { node async throws in
+			// The default differs by platform: iOS accepts subnet routes, as in Go.
+			try await node.updatePreferences { $0.acceptsSubnetRoutes = false }
 			for (address, tailnet) in [
 				("100.64.0.1", true), ("100.64.0.2", true), ("127.0.0.1", false), ("10.1.2.5", false),
 			] {

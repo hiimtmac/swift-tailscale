@@ -17,6 +17,9 @@ package struct StackInterface: ~Copyable {
 	var rawSockets = UniqueArray<RawSocketState>()
 	var udpSockets = UniqueArray<UDPSocketState>()
 	var tcpSockets = UniqueArray<TCPSocketSlot>()
+	/// Released slots, including orphans still finishing the TCP close.
+	/// When zero, neither reuse nor buffer reclamation needs a socket scan.
+	var releasedTCPCount = 0
 	var tcpListeners: [TCPListenerState] = []
 	var nextTCPGeneration: UInt64 = 0
 	// sPCG32 state after the wrapper's seed-zero draw for `nextFragmentID`.

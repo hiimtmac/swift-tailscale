@@ -35,10 +35,11 @@ import json, re, subprocess, sys
 binary, output, scratch = map(Path, sys.argv[1:])
 crypto = scratch / 'checkouts/swift-crypto'
 pin = next(p for p in json.loads(Path('Package.resolved').read_text())['pins'] if p['identity'] == 'swift-crypto')
-# Crypto 5.2.0 review: the five cleanup boundary files and BoringSSL are
-# unchanged since 5.1.2 (and 5.1.1, which matched the 5.0.3 review). Retain
-# full-capacity cleanup and every compiled check.
-assert pin['state']['revision'] == 'b0b1963823fe828065ef49c09c8c9489f43cf7be', 'review cleanup evidence when updating Crypto'
+# Crypto 5.4.0 review: SecureBytes, DH and SymmetricKeys are unchanged since
+# 5.2.0. Zeroization calls OPENSSL_cleanse by its unprefixed Swift name, and the
+# BoringSSL update keeps mem.cc's cleanse, now with an unconditional barrier.
+# Retain full-capacity cleanup and every compiled check.
+assert pin['state']['revision'] == 'df01f95c89b1e93435419ed15ffd51c9d98293db', 'review cleanup evidence when updating Crypto'
 secure = (crypto/'Sources/Crypto/Util/SecureBytes.swift').read_text()
 shared = (crypto/'Sources/Crypto/Key Agreement/DH.swift').read_text()
 symmetric = (crypto/'Sources/Crypto/Keys/Symmetric/SymmetricKeys.swift').read_text()
@@ -59,7 +60,7 @@ assert 'private let key: SymmetricKey' in Path('Sources/CryptoPrimitives/ChaCha2
 assert 'let bytesToClear = self.header.capacity' in secure
 assert 'memset_s(elementsPtr, bytesToClear, 0, bytesToClear)' in secure
 zero = (crypto/'Sources/Crypto/Util/BoringSSL/Zeroization_boring.swift').read_text()
-assert 'CCryptoBoringSSL_OPENSSL_cleanse(s, smax)' in zero
+assert 'OPENSSL_cleanse(s, smax)' in zero
 mem = (crypto/'Sources/CCryptoBoringSSL/crypto/mem.cc').read_text()
 assert '__asm__ __volatile__("" : : "r"(ptr) : "memory")' in mem
 

@@ -30,6 +30,7 @@ package enum ParserFuzz {
 			derp(bytes)
 			disco(bytes)
 			stun(bytes)
+			portMapping(bytes)
 			json(bytes)
 		}
 	}

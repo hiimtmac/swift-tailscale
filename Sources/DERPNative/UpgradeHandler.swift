@@ -150,6 +150,11 @@ final class UpgradeHandler<Request: UpgradeRequest>: ChannelInboundHandler, Remo
 		}
 	}
 
+	/// A handler added while the channel is closing misses `channelInactive`.
+	func handlerRemoved(context: ChannelHandlerContext) {
+		fail(.unexpectedEOF, context: context)
+	}
+
 	func channelInactive(context: ChannelHandlerContext) {
 		fail(.unexpectedEOF, context: context)
 		context.fireChannelInactive()
