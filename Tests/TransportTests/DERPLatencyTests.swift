@@ -182,11 +182,11 @@ struct DERPLatencyTests {
 		map.regions[1]!.nodes[0].derpPort = UInt16(address.port!)
 		let stalledMap = map
 		let remote = try SocketAddress(ipAddress: "127.0.0.1", port: 443)
-		let clock = ContinuousClock()
+		let clock = NetworkManualClock()
+		let (answers, answered) = AsyncStream<Void>.makeStream()
 		try await listener.executeThenClose { inbound in
 			try await withThrowingTaskGroup(of: Void.self) { group in
 				group.addTask {
-					let started = clock.now
 					// Fewer regions than completeThreshold (3): before NC2 this waited forever.
 					let result = await DERPLatency.measure(
 						map: stalledMap,
@@ -196,10 +196,12 @@ struct DERPLatencyTests {
 						if server.regionId == 1 {
 							return await HTTPSProbe.measure(server: server, configuration: configuration, clock: clock)
 						}
+						// Minimum window, overall deadline, and both region deadlines.
+						await clock.waitForSleepers(4)
+						answered.finish()
 						return ServerLatency(latency: .milliseconds(10), remote: remote)
 					}
 					#expect(result.map(\.id) == [2])
-					#expect(started.duration(to: clock.now) < .seconds(10))
 				}
 				var accepted = inbound.makeAsyncIterator()
 				let peer = try #require(try await accepted.next())
@@ -207,6 +209,10 @@ struct DERPLatencyTests {
 					var bytes = input.makeAsyncIterator()
 					// The TLS ClientHello arrives and is never answered.
 					#expect(try await bytes.next() != nil)
+					// Region 2's answer is recorded once its own deadline is cancelled.
+					for await _ in answers {}
+					while await clock.pendingSleepCount > 3 { await Task.yield() }
+					await clock.advance(by: .milliseconds(500))
 					// The region deadline cancels the probe, which closes its socket.
 					while try await bytes.next() != nil {}
 				}

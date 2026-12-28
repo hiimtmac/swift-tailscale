@@ -298,12 +298,13 @@ struct ExitNodeDNSTransportTests {
 			wrongID[1] &+= 1
 			let badID = wrongID
 			let resolver = try DNSResolver(addr: .plaintext(SocketAddressText("100.64.0.1:53")))
+			let clock = NodeShutdownClock()
 			// No TCP listener: only the UDP reply can answer.
 			try await node.withUDPSocket(at: SocketEndpoint(address: address, port: 5353)) { spoofer async throws in
 				let spoof = spoofer.sender
 				try await node.withUDPSocket(at: endpoint) { socket async throws in
 					let exchange = NodeDNSExchange(node: node, revision: 0)
-					async let client = NodeTimers.continuous.withTimeout(.milliseconds(500)) {
+					async let client = NodeTimers(clock: clock).withTimeout(.milliseconds(500)) {
 						() async throws(NodeError) in try await exchange.exchange(query, with: resolver)
 					}
 					let datagram = try await socket.receive()
@@ -320,6 +321,12 @@ struct ExitNodeDNSTransportTests {
 						try await socket.send(real, to: datagram.remote)
 					default:
 						try await spoof.send(spoofed, to: datagram.remote)
+						// The stack delivers in order: once this second datagram arrives,
+						// the spoofed reply has reached the client's socket.
+						try await spoof.send(spoofed, to: endpoint)
+						#expect(try await socket.receive().payload == spoofed)
+						await clock.waitForSleepers(1)
+						await clock.advance(by: .milliseconds(500))
 					}
 					let result: Result<ResolverReply, any Error>
 					do {

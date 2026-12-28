@@ -97,7 +97,6 @@ struct HostDNSTests {
 		// because some networks answer port 53 for every address.
 		let remote = try SocketAddress(ipAddress: "192.0.2.1", port: 9)
 		let clock = ContinuousClock()
-		let start = clock.now
 		await withTaskGroup(of: Void.self) { group in
 			group.addTask {
 				await #expect(throws: DNSExchangeError<HostDNSError>.self) {
@@ -105,9 +104,13 @@ struct HostDNSTests {
 				}
 			}
 			try? await clock.sleep(for: .milliseconds(100))
+			let cancelled = clock.now
 			group.cancelAll()
+			await group.waitForAll()
+			// Far beyond any scheduling latency, and well before the system gives
+			// up on an unanswered SYN after more than a minute.
+			#expect(clock.now - cancelled < .seconds(30))
 		}
-		#expect(clock.now - start < .seconds(3))
 	}
 
 	@Test("Cancellation leaves a blocked host lookup behind")
