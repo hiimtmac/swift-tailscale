@@ -5,7 +5,8 @@ swift-tailscale's Benchmarks/, Validation/Interop/ and Validation/Fuzzing/ each
 compile the core modules through `Sources` and `Tests` symlinks, so their executables share the
 root's `package` access without products or SPI. Each manifest starts with an
 exact copy of the root Package.swift between the markers below and then appends
-its own targets. Each also carries its owner's mirror configuration when present. `--write`
+its own targets. An adapter's copy stops before its local-development block,
+because the nested package needs its own relative paths. Each also carries its owner's mirror configuration when present. `--write`
 refreshes the copied manifest region, mirror configuration and canonical shared
 fixture copies; the ordinary check fails if any of these drift.
 """
@@ -25,6 +26,8 @@ LINKS = ['Sources', 'Tests']
 MIRRORS = Path('.swiftpm/configuration/mirrors.json')
 BEGIN = '// MARK: - BEGIN exact copy of the root Package.swift (scripts/checks/check-package-copies.py)\n'
 END = '// MARK: - END exact copy of the root Package.swift\n'
+# Starts an adapter manifest's local path substitutions, which its copy leaves out.
+LOCAL = '\n// Local development only: build these packages from neighboring checkouts.\n'
 
 
 def fixture_copies(adapter_packages=()):
@@ -93,6 +96,10 @@ def expected(root_text, child_text, adapter=False):
     tools, separator, body = root_text.partition('\n')
     if not tools.startswith('// swift-tools-version:') or not separator:
         raise ValueError('Owner Package.swift must start with its tools version')
+    if adapter:
+        body, separator, _ = body.partition(LOCAL)
+        if not separator:
+            raise ValueError('owner Package.swift has no local development block')
     if begin not in child_text or end not in child_text:
         raise ValueError('missing copy markers')
     appended = child_text.split(end, 1)[1]

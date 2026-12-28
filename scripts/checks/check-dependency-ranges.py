@@ -40,6 +40,9 @@ DECLARATION = re.compile(
     r'|\.upToNextMinor\(\s*from:\s*"(?P<minor>[^"]+)"\))')
 SEMVER = re.compile(r'^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$')
 
+# This package and its adapters, which are required from each other's tagged releases.
+OWN = re.compile(r'https://github\.com/hiimtmac/swift-tailscale(-[\w-]+)?\.git$')
+
 
 def identity(url):
     return url.rstrip('/').rsplit('/', 1)[-1].removesuffix('.git').lower()
@@ -103,6 +106,10 @@ def main():
     problems = []
     ranged = []
     for name, url, kind, value in (declaration for manifest in [ROOT / 'Package.swift', *(adapter / 'Package.swift' for adapter in adapters)] for declaration in declarations(manifest)):
+        if OWN.match(url):
+            # Our own releases have no lockfile pin: local builds use the checkouts beside this one.
+            print(f'{name}: {kind} {value} (own package)')
+            continue
         if kind in {'exact', 'revision'}:
             print(f'{name}: {kind} {value} (pinned)')
             continue

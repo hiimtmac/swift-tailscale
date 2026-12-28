@@ -7,7 +7,7 @@ A Swift implementation of Tailscale networking for applications. Embed a node, r
 
 The implementation follows reviewed [tailscale-rs](https://github.com/tailscale/tailscale-rs) revisions, with Go Tailscale as the authority for wire behavior. Swift products do not build or link Rust or Go.
 
-**Status: pre-release.** APIs on `main` may change in source-breaking ways.
+**Status: 0.x, in development.** APIs can change between releases, including in source-breaking ways.
 
 ## Start here
 
@@ -34,7 +34,7 @@ Add the package and select the products your target needs:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/hiimtmac/swift-tailscale.git", branch: "main"),
+    .package(url: "https://github.com/hiimtmac/swift-tailscale.git", .upToNextMinor(from: "0.1.0")),
 ],
 targets: [
     .executableTarget(
@@ -44,7 +44,7 @@ targets: [
 ]
 ```
 
-There are no tagged releases yet. Packages are consumed from `main`, and your `Package.resolved` pins the exact commit. The Vapor and browser adapters are the exception: they need reviewed provider forks in your package, so pin them by revision as their READMEs describe. To start from the revisions this package was tested with, copy its `Package.resolved` next to your manifest before running `swift package resolve`.
+`from: "0.1.0"` would also accept 0.2.0 and later. The SSH, Vapor and browser adapters have no tagged releases because they use changes that no upstream release contains, so pin them by revision as their READMEs describe. To start from the revisions this package was tested with, copy its `Package.resolved` next to your manifest before running `swift package resolve`.
 
 ## Packages
 
