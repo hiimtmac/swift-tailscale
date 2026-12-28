@@ -3,8 +3,9 @@
 
 The swiftbuild backend needs separate debug/release build state as well as
 output folders. Native SwiftPM already preserves both configurations in its
-scratch directories. Profiles separate testability and instrumentation;
-source and dependency changes remain the build system's responsibility.
+scratch directories. Profiles separate testability and instrumentation. The
+scratches that packages share are also keyed by the core's reviewed pins;
+source changes remain the build system's responsibility.
 """
 import argparse
 import hashlib
@@ -36,6 +37,16 @@ def compiler_key():
     return hashlib.sha256(f'{compiler}\n{version}'.encode()).hexdigest()[:12]
 
 
+def pins_key(lockfile=ROOT / 'Package.resolved'):
+    """Identifies the core's reviewed pins: what they resolve to, not the file's bytes.
+
+    SwiftPM rewrites a lockfile's origin hash when only the manifest changes,
+    which must not start a cold build.
+    """
+    pins = sorted((pin['identity'], pin['state']) for pin in json.loads(lockfile.read_text())['pins'])
+    return hashlib.sha256(json.dumps(pins, sort_keys=True).encode()).hexdigest()[:12]
+
+
 def cache_path(package, profile, configuration='debug'):
     if configuration not in {'debug', 'release'}:
         raise ValueError(f'Unsupported configuration: {configuration}')
@@ -44,6 +55,11 @@ def cache_path(package, profile, configuration='debug'):
     # SwiftSyntax/consumers; preserve the whole release build state separately.
     if package in {'root', 'packages', 'interop', 'fuzzing'} and configuration != 'debug':
         profile += '-' + configuration
+    # Every package shares these scratches. Objects built against earlier provider
+    # pins survived a lockfile change there and crashed an adapter's tests, so new
+    # pins start a new scratch. Release scratches belong to one package each.
+    if package == 'packages' and configuration == 'debug':
+        profile += '-' + pins_key()
     return ROOT / '.build/validation' / compiler_key() / package / profile
 
 
@@ -51,7 +67,8 @@ def validation_scratch(operation, configuration, sanitized, package_name):
     """The shared validation cache for one build or test configuration of a package.
 
     Native debug builds already emit testable modules, so debug builds and tests
-    share their providers, and ASan runs share one sanitizer cache. Release graphs
+    share their providers, and ASan runs share one sanitizer cache, both keyed by
+    the core's reviewed pins. Release graphs
     differ between packages (Tailcat linked a JSON macros tool against SwiftSyntax
     objects from the previous package's graph), so each package has its own.
     """

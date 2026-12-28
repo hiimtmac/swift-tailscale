@@ -15,7 +15,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 
-from validation_cache import cache_path, refresh_resolution, write_if_changed
+from validation_cache import cache_path, pins_key, refresh_resolution, write_if_changed
 
 spec = importlib.util.spec_from_file_location('validation_swift', Path(__file__).resolve().parents[1] / 'validation-swift.py')
 runner = importlib.util.module_from_spec(spec)
@@ -117,6 +117,36 @@ class ValidationCacheTests(unittest.TestCase):
             # The runner's own commands use the shared helper.
             self.assertEqual(runner.command(['test', '--sanitize', 'address'])[3],
                              str(validation_scratch('test', 'debug', True, 'swift-tailscale')))
+
+    def test_shared_scratches_follow_the_reviewed_pins(self):
+        from validation_cache import validation_scratch
+        shared = [('build', 'debug', False), ('test', 'debug', False), ('test', 'debug', True)]
+        with patch('validation_cache.compiler_key', return_value='compiler-a'):
+            with patch('validation_cache.pins_key', return_value='pins-a'):
+                before = [validation_scratch(*use, 'swift-tailscale') for use in shared]
+                release = validation_scratch('test', 'release', False, 'swift-tailscale')
+                # Ownership probes and the interop harness find the runner's products by profile.
+                self.assertEqual(before[0], cache_path('packages', 'build'))
+                self.assertEqual(before[2], cache_path('packages', 'asan'))
+            with patch('validation_cache.pins_key', return_value='pins-b'):
+                for use, path in zip(shared, before):
+                    self.assertNotEqual(validation_scratch(*use, 'swift-tailscale'), path)
+                self.assertEqual(validation_scratch('test', 'release', False, 'swift-tailscale'), release)
+
+    def test_pins_key_tracks_resolved_versions_only(self):
+        with tempfile.TemporaryDirectory() as directory:
+            lockfile = Path(directory) / 'Package.resolved'
+            nio = {'identity': 'swift-nio', 'state': {'revision': 'a', 'version': '2.0.0'}}
+            log = {'identity': 'swift-log', 'state': {'revision': 'b', 'version': '1.0.0'}}
+
+            def key(pins, origin='origin'):
+                lockfile.write_text(json.dumps({'version': 3, 'originHash': origin, 'pins': pins}))
+                return pins_key(lockfile)
+
+            original = key([nio, log])
+            self.assertEqual(original, key([log, nio], origin='edited manifest'))
+            self.assertNotEqual(original, key([{**nio, 'state': {'revision': 'c', 'version': '2.0.0'}}, log]))
+            self.assertNotEqual(original, key([nio]))
 
     def test_tooling_configurations_do_not_share_build_state(self):
         with patch('validation_cache.compiler_key', return_value='compiler-a'):
