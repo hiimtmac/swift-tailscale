@@ -60,26 +60,40 @@ struct BrowserControlConnection<C: Clock<Duration>>: ~Copyable {
 	}
 
 	/// P6: sends a request on its own stream while the primary one, the map
-	/// stream, stays open, and waits for its status. Primary bytes read
+	/// stream, stays open, and waits for its response. Primary bytes read
 	/// meanwhile stay buffered for ``takeResponse()``. Only one at a time.
 	func exchangeAuxiliary(
 		authority: String,
 		path: String,
 		nodeKey: String,
-		body: [UInt8]
-	) async throws(BrowserHostFailure) -> Int {
+		body: [UInt8],
+		method: String = "POST"
+	) async throws(BrowserHostFailure) -> (status: Int, body: ByteBuffer) {
 		try requireBrowser(body.count <= 16_384, "Control request exceeds the size limit")
-		try await send(response.beginAuxiliary(), authority: authority, path: path, nodeKey: nodeKey, body: body)
+		try await send(
+			response.beginAuxiliary(),
+			authority: authority,
+			path: path,
+			nodeKey: nodeKey,
+			body: body,
+			method: method
+		)
+		var received = ByteBuffer()
 		for _ in 0..<1024 {
 			guard let result = response.takeAuxiliary(channel: channel) else {
 				throw BrowserHostFailure(message: "Control auxiliary response missing")
 			}
 			try requireBrowser(!result.invalid, "Invalid or oversized control response")
+			try requireBrowser(
+				result.body.readableBytes <= 1_048_576 - received.readableBytes,
+				"Control response limit"
+			)
+			received.writeImmutableBuffer(result.body)
 			if result.ended {
 				guard let status = result.status else {
 					throw BrowserHostFailure(message: "Control response has no status")
 				}
-				return status
+				return (status, received)
 			}
 			try await read()
 		}
@@ -91,7 +105,8 @@ struct BrowserControlConnection<C: Clock<Duration>>: ~Copyable {
 		authority: String,
 		path: String,
 		nodeKey: String,
-		body: [UInt8]
+		body: [UInt8],
+		method: String = "POST"
 	) async throws(BrowserHostFailure) {
 		let sent: EventLoopFuture<Void> = channel.write(
 			HTTP2Frame(
@@ -99,7 +114,7 @@ struct BrowserControlConnection<C: Clock<Duration>>: ~Copyable {
 				payload: .headers(
 					.init(
 						headers: HPACKHeaders([
-							(":method", "POST"), (":scheme", "https"), (":authority", authority), (":path", path),
+							(":method", method), (":scheme", "https"), (":authority", authority), (":path", path),
 							("ts-lb", nodeKey), ("content-type", "application/json"),
 							("content-length", String(body.count)),
 						])

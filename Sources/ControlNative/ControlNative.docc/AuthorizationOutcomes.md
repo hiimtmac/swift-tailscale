@@ -11,7 +11,8 @@ The response fields are checked in Go's order, and the first match decides:
 | Registration response | Outcome |
 | --- | --- |
 | `Error` is not empty | ``AuthResponse/keyRejected`` |
-| `NodeKeyExpired` is true | `RegistrationError.nodeKeyExpired` |
+| `NodeKeySignature` is not empty | `RegistrationError.nodeKeyExpired(signature:)` with that signature |
+| `NodeKeyExpired` is true | `RegistrationError.nodeKeyExpired(signature: nil)` |
 | `AuthURL` is an absolute URL | ``AuthResponse/interactiveAuthRequired(_:)`` |
 | `AuthURL` is not empty and not a URL with a scheme | `RegistrationError.invalidResponse` |
 | `MachineAuthorized` is true | ``AuthResponse/authorized`` |
@@ -19,7 +20,7 @@ The response fields are checked in Go's order, and the first match decides:
 
 At the transport level a rejection is `RegistrationError.machineNotAuthorized(authURL: nil)` and an interactive response `machineNotAuthorized(authURL:)` with the URL. A server may report a rejected key with an HTTP 200 body that has error text, `MachineAuthorized: false` and no URL; Headscale does exactly that, so the outcome comes from the body, not the status code.
 
-A rejected key and an expired node key are terminal: the lifecycle does not retry them (<doc:ReconnectLifecycle>). Awaiting approval is not a failure: map polling continues, and once a network map's self node reports `MachineAuthorized` the node publishes that it is authorized.
+A rejected key and an expired node key are terminal: the lifecycle does not retry them (<doc:ReconnectLifecycle>). A returned signature belongs to the expired key on a tailnet with Tailnet Lock; the node wraps it in a rotation signature for its new key, as Go's `ResignNKS` does, and sends that with the next registration. Awaiting approval is not a failure: map polling continues, and once a network map's self node reports `MachineAuthorized` the node publishes that it is authorized.
 
 ## Login URLs shown to the application
 

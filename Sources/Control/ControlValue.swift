@@ -1,6 +1,7 @@
 // Copyright (c) Tailscale Inc & AUTHORS
 // SPDX-License-Identifier: BSD-3-Clause
 
+import Compatibility
 import JSONSupport
 public import Serialization
 package import SerializationJSON
@@ -59,7 +60,7 @@ extension ControlRecordField {
 	package func withUTF8Span<T: ~Copyable, E>(
 		_ body: (UTF8Span) throws(E) -> T
 	) throws(E) -> T {
-		try body(rawValue.utf8Span)
+		try body(ContiguousUTF8(rawValue).utf8Span)
 	}
 
 	package func matches(_ key: UTF8Span) -> Bool {

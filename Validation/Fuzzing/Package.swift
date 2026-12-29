@@ -59,7 +59,7 @@ let package = Package(
 		.package(url: "https://github.com/apple/swift-crypto.git", from: "5.1.2"),
 		.package(url: "https://github.com/apple/swift-certificates.git", from: "1.23.1"),
 		.package(url: "https://github.com/apple/swift-asn1.git", from: "1.7.3"),
-		.package(url: "https://github.com/hiimtmac/swift-serialization.git", .upToNextMinor(from: "0.1.8")),
+		.package(url: "https://github.com/hiimtmac/swift-serialization.git", .upToNextMinor(from: "0.1.9")),
 	],
 	targets: [
 		.target(
@@ -101,8 +101,13 @@ let package = Package(
 			swiftSettings: languageSettings
 		),
 		.target(
+			name: "CBOR",
+			swiftSettings: languageSettings
+		),
+		.target(
 			name: "Keys",
 			dependencies: [
+				.target(name: "Compatibility"),
 				.target(name: "PlatformFoundation"),
 				.product(name: "Crypto", package: "swift-crypto")
 			],
@@ -158,6 +163,32 @@ let package = Package(
 			swiftSettings: languageSettings
 		),
 		.target(
+			name: "TailnetLock",
+			dependencies: [
+				.target(name: "CBOR"),
+				.target(name: "Control"),
+				.target(name: "CryptoPrimitives"),
+				.target(name: "Keys"),
+				.target(name: "PlatformFoundation"),
+				.product(name: "Crypto", package: "swift-crypto"),
+			],
+			swiftSettings: languageSettings
+		),
+		.testTarget(
+			name: "TailnetLockTests",
+			dependencies: [
+				.target(name: "Control"),
+				.target(name: "CryptoPrimitives"),
+				.target(name: "Keys"),
+				.target(name: "PlatformFoundation"),
+				.target(name: "TailnetLock"),
+			],
+			resources: [
+				.copy("Resources")
+			],
+			swiftSettings: languageSettings
+		),
+		.target(
 			name: "Wire",
 			swiftSettings: languageSettings
 		),
@@ -176,6 +207,7 @@ let package = Package(
 		.target(
 			name: "JSONSupport",
 			dependencies: [
+				.target(name: "Compatibility"),
 				.product(name: "Serialization", package: "swift-serialization"),
 				.product(name: "SerializationJSON", package: "swift-serialization")
 			],
@@ -417,6 +449,7 @@ let package = Package(
 			name: "Control",
 			dependencies: [
 				.target(name: "BART"),
+				.target(name: "Compatibility"),
 				.target(name: "JSONSupport"),
 				.target(name: "Keys"),
 				.target(name: "Noise"),
@@ -652,6 +685,7 @@ let package = Package(
 				.target(name: "JSONSupport"),
 				.target(name: "Keys"),
 				.target(name: "Noise"),
+				.target(name: "TailnetLock"),
 				.target(name: "Transport"),
 				.target(name: "TransportNative"),
 				.target(name: "Tunnel"),
@@ -680,6 +714,7 @@ let package = Package(
 				.target(name: "Keys"),
 				.target(name: "Netstack"),
 				.target(name: "PlatformFoundation"),
+				.target(name: "TailnetLock"),
 				.target(name: "Transport"),
 				.target(name: "TransportNative"),
 				.target(name: "Tunnel"),
@@ -704,6 +739,7 @@ let package = Package(
 				.target(name: "Netstack"),
 				.target(name: "PacketFilter"),
 				.target(name: "PlatformFoundation"),
+				.target(name: "TailnetLock"),
 				.target(name: "Tailscale"),
 				.target(name: "Transport"),
 				.target(name: "TransportNative"),
@@ -875,6 +911,7 @@ let package = Package(
 				.target(name: "PacketFilter"),
 				.target(name: "PlatformFoundation"),
 				.target(name: "RuntimeSupport"),
+				.target(name: "TailnetLock"),
 				.target(name: "Transport"),
 				.target(name: "Tunnel"),
 				.product(name: "Serialization", package: "swift-serialization"),
@@ -903,6 +940,7 @@ let package = Package(
 			dependencies: [
 				.product(name: "Metrics", package: "swift-metrics"),
 				.target(name: "BART"),
+				.target(name: "CBOR"),
 				.target(name: "Compatibility"),
 				.target(name: "Control"),
 				.target(name: "ControlNative"),
@@ -947,6 +985,7 @@ let package = Package(
 			name: "TailcatTests",
 			dependencies: [
 				.target(name: "BART"),
+				.target(name: "CBOR"),
 				.target(name: "ControlNative"),
 				.target(name: "Keys"),
 				.target(name: "PlatformFoundation"),

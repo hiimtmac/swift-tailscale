@@ -3,6 +3,7 @@
 
 // Ported from Go Tailcat e00cdde: tailcat_test.go (address tests) and wire_test.go.
 
+import CBOR
 import BART
 import Keys
 import Testing

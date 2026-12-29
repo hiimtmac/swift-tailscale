@@ -1,6 +1,7 @@
 // Copyright (c) Tailscale Inc & AUTHORS
 // SPDX-License-Identifier: BSD-3-Clause
 
+import Compatibility
 package import BART
 public import Serialization
 package import SerializationJSON
@@ -39,7 +40,7 @@ package struct IPAddressText: Sendable, Equatable, Comparable, ControlValue {
 	}
 
 	package init(_ text: String) throws(ControlJSONError) {
-		try self.init(bytes: text.utf8Span.span)
+		try self.init(bytes: ContiguousUTF8(text).utf8Span.span)
 	}
 
 	/// Parse borrowed numeric components. Only a present zone needs owned text.

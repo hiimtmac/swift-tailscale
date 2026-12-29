@@ -63,7 +63,19 @@ Measured on a macOS 27.2 VM (Apple M5 Pro) with the release benchmark package, c
 
 - The iOS 26.5 Simulator runtime runs the substitutes and the 26 crypto and key fallbacks against that runtime's own Swift and CryptoKit. The Compatibility, Bits, BART, PacketFilter, CryptoPrimitives, Keys, Noise, Tunnel, Disco, Wire, Netstack, Dataplane and Transport tests pass there. The exceptions are two known issues that fail identically on iOS 27.2 (see [known issues](KNOWN-ISSUES.md)).
 - The `Tailscale` scheme builds for tvOS, watchOS and visionOS Simulators at the 26.0 deployment target.
-- A macOS 26 runtime and physical devices have not been tested.
+- The core package builds for watchOS devices, `arm64` and 32-bit `arm64_32` (`make build-watchos`). No Simulator runs `arm64_32`, so its tests have not run there.
+- Physical devices have not been tested.
+
+## 32-bit watchOS
+
+`String.utf8Span` is unavailable on `arm64_32`, where a small string's bytes are not contiguous in memory. `ContiguousUTF8`, also in `Sources/Compatibility`, holds a copy of the bytes on that architecture and the string itself everywhere else, and lends either as a `UTF8Span`:
+
+```swift
+let utf8 = ContiguousUTF8(text)
+let bytes = utf8.utf8Span.span
+```
+
+Library code uses it instead of `text.utf8Span`. 128-bit atomics, such as `Atomic<Duration>`, are also missing there; use `Mutex`. Simulator builds are 64-bit and show neither error, so run `make build-watchos`.
 
 ## Known limits
 
@@ -76,7 +88,7 @@ Measured on a macOS 27.2 VM (Apple M5 Pro) with the release benchmark package, c
 
 When the Apple 27 standard-library types become usable from a 26 deployment target (through back-deployment), or the floor returns to 27:
 
-1. Delete `Sources/Compatibility`, its tests, the `Compatibility` target, `applePlatforms`, the `APPLE_26_SUBSTITUTES` define, the Apple-only `BasicContainers` dependency and the target's `BuiltinModule` feature.
+1. Move `ContiguousUTF8` to another module while 32-bit watchOS is supported. Then delete `Sources/Compatibility`, its tests, the `Compatibility` target, `applePlatforms`, the `APPLE_26_SUBSTITUTES` define, the Apple-only `BasicContainers` dependency and the target's `BuiltinModule` feature.
 2. Remove `import Compatibility` lines (any access level). Native names then resolve to the standard library unchanged.
 3. Delete every `#if APPLE_26_SUBSTITUTES` branch, keeping the `#else` code, and the define in `languageSettings`. Optionally restore the byte-order loads; they are behavior-neutral.
 4. When the 27 floor returns, replace each `#available(anyAppleOS 27, *)` branch with its native body and delete the `…Apple26`/`…Copy` helpers and their tests.

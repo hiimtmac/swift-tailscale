@@ -122,7 +122,7 @@ package enum KeyFile {
 	/// A symbolic link keeps pointing at its target: the final target is replaced.
 	/// As in Go's atomicfile, one `rename(2)` replaces the file, so a crash leaves
 	/// either the old or the new keys.
-	private static func replace(
+	static func replace(
 		_ link: FilePath,
 		with bytes: [UInt8],
 		fileSystem: FileSystem

@@ -3,15 +3,23 @@
 
 import ControlNative
 import DataplaneNative
+import Keys
 import NIOCore
 import TransportNative
 
 /// Why a node runtime ended so its owner can start a replacement.
 enum NodeRestart: Sendable {
 	/// Control reported the node key expired; register a new key naming the old one.
-	case nodeKeyExpired
+	/// On a locked tailnet, `signature` is the old key's, to be re-signed.
+	case nodeKeyExpired(signature: [UInt8]?)
 	/// The application logged out; register a fresh identity interactively.
 	case loggedOut
+}
+
+/// The node key that a runtime's registration replaces.
+struct ExpiredNodeKey: Sendable {
+	let publicKey: NodePublicKey
+	let signature: [UInt8]?
 }
 
 /// What the running runtime measured, for a `NetworkReport`.

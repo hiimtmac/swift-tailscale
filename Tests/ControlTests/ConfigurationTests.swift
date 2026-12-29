@@ -38,8 +38,10 @@ struct ConfigurationTests {
 			configuration: config.registration,
 			nodeKey: node.nodeKeys.publicKey,
 			networkLockKey: node.networkLockKeys.publicKey,
-			authKey: "test-auth"
+			authKey: "test-auth",
+			nodeKeySignature: [1, 2, 3]
 		)
+		#expect(request.nodeKeySignature == JSONBytes([1, 2, 3]))
 		#expect(config.registration.controlURL == "https://control.example/prefix/")
 		#expect(config.registration.tags == ["tag:test"])
 		#expect(request.hostinfo.hostname == "test-node")

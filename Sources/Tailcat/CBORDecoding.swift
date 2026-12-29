@@ -1,6 +1,8 @@
 // Copyright (c) Tailscale Inc & AUTHORS
 // SPDX-License-Identifier: BSD-3-Clause
 
+import CBOR
+
 /// Typed decoding with the rules `fxamacker/cbor` v2.9.3 applies when Go
 /// Tailcat unmarshals an address into its wire structs. Null and undefined
 /// decode to a field's zero value (`nil` here). Tags 0 and 1 are accepted only
@@ -8,6 +10,20 @@
 /// only on integer targets, and every other tag is ignored. The pinned
 /// reference fixtures in `TailcatTests` lock these rules in.
 extension CBORItem {
+	/// Parses with the default limits of the decoder that Go Tailcat uses.
+	init(decoding bytes: Span<UInt8>) throws(CBORError) {
+		try self.init(
+			decoding: bytes,
+			options: CBORDecodingOptions(
+				maximumNesting: 32,
+				maximumArrayElements: 131_072,
+				maximumMapPairs: 131_072,
+				allowsTags: true,
+				allowsIndefiniteLengths: true
+			)
+		)
+	}
+
 	enum Target {
 		case integer
 		case text
@@ -46,15 +62,6 @@ extension CBORItem {
 			item = content
 		}
 		return item
-	}
-
-	var isNull: Bool {
-		switch self {
-		case .null, .undefined:
-			true
-		default:
-			false
-		}
 	}
 
 	/// A Go `int`/`int64` field (Tailcat's supported platforms have 64-bit `int`).

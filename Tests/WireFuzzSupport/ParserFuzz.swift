@@ -31,6 +31,7 @@ package enum ParserFuzz {
 			disco(bytes)
 			stun(bytes)
 			portMapping(bytes)
+			tailnetLock(bytes)
 			json(bytes)
 		}
 	}

@@ -27,6 +27,7 @@ final class BrowserTailnetSession {
 	let relayChanges: AsyncStream<Void>
 	let relaySignal: AsyncStream<Void>.Continuation
 	var control: BrowserControlSession?
+	let lock: BrowserTailnetLock
 	var directory: BrowserPeerDirectory
 	var relays: [Int: BrowserRelaySession]
 	var desiredRelays: Set<Int>
@@ -50,6 +51,7 @@ final class BrowserTailnetSession {
 		controlEndpoint: BrowserControlEndpoint,
 		identity: consuming NodeState,
 		control: BrowserControlSession,
+		lock: BrowserTailnetLock,
 		snapshot: NetmapSnapshot,
 		home: Int,
 		relay: BrowserRelaySession,
@@ -69,6 +71,7 @@ final class BrowserTailnetSession {
 		engine = BrowserPacketEngine(key: identity.nodeKeys.privateKey.clone(), clock: clock)
 		self.identity = identity
 		self.control = control
+		self.lock = lock
 		directory = BrowserPeerDirectory(snapshot: snapshot)
 		homeRegion = home
 		relays = [home: relay]
@@ -96,12 +99,14 @@ final class BrowserTailnetSession {
 		} catch { throw .connectionFailed }
 		guard !Task.isCancelled else { throw .cancelled }
 		Self.diagnose("registration")
+		let lock = BrowserTailnetLock()
 		let control = try await BrowserControlSession.enroll(
 			identity: identity.node,
 			endpoint: endpoint,
 			authKey: authKey,
 			registration: configuration.registration,
-			homeRegion: configuration.preferredRelayRegion ?? 0
+			homeRegion: configuration.preferredRelayRegion ?? 0,
+			lock: lock
 		)
 		var selectedRelay: BrowserRelaySession?
 		do {
@@ -152,6 +157,7 @@ final class BrowserTailnetSession {
 				controlEndpoint: endpoint,
 				identity: identity.node,
 				control: control,
+				lock: lock,
 				snapshot: snapshot,
 				home: home,
 				relay: relay,

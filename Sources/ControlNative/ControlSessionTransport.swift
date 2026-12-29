@@ -31,6 +31,12 @@ protocol ControlSessionTransport: Sendable {
 		to url: String
 	) async throws(RegistrationError)
 
+	/// Sends one Tailnet Lock request and returns the response body.
+	func requestTailnetLock(
+		path: String,
+		body: [UInt8]
+	) async throws(RegistrationError) -> [UInt8]
+
 	func close() async
 }
 
@@ -50,6 +56,13 @@ extension ControlSessionTransport {
 		_ response: [UInt8],
 		to url: String
 	) async throws(RegistrationError) {
+		throw .transport
+	}
+
+	func requestTailnetLock(
+		path: String,
+		body: [UInt8]
+	) async throws(RegistrationError) -> [UInt8] {
 		throw .transport
 	}
 }

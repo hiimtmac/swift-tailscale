@@ -5,6 +5,7 @@
 // (`GetVIPServiceIPMap`, `GetIPVIPServiceMap`) and tailcfg/tailcfg.go
 // (`ServiceIPMappings`).
 
+import Compatibility
 package import BART
 
 extension NodeCapability {
@@ -21,7 +22,7 @@ extension Node {
 		guard let values = capMap.values[NodeCapability.serviceHost.name], values.count == 1 else { return [:] }
 		let text = values[0].text
 		do {
-			return try ControlJSON.decode([String: [IPAddressText]].self, from: text.utf8Span.span)
+			return try ControlJSON.decode([String: [IPAddressText]].self, from: ContiguousUTF8(text).utf8Span.span)
 		} catch {
 			// Go ignores a value it cannot decode.
 			return [:]

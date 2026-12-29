@@ -1,6 +1,7 @@
 // Copyright (c) Tailscale Inc & AUTHORS
 // SPDX-License-Identifier: BSD-3-Clause
 
+import Compatibility
 package import Serialization
 package import SerializationJSON
 
@@ -14,7 +15,7 @@ extension JSONDictionarySerializer where Self: ~Copyable & ~Escapable {
 		try context.path.pushEncoding(ordinal)
 		defer { context.path.pop() }
 		ordinal += 1
-		try serialize(key: name.utf8Span, checkForEscapes: true) { encoder throws(SerializationError) in
+		try serialize(key: ContiguousUTF8(name).utf8Span, checkForEscapes: true) { encoder throws(SerializationError) in
 			try value.encode(to: encoder, context: &context)
 		}
 	}

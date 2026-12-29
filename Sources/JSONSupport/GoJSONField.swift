@@ -1,6 +1,7 @@
 // Copyright (c) Tailscale Inc & AUTHORS
 // SPDX-License-Identifier: BSD-3-Clause
 
+import Compatibility
 package import Serialization
 
 /// Match an ASCII schema key using Go's Unicode simple folding. Long-s and
@@ -17,12 +18,13 @@ package struct GoJSONField: DeserializationField {
 	}
 
 	package func withUTF8Span<T: ~Copyable, E>(_ body: (UTF8Span) throws(E) -> T) throws(E) -> T {
-		try body(name.utf8Span)
+		try body(ContiguousUTF8(name).utf8Span)
 	}
 
 	package func matches(_ key: UTF8Span) -> Bool {
 		let input = key.span
-		let expected = name.utf8Span.span
+		let expectedUTF8 = ContiguousUTF8(name)
+		let expected = expectedUTF8.utf8Span.span
 		// UTF-8 C5 BF is U+017F (long s, folds to 's' = 115); E2 84 AA is U+212A
 		// (Kelvin sign, folds to 'k' = 107). ASCII 65...90 is 'A'-'Z'.
 		var index = 0

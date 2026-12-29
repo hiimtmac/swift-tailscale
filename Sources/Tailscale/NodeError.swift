@@ -20,6 +20,19 @@ public enum NodeError: Error, Sendable, Equatable {
 	/// permissions (mode `0600`). It is left untouched.
 	case identityInsecure
 	case identityWrite
+	/// The stored Tailnet Lock, `<key file>.tailnet-lock`, is damaged, cannot be
+	/// read, or is not a regular file owned by this user with owner-only
+	/// permissions (mode `0600`). The node stops, because running without the lock
+	/// would accept unsigned peers. The key file is not affected: keep it. Fix the
+	/// lock file's owner or mode, or delete only that file to accept the lock that
+	/// control sends next.
+	case tailnetLockUnreadable
+	/// A change to the Tailnet Lock could not be saved beside the key file. The
+	/// node keeps running, enforces the current lock and saves again at the next
+	/// network map; ``NodeState/lastNetworkIssue`` reports this. A restart before
+	/// then uses the last saved lock, or accepts the one control sends if none was
+	/// saved.
+	case tailnetLockNotSaved
 	case authKeyRejected
 	/// The control server reported a freshly regenerated node key as expired
 	/// before it ever registered. The node replaces an expired key automatically,

@@ -22,6 +22,8 @@ package struct NodeCapability: Hashable, Sendable {
 	package static let neverSegmentEqualTail = Self("never-gso-equal-tail")
 	/// `DisableUPnP`: create no port mapping through UPnP.
 	package static let disableUPnP = Self("debug-disable-upnp")
+	/// `TailnetLock`: control lets this node take part in Tailnet Lock.
+	package static let tailnetLock = Self("https://tailscale.com/cap/tailnet-lock")
 }
 
 extension Node {

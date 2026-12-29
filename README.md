@@ -22,7 +22,7 @@ Swift **6.4 or newer**. CI uses the version in `.swift-version` on Linux and Xco
 | Platform | Support | Tested |
 | --- | --- | --- |
 | Linux (arm64, x86_64) | Full | Build, tests, sanitizers and live interoperability with Go and Rust peers in CI |
-| macOS, iOS, tvOS, watchOS, visionOS 26+ | Full | Build and tests on macOS 27 and the iOS 26 and 27 Simulators; tvOS, watchOS and visionOS builds only. Physical devices and energy use are not tested yet |
+| macOS, iOS, tvOS, watchOS, visionOS 26+ | Full | Build and tests on macOS 27 and the iOS 26 and 27 Simulators; tvOS, watchOS (including 32-bit `arm64_32`) and visionOS builds only. Physical devices and energy use are not tested yet |
 | Android (Swift SDK) | Userspace networking | Cross-build and tests on an emulator |
 | Browser (WebAssembly) | Experimental, `TailscaleBrowser` only | Browser tests in Chromium and Firefox; relay connections only |
 
@@ -73,7 +73,7 @@ System VPN backends, terminal rendering and full tsnet parity are out of scope.
 
 ## Security limitations
 
-- **Tailnet Lock is not enforced.** The node decodes Tailnet Lock state and key signatures but verifies neither, and it accepts every peer the control server sends. On a tailnet with Tailnet Lock enabled, it therefore trusts the coordination server the way an ordinary client without lock would: a compromised or malicious control server can introduce peers. Network-lock keys are generated and stored only so another device can sign the node ([network-lock keys](Sources/Keys/Keys.docc/NetworkLockKeys.md)).
+- **Tailnet Lock trusts the first contact.** On a tailnet with Tailnet Lock enabled, the node drops peers that no trusted key signed, so the control server cannot add devices by itself. The first time it joins, it accepts the lock that control sends, as other Tailscale clients do. If that first download fails, peers are not verified until it succeeds, and `NodeState.tailnetLock` reports it. A node without a key file, and the browser client, start over at each launch. The node cannot turn a lock on or sign other devices; use `tailscale lock` for that. See [Tailnet Lock](Sources/Tailscale/TailscaleSystems.docc/Articles/RunningANode.md#tailnet-lock).
 - **Control is trusted for policy.** Packet filters, capability grants and peer addresses come from the control server, as in every Tailscale client.
 
 Report vulnerabilities privately through the repository's **Security** tab, as described in [CONTRIBUTING.md](CONTRIBUTING.md#reporting-security-problems).

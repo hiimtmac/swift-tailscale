@@ -1,6 +1,7 @@
 // Copyright (c) Tailscale Inc & AUTHORS
 // SPDX-License-Identifier: BSD-3-Clause
 
+import Compatibility
 package import Serialization
 package import SerializationJSON
 
@@ -25,7 +26,7 @@ private struct IgnoredValueVisitor: JSONDeserializationVisitor {
 	}
 
 	func visitArbitraryPrecisionNumber(_ text: String) throws(DeserializationError) {
-		try JSONNumberSyntax.validate(text.utf8Span)
+		try JSONNumberSyntax.validate(ContiguousUTF8(text).utf8Span)
 	}
 
 	func visit(_ value: Bool) throws(DeserializationError) {}

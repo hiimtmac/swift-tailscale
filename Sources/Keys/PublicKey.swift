@@ -1,6 +1,8 @@
 // Copyright (c) Tailscale Inc & AUTHORS
 // SPDX-License-Identifier: BSD-3-Clause
 
+import Compatibility
+
 /// A purpose-specific public key. Public bytes are safe to copy and share.
 @usableFromInline
 package struct PublicKey<Purpose: KeyPurpose>: Sendable, Hashable, Comparable, ExportableKey {
@@ -22,7 +24,7 @@ package struct PublicKey<Purpose: KeyPurpose>: Sendable, Hashable, Comparable, E
 	}
 
 	package init(text: String) throws(KeyParseError) {
-		try self.init(text: text.utf8Span)
+		try self.init(text: ContiguousUTF8(text).utf8Span)
 	}
 
 	/// Decode directly from a borrowed JSON/string view; the 32-byte result owns its bytes.

@@ -4,7 +4,7 @@
 import PlatformFoundation
 import Synchronization
 
-/// Actor-owned test time. Atomic<Duration> supplies the synchronous Clock.now witness.
+/// Actor-owned test time. Mutex<Duration> supplies the synchronous Clock.now witness.
 /// AsyncStream owns cancellation-aware suspension; no unstructured tasks or wall-clock waits.
 actor CertificateClock: Clock {
 	nonisolated let epoch = Date()
@@ -43,11 +43,11 @@ actor CertificateClock: Clock {
 		}
 	}
 
-	private nonisolated let offset = Atomic<Duration>(.zero)
+	private nonisolated let offset = Mutex<Duration>(.zero)
 	private var nextID: UInt64 = 0
 	private var requests: [UInt64: Request] = [:]
 
-	nonisolated var now: Instant { Instant(offset: offset.load(ordering: .acquiring)) }
+	nonisolated var now: Instant { Instant(offset: offset.withLock { $0 }) }
 	nonisolated var minimumResolution: Duration { .nanoseconds(1) }
 
 	var pendingSleepCount: Int {
@@ -59,7 +59,7 @@ actor CertificateClock: Clock {
 	func advance(by duration: Duration) {
 		precondition(duration >= .zero)
 		let instant = now.advanced(by: duration)
-		offset.store(instant.offset, ordering: .releasing)
+		offset.withLock { $0 = instant.offset }
 		let ids = requests.compactMap { id, request in
 			if case .sleep(let deadline, _) = request, deadline <= instant { id } else { nil }
 		}

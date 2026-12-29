@@ -21,7 +21,7 @@ Reviewed against Go v1.106.3 on 2026-12-03.
 | 135 | Understands `NodeAttrCacheNetworkMaps` | Safe to ignore: it permits caching, which this node does not do |
 | 136 | `NodeAttrDisableLinuxCGNATDropRule` | Not applicable: no kernel router |
 | 137 | Handles 429 from `/machine/register` | Implemented: ``ControlRetryAfter`` |
-| 138 | Handles c2n `/debug/tka` | Not applicable: no Tailnet Lock; c2n requests are served (<doc:/documentation/ControlNative/ControlRequests>) and this path answers 400 |
+| 138 | Handles c2n `/debug/tka` | Not served: c2n requests are answered (<doc:/documentation/ControlNative/ControlRequests>) but this debug path answers 400 |
 | 139 | Understands `NodeAttrEmitRuntimeMetrics` | Not applicable: no metrics upload |
 | 140 | `NodeAttrDisableUDPGRO`, `NodeAttrDisableUDPGSO` and the TUN offload attributes | Implemented for UDP (U6, <doc:/documentation/TunnelIO/UDPSocketDriver>); the TUN attributes do not apply |
 | 141 | Understands `NodeAttrNeverGSOEqualTail` | Implemented (U6) |

@@ -1,6 +1,8 @@
 // Copyright (c) Tailscale Inc & AUTHORS
 // SPDX-License-Identifier: BSD-3-Clause
 
+package import BART
+
 /// Simple, byte-ordered ruleset evaluation, matching Rust's BTreeFilter.
 /// Keeping rules beside their sorted names avoids hashing on packet checks.
 /// Updates retain value snapshots.
@@ -47,6 +49,19 @@ package struct MapFilter: Filter, FilterStorage, Sendable {
 
 	package mutating func clear() {
 		entries.removeAll()
+	}
+
+	/// Whether a rule with a destination has a source prefix that overlaps one of
+	/// `prefixes`.
+	package func admits(anyOf prefixes: [IPPrefix]) -> Bool {
+		entries.contains { entry in
+			entry.rules.contains { rule in
+				!rule.dst.isEmpty
+					&& rule.src.pfxs.contains { source in
+						prefixes.contains { source.contains($0.address) || $0.contains(source.address) }
+					}
+			}
+		}
 	}
 
 	/// Replace another evaluator's rules with this coherent control snapshot.

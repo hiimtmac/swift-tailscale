@@ -123,7 +123,13 @@ struct RegistrationTests {
 				response: RegisterResponse.decodeFixture(#"{"Error":"node is locked"}"#)
 			)
 		}
-		#expect(throws: RegistrationError.nodeKeyExpired) {
+		// A returned signature asks for a new key even without the expiry flag.
+		#expect(throws: RegistrationError.nodeKeyExpired(signature: [1, 2, 3])) {
+			try ControlRegistration.validate(
+				response: RegisterResponse.decodeFixture(#"{"NodeKeySignature":"AQID","MachineAuthorized":true}"#)
+			)
+		}
+		#expect(throws: RegistrationError.nodeKeyExpired(signature: nil)) {
 			try ControlRegistration.validate(
 				response: RegisterResponse.decodeFixture(#"{"NodeKeyExpired":true,"MachineAuthorized":true}"#)
 			)

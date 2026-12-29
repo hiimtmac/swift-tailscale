@@ -10,12 +10,14 @@ package enum ControlRegistration {
 		nodeKey: NodePublicKey,
 		networkLockKey: NetworkLockPublicKey,
 		authKey: String? = nil,
+		nodeKeySignature: [UInt8]? = nil,
 		followup: String? = nil
 	) -> RegisterRequest {
 		var request = RegisterRequest()
 		request.nodeKey = nodeKey
 		request.nlKey = networkLockKey
 		request.auth = authKey.map { RegisterAuth(authKey: $0) }
+		request.nodeKeySignature = nodeKeySignature.map { JSONBytes($0) }
 		request.followup = followup
 		request.hostinfo.hostname = configuration.hostname ?? ""
 		request.hostinfo.app = configuration.app
@@ -26,15 +28,18 @@ package enum ControlRegistration {
 	}
 
 	/// Classifies a registration response in Go's order (`direct.go` `doLogin`):
-	/// server error text rejects the registration, an expired node key needs a new
-	/// key, an auth URL needs interactive login, and otherwise registration
+	/// server error text rejects the registration, an expired node key or a returned
+	/// Tailnet Lock signature needs a new key, an auth URL needs interactive login, and otherwise registration
 	/// succeeded. Returns whether the machine is already approved; Go does not
 	/// treat `MachineAuthorized: false` without a URL as failure, but waits for an
 	/// administrator to approve the device while the map poll runs. Rust rejects
 	/// that case; reference difference CR4, described in the ControlNative AuthorizationOutcomes article.
 	package static func validate(response: RegisterResponse) throws(RegistrationError) -> Bool {
 		guard response.error.isEmpty else { throw .machineNotAuthorized(authURL: nil) }
-		guard !response.nodeKeyExpired else { throw .nodeKeyExpired }
+		if let signature = response.nodeKeySignature?.bytes, !signature.isEmpty {
+			throw .nodeKeyExpired(signature: signature)
+		}
+		guard !response.nodeKeyExpired else { throw .nodeKeyExpired(signature: nil) }
 		if !response.authUrl.isEmpty {
 			guard let url = URL(string: response.authUrl, encodingInvalidCharacters: false),
 				url.scheme != nil

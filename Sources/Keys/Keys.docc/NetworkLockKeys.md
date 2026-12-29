@@ -21,7 +21,7 @@ Go's `NLPrivate` accepts any 64 bytes, including all zeros or a public half that
 
 `withBytes(_:)` must present the combined 64 bytes, so it builds them in a small inline temporary for the duration of the call. Like every explicit export, that temporary is outside Crypto's erasure guarantee.
 
-There is no signing API. The reference's key layer has none. A future signing feature must decide what to do with an inconsistent imported pair, because the seed's own public key can differ from the Go public half this wrapper reports.
+`signature(for:)` signs a message with the seed; the `TailnetLock` module uses it to certify this node's own replacement keys. An imported pair whose public half does not match the seed throws, because the verifier would check the signature against the public half and reject it. Go signs with such a pair and produces a signature nobody can verify.
 
 ## Reference behavior
 
@@ -29,7 +29,7 @@ Difference **K1**. Swift follows Go's algorithm and representation because Go is
 
 - **Go** (tailscale v1.90.0, `types/key/nl.go`): Ed25519; 64-byte private export, seed then public key; any 64 bytes import; `nlpriv:` text has 128 hex digits; a 32-byte private encoding is rejected.
 - **Rust** (tailscale-rs v0.7.1): declares network-lock keys through the X25519 key-pair macro with a 32-byte private value, so `nlpriv:` has 64 digits.
-- **Followed:** Go, including acceptance of inconsistent seed and public halves. Bounded to network-lock key storage and text; no Tailnet Lock signing or verification is implemented.
+- **Followed:** Go, including acceptance of inconsistent seed and public halves. Bounded to network-lock key storage and text.
 
 The fixtures in `Tests/KeysTests/Fixtures/GoNetworkLock.swift` come from the pinned Go package and cover canonical, all-zero, repeated-byte and inconsistent representations. RFC 8032 vectors separately establish Ed25519 public-key derivation. `CryptoKeyTests` checks the imports, exports and public keys against them; `KeyTextTests` checks zero and inconsistent keys round-trip through text.
 

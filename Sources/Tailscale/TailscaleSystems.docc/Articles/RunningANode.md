@@ -98,9 +98,27 @@ The node's phases are idle, running, stopping and stopped. A node runs once: a s
 - `.interactiveRequired(url:)` is a successful result: show the URL, and the node keeps following the login. Every waiting caller receives that first outcome; later calls see the current one.
 - `.keyExpired` means the node's own key expired while it ran, judged on the local clock as Go's client does. The node keeps its control and relay connections, its network map and its name lookups, but its dataplane has no peers, so connections to the tailnet fail. A later network map with an extended key (an administrator extended it, or the user reauthenticated) restores the dataplane and moves the state back to `.authorized`, or to `.machineApprovalRequired` if the device is not approved. Restarting the node instead registers a new key, as described next. Observe it with `stateUpdates()`.
 - A rejected auth key throws `authKeyRejected` to current and later callers, stops the node, and remains its terminal failure; cleanup does not replace it with a generic `stopped`. Construct a new node to retry with a corrected key or no key.
+- A pre-signed auth key (`tskey-auth-…--TL…`, from `tailscale lock sign`) joins a tailnet that uses Tailnet Lock without a further signature. The node signs its own key with the signing material in the suffix and sends control only the part before it.
 - If control reports that the node key has expired, the node replaces it, as Go's client does: it keeps the machine and network-lock keys, generates a new node key, registers again naming the old key, and restarts its network services. Sockets opened before the restart fail with `restarted`; see [restarts](#Restarts). An identity loaded from a key file is saved back to that file; pass `onIdentityChange` to `TailscaleNode(configuration:identity:authKey:onIdentityChange:)` to persist an identity your application stores itself. If the new key is reported expired too, the node throws `nodeKeyExpired`.
 
 While control is unreachable, authorization stays pending: the node keeps retrying with a growing, jittered delay of at most 45 seconds and does not give up on its own. Any terminal failure, or a stop, reaches every waiting caller instead of leaving it suspended. Cancelling one `authorization()` call removes only that caller. Because the node is an actor, its queries and `shutdown()` keep working while `run()` is suspended.
+
+## Tailnet Lock
+
+A tailnet that uses Tailnet Lock trusts a device only when one of its signing keys has signed the device's node key. The node enforces this by itself: it leaves unsigned peers out of every query and connection. `NodeState.tailnetLock` is `nil` when the tailnet has no lock; otherwise it says what the node does:
+
+```swift
+for await state in await node.stateUpdates() {
+    guard let lock = state.tailnetLock else { continue }
+    if lock.isLockedOut { print("Another device must sign this node: tailscale lock sign") }
+    for peer in lock.droppedPeers { print("Ignoring \(peer.name): \(peer.reason)") }
+}
+```
+
+- `isEnforced` is false when control says the tailnet is locked but the node could not download the lock. Peers are then not verified.
+- `isLockedOut` means this node's own key is not signed. It still sees signed peers, but they ignore it.
+
+The node stores the lock beside its key file, in `<key file>.tailnet-lock`. If that file is damaged or readable by other users, the node stops with `tailnetLockUnreadable` instead of accepting unsigned peers. Fix its owner or mode, or delete it to accept the lock that control sends next. Keep the key file: deleting that loses the node's identity. If a change to the lock cannot be saved, `lastNetworkIssue` reports `tailnetLockNotSaved`; the node keeps enforcing the lock and saves again at the next network map, but a restart before then uses the last saved one. An identity your application stores itself has no such file, so the lock is downloaded again at each start.
 
 ## Rename or log out
 
@@ -169,7 +187,7 @@ Split-DNS routes apply as in Go: with an exit node that resolves names, only `Us
 
 ## Observe state
 
-`state` and `stateUpdates()` expose `NodeState`: the phase, the latest authorization outcome, `lastNetworkIssue` for a recoverable transport problem, and `failure` for the terminal error. Recoverable transport loss stays with the component that reconnects it and appears only as `lastNetworkIssue`; an unavailable optional IPv6 socket is reported the same way. Failing to bind the required IPv4 socket is terminal.
+`state` and `stateUpdates()` expose `NodeState`: the phase, the latest authorization outcome, `lastNetworkIssue` for a recoverable transport problem or an unsaved Tailnet Lock, and `failure` for the terminal error. Recoverable transport loss stays with the component that reconnects it and appears only as `lastNetworkIssue`; an unavailable optional IPv6 socket is reported the same way. Failing to bind the required IPv4 socket is terminal.
 
 ### Metrics
 
@@ -220,7 +238,7 @@ Node operations throw `NodeError`, an `Equatable` enumeration. Match its cases r
 
 | Area | Cases |
 | --- | --- |
-| Configuration and identity | `invalidConfiguration`, `identityRead`, `identityInsecure`, `identityWrite` |
+| Configuration and identity | `invalidConfiguration`, `identityRead`, `identityInsecure`, `identityWrite`, `tailnetLockUnreadable`, `tailnetLockNotSaved` |
 | Control | `authKeyRejected`, `nodeKeyExpired`, `controlUnavailable`, `invalidControlResponse`, `timedOut` |
 | Lifecycle | `alreadyStarted`, `stopped`, `restarted`, `cancelled`, `serviceEnded(_:)`, `serviceFailed(_:_:)`, `cleanup(primary:failures:)` |
 | Addresses and names | `invalidAddress`, `nameNotFound`, `nameResolutionFailed`, `unaddressable`, `wrongIPVersion` |

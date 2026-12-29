@@ -8,11 +8,13 @@ import ControlNative
 import Dataplane
 import DataplaneNative
 import Keys
+import Logging
 import Metrics
 import Netstack
 import NIOCore
 import NIOSSL
 import PlatformFoundation
+import TailnetLock
 import Transport
 import TransportNative
 import TunnelIO
@@ -23,12 +25,12 @@ extension TailscaleNode {
 		trustRoots: NIOSSLTrustRoots = .default,
 		controlAddress: SocketAddress? = nil
 	) async throws(NodeError) {
-		try await runReplacingRuntimes { identity, oldNodeKey in
+		try await runReplacingRuntimes { identity, expiredKey in
 			NodeRuntime(
 				configuration: configuration,
 				identity: identity,
 				authKey: authKey,
-				oldNodeKey: oldNodeKey,
+				expiredKey: expiredKey,
 				clock: clock,
 				trustRoots: trustRoots,
 				controlAddress: controlAddress,
@@ -40,11 +42,11 @@ extension TailscaleNode {
 	/// Runs one runtime after another: a node-key expiry or a logout ends the
 	/// current one and starts the next with a new identity.
 	func runReplacingRuntimes<Runtime: RunnableNodeServices>(
-		_ makeRuntime: (consuming NodeIdentity, _ oldNodeKey: NodePublicKey?) -> Runtime
+		_ makeRuntime: (consuming NodeIdentity, _ expiredKey: ExpiredNodeKey?) -> Runtime
 	) async throws(NodeError) {
-		var oldNodeKey: NodePublicKey?
+		var expiredKey: ExpiredNodeKey?
 		while true {
-			let runtime = try makeRuntime(copyIdentity(), oldNodeKey)
+			let runtime = try makeRuntime(copyIdentity(), expiredKey)
 			services = runtime
 			endRestart()
 			do {
@@ -70,16 +72,18 @@ extension TailscaleNode {
 				case .failed(let error): throw error
 				}
 				guard phase == .running, !Task.isCancelled else { return }
-				oldNodeKey = nil
+				expiredKey = nil
 				continue
 			}
-			guard await runtime.restartReason != nil, phase == .running, !Task.isCancelled else { return }
+			guard let reason = await runtime.restartReason, phase == .running, !Task.isCancelled else { return }
 			// Regenerate, as Go does; a replacement rejected before it ever
 			// registered ends the node (`NodeRuntime.mayRegenerate`).
 			let expired = try copyIdentity()
 			let replacement = expired.replacingNodeKey()
 			try await persist(replacement)
-			oldNodeKey = expired.nodeKey
+			var signature: [UInt8]?
+			if case .nodeKeyExpired(let returned) = reason { signature = returned }
+			expiredKey = ExpiredNodeKey(publicKey: expired.nodeKey, signature: signature)
 			identity = consume replacement
 		}
 	}
@@ -129,7 +133,11 @@ actor NodeRuntime<C: Clock<Duration>>: RunnableNodeServices {
 	private let unixTime: @Sendable () -> Duration
 	/// Go's backend `keyExpired`, judged on each delivered map.
 	private var selfKey = SelfKeyExpiry()
-	private let oldNodeKey: NodePublicKey?
+	private let expiredKey: ExpiredNodeKey?
+	/// Where the tailnet's lock is stored, beside the key file.
+	private let lockFile: String?
+	/// What control returned with the latest expiry of this runtime's node key.
+	private var returnedSignature: [UInt8]?
 	/// Why this runtime ended early so its owner can start a replacement.
 	private(set) var restartReason: NodeRestart?
 	private let restartSignal: AsyncStream<Void>
@@ -152,7 +160,7 @@ actor NodeRuntime<C: Clock<Duration>>: RunnableNodeServices {
 		configuration: NodeConfiguration,
 		identity: consuming NodeIdentity,
 		authKey: String?,
-		oldNodeKey: NodePublicKey? = nil,
+		expiredKey: ExpiredNodeKey? = nil,
 		clock: C,
 		trustRoots: NIOSSLTrustRoots,
 		controlAddress: SocketAddress?,
@@ -160,7 +168,8 @@ actor NodeRuntime<C: Clock<Duration>>: RunnableNodeServices {
 	) {
 		self.configuration = configuration
 		self.authKey = authKey
-		self.oldNodeKey = oldNodeKey
+		self.expiredKey = expiredKey
+		lockFile = identity.keyFile.map(NodeLock.path)
 		self.clock = clock
 		self.trustRoots = trustRoots
 		self.controlAddress = controlAddress
@@ -359,7 +368,7 @@ actor NodeRuntime<C: Clock<Duration>>: RunnableNodeServices {
 					} catch NodeError.nodeKeyExpired {
 						guard await self.mayRegenerate else { throw NodeError.nodeKeyExpired }
 						await node.beginRestart()
-						await self.restart(.nodeKeyExpired)
+						await self.restart(.nodeKeyExpired(signature: self.returnedSignature))
 						throw NodeKeyRegeneration()
 					}
 				}
@@ -476,20 +485,46 @@ actor NodeRuntime<C: Clock<Duration>>: RunnableNodeServices {
 
 	/// Go's `doLoginOrRegen` regenerates on every expiry and gives up only when
 	/// the replacement key is itself rejected before any successful login.
-	private var mayRegenerate: Bool { oldNodeKey == nil || registered }
+	private var mayRegenerate: Bool { expiredKey == nil || registered }
 
 	private func noteRegistered() { registered = true }
 
 	private func runControl(node: TailscaleNode) async throws(NodeError) {
 		let controlURL = configuration.registration.controlURL
+		let lockHead = try await node.lock.open(at: lockFile, for: keys.networkLockKeys.publicKey)
+		do {
+			try await control.updateTailnetLockHead(lockHead)
+		} catch {
+			throw .service(error, in: .control)
+		}
+		let registration: LockRegistration
+		do {
+			registration = try LockRegistration(
+				authKey: authKey,
+				nodeKey: keys.nodeKeys.publicKey,
+				networkLockKey: keys.networkLockKeys.privateKey,
+				expiredSignature: expiredKey?.signature
+			)
+		} catch {
+			// The auth key carries a signature that is not a credential.
+			await node.rejectAuthorization()
+			throw .authKeyRejected
+		}
+		if let failure = registration.resigningFailure {
+			Logger.current.warning(
+				"Tailnet Lock could not sign the new node key; peers may refuse this node",
+				metadata: ["failure": "\(failure)"]
+			)
+		}
 		do {
 			try await control.run(
 				to: controlAddress,
 				configuration: configuration.registration,
 				machineKey: keys.machineKeys.privateKey,
 				networkLockKey: keys.networkLockKeys.publicKey,
-				authKey: authKey,
-				oldNodeKey: oldNodeKey,
+				authKey: registration.authKey,
+				oldNodeKey: expiredKey?.publicKey,
+				nodeKeySignature: registration.nodeKeySignature,
 				trustRoots: trustRoots,
 				proxies: configuration.proxyConfiguration,
 				clock: clock,
@@ -515,6 +550,7 @@ actor NodeRuntime<C: Clock<Duration>>: RunnableNodeServices {
 				onUpdate: { update in await self.apply(update, node: node) }
 			)
 		} catch {
+			if case .registration(.nodeKeyExpired(let signature)) = error { returnedSignature = signature }
 			throw .control(error)
 		}
 	}
@@ -527,8 +563,36 @@ actor NodeRuntime<C: Clock<Duration>>: RunnableNodeServices {
 		return router
 	}
 
+	/// Go's `tkaSyncIfNeeded` and `tkaFilterNetmapLocked`: every map passes the lock
+	/// before anything else in this node sees its peers.
+	private func applyLock(
+		to update: ControlLifecycleUpdate,
+		node: TailscaleNode
+	) async -> ControlLifecycleUpdate {
+		let result = await node.lock.apply(
+			update.snapshot,
+			control: LockControlClient(nodeKey: keys.nodeKeys.publicKey) { [control] path, body throws(LockSyncError) in
+				do throws(RegistrationError) {
+					return try await control.requestTailnetLock(path: path, body: body)
+				} catch {
+					throw error == .cancelled ? .cancelled : .unavailable
+				}
+			},
+			now: Int64(unixTime().components.seconds)
+		)
+		if let issue = result.issue { await node.recordNetworkIssue(issue) }
+		do {
+			try await control.updateTailnetLockHead(result.head)
+		} catch {
+			// The session closed; the next map request carries the head.
+			Logger.current.debug("Tailnet Lock head was not sent", metadata: ["failure": "\(error)"])
+		}
+		await node.tailnetLockChanged(result.status)
+		return update.replacing(snapshot: result.snapshot)
+	}
+
 	private func apply(
-		_ update: ControlLifecycleUpdate,
+		_ received: ControlLifecycleUpdate,
 		node: TailscaleNode
 	) async -> Bool {
 		guard !Task.isCancelled else { return false }
@@ -536,7 +600,8 @@ actor NodeRuntime<C: Clock<Duration>>: RunnableNodeServices {
 		// about every minute. Re-applying it re-sorted and re-upserted every
 		// peer, rebuilt routes and the public node's indexes. The session already
 		// re-armed its watchdog and applied any dial plan it carried.
-		guard !update.response.keepAlive || update.replacesPrevious else { return true }
+		guard !received.response.keepAlive || received.replacesPrevious else { return true }
+		let update = await applyLock(to: received, node: node)
 		// Go's NeedsLogin while the node's own key is expired: an empty dataplane,
 		// with the control and relay connections and the network map kept.
 		let (visible, dataplane, change) = selfKey.apply(update, unixTime: unixTime())

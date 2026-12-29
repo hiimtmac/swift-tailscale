@@ -61,6 +61,10 @@ jobs:
           package-path: swift-tailscale
       - run: make build test
         working-directory: swift-tailscale
+      - name: Build for watchOS devices
+        if: matrix.runner == 'xcode-27'
+        run: make build-watchos
+        working-directory: swift-tailscale
 
   lint:
     name: Lint

@@ -14,7 +14,8 @@ each scenario's prerequisites. Scenarios are defined in scenarios_peers.py
 scenarios_host.py (privileged, host-network, public or credentialed runs),
 scenarios_dns.py and scenarios_portmap.py (split DNS and port mapping, on the
 host scenarios' namespace helpers) and
-scenarios_services.py (Tailscale Services on Go's testcontrol).
+scenarios_services.py and scenarios_lock.py (Tailscale Services and Tailnet Lock
+on Go's testcontrol).
 A package that depends on this one registers its own scenarios by listing their
 module files in SWIFT_TAILSCALE_INTEROP_SCENARIOS (separated by the platform's
 path separator); its Makefile's `make interop` sets it.
@@ -35,6 +36,7 @@ import scenarios_dns  # noqa: E402,F401
 import scenarios_portmap  # noqa: E402,F401
 import scenarios_peers  # noqa: E402,F401
 import scenarios_tailnet  # noqa: E402,F401
+import scenarios_lock  # noqa: E402,F401
 import scenarios_services  # noqa: E402,F401
 
 

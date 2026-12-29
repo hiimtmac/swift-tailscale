@@ -16,6 +16,7 @@ extension ControlLifecycle {
 		networkLockKey: NetworkLockPublicKey,
 		authKey: String? = nil,
 		oldNodeKey: NodePublicKey? = nil,
+		nodeKeySignature: [UInt8]? = nil,
 		trustRoots: NIOSSLTrustRoots = .default,
 		proxies: ProxyConfiguration? = nil,
 		clock: C,
@@ -37,7 +38,8 @@ extension ControlLifecycle {
 			configuration: configuration,
 			nodeKey: request.nodeKey,
 			networkLockKey: networkLockKey,
-			authKey: authKey
+			authKey: authKey,
+			nodeKeySignature: nodeKeySignature
 		)
 		// Set after a node-key regeneration, so control links the new key to this node.
 		request.oldNodeKey = oldNodeKey

@@ -15,7 +15,7 @@ actor FakeNodeRuntime: RunnableNodeServices {
 	nonisolated let control = ControlLifecycle(request: MapRequest(), retryDelay: { _ in .zero })
 	nonisolated let session: FakeControlSession
 	let nodeKey: NodePublicKey
-	let oldNodeKey: NodePublicKey?
+	let expiredKey: ExpiredNodeKey?
 	private let teardown: NodeShutdownGate
 	private(set) var restartReason: NodeRestart?
 	private let restarts: (stream: AsyncStream<Void>, continuation: AsyncStream<Void>.Continuation) =
@@ -25,12 +25,12 @@ actor FakeNodeRuntime: RunnableNodeServices {
 
 	init(
 		identity: borrowing NodeIdentity,
-		oldNodeKey: NodePublicKey?,
+		expiredKey: ExpiredNodeKey?,
 		session: FakeControlSession,
 		teardown: NodeShutdownGate
 	) {
 		nodeKey = identity.nodeKey
-		self.oldNodeKey = oldNodeKey
+		self.expiredKey = expiredKey
 		self.session = session
 		self.teardown = teardown
 	}

@@ -1,12 +1,15 @@
 // Copyright (c) Tailscale Inc & AUTHORS
 // SPDX-License-Identifier: BSD-3-Clause
 
+import Compatibility
+
 extension ControlTimestamp {
 	/// The instant as time since the Unix epoch, or nil for Go's zero `time.Time`,
 	/// which marks a key that never expires. A fraction keeps nine digits, as
 	/// Go's RFC 3339 parser does; an offset converts the instant to UTC.
 	package var unixTime: Duration? {
-		let bytes = text.utf8Span.span
+		let utf8 = ContiguousUTF8(text)
+		let bytes = utf8.utf8Span.span
 		// `init(_:)` validated the layout: YYYY-MM-DDTHH:MM:SS, a fraction, then Z or ±HH:MM.
 		guard bytes.count >= 20 else { return nil }
 		func number(_ range: Range<Int>) -> Int64 {

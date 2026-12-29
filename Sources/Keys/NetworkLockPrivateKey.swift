@@ -75,6 +75,19 @@ package struct NetworkLockPrivateKey: ~Copyable, Sendable, Equatable, PairedPriv
 		return try body(bytes.span)
 	}
 
+	/// Signs with the seed. Go signs an inconsistent pair with a signature that
+	/// nobody can verify; this refuses to.
+	package func signature(for message: [UInt8]) throws(KeyImportError) -> [UInt8] {
+		guard storage.publicKey.rawRepresentation.elementsEqual((0..<32).map { publicKey.bytes[$0] }) else {
+			throw .invalidKeyMaterial
+		}
+		do {
+			return try Array(storage.signature(for: message))
+		} catch {
+			throw .invalidKeyMaterial
+		}
+	}
+
 	package func clone() -> Self {
 		Self(storage: storage, publicKey: publicKey)
 	}

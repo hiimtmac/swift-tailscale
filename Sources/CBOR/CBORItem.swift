@@ -1,14 +1,37 @@
 // Copyright (c) Tailscale Inc & AUTHORS
 // SPDX-License-Identifier: BSD-3-Clause
 
-/// One well-formed CBOR data item (RFC 8949), parsed with the limits of the
-/// `fxamacker/cbor` v2.9.3 decoder that Go Tailcat uses: at most 32 nested
-/// arrays, maps and directly nested tags (a tag's first head does not count),
-/// 131072 array elements or map pairs, no
-/// trailing bytes, and RFC well-formedness for simple values and indefinite
-/// strings. Text bytes are kept unvalidated because Go checks UTF-8 only when it
-/// decodes a text string into a typed field, never when it skips one.
-indirect enum CBORItem {
+/// What a message format accepts beyond RFC 8949 well-formedness. Callers state
+/// every limit, because Go configures its decoder differently for each format.
+package struct CBORDecodingOptions: Sendable {
+	/// Nested arrays, maps and directly nested tags; a tag's first head does not count.
+	package var maximumNesting: Int
+	package var maximumArrayElements: Int
+	package var maximumMapPairs: Int
+	package var allowsTags: Bool
+	package var allowsIndefiniteLengths: Bool
+
+	package init(
+		maximumNesting: Int,
+		maximumArrayElements: Int,
+		maximumMapPairs: Int,
+		allowsTags: Bool,
+		allowsIndefiniteLengths: Bool
+	) {
+		self.maximumNesting = maximumNesting
+		self.maximumArrayElements = maximumArrayElements
+		self.maximumMapPairs = maximumMapPairs
+		self.allowsTags = allowsTags
+		self.allowsIndefiniteLengths = allowsIndefiniteLengths
+	}
+}
+
+/// One well-formed CBOR data item (RFC 8949), parsed as `fxamacker/cbor` v2.9.3
+/// does: no trailing bytes, and RFC well-formedness for simple values and
+/// indefinite strings. Text bytes are kept unvalidated because Go checks UTF-8
+/// only when it decodes a text string into a typed field, never when it skips
+/// one. Converting items to fields belongs to each message format.
+package indirect enum CBORItem {
 	case unsigned(UInt64)
 	/// The negative integer `-1 - value`.
 	case negative(UInt64)
@@ -21,18 +44,28 @@ indirect enum CBORItem {
 	case boolean(Bool)
 	case null
 	case undefined
-	/// Any half, single or double precision float; no Tailcat field accepts one.
+	/// Any half, single or double precision float; no message field accepts one.
 	case float
 
-	static let maximumNesting = 32
-	static let maximumElements = 131_072
-
 	/// Parse exactly one item occupying all of `bytes`.
-	init(decoding bytes: Span<UInt8>) throws(CBORError) {
-		var reader = CBORReader(bytes: bytes)
+	package init(
+		decoding bytes: Span<UInt8>,
+		options: CBORDecodingOptions
+	) throws(CBORError) {
+		var reader = CBORReader(bytes: bytes, options: options)
 		self = try reader.item(depth: 0)
 		guard reader.offset == bytes.count else {
 			throw .trailingBytes
+		}
+	}
+
+	/// Whether Go decodes the item as its nil: CBOR null or undefined.
+	package var isNull: Bool {
+		switch self {
+		case .null, .undefined:
+			true
+		default:
+			false
 		}
 	}
 }
@@ -43,15 +76,22 @@ package enum CBORError: Error, Sendable, Equatable {
 	case malformed
 	case nestingTooDeep
 	case tooManyElements
+	case tagForbidden
+	case indefiniteLengthForbidden
 }
 
 private struct CBORReader: ~Escapable {
 	let bytes: Span<UInt8>
+	let options: CBORDecodingOptions
 	var offset = 0
 
 	@_lifetime(copy bytes)
-	init(bytes: Span<UInt8>) {
+	init(
+		bytes: Span<UInt8>,
+		options: CBORDecodingOptions
+	) {
 		self.bytes = bytes
+		self.options = options
 	}
 
 	mutating func byte() throws(CBORError) -> UInt8 {
@@ -93,6 +133,9 @@ private struct CBORReader: ~Escapable {
 		// RFC 8949 §3: major type in the top 3 bits, additional information in the low 5.
 		let major = initial >> 5
 		let info = initial & 0x1f
+		if info == 31, (2...5).contains(major), !options.allowsIndefiniteLengths {
+			throw .indefiniteLengthForbidden
+		}
 		switch major {
 		case 0:
 			return try .unsigned(argument(info))
@@ -107,14 +150,15 @@ private struct CBORReader: ~Escapable {
 			}
 			return major == 2 ? .bytes(content) : .text(content)
 		case 4, 5:
-			guard depth < CBORItem.maximumNesting else {
+			guard depth < options.maximumNesting else {
 				throw .nestingTooDeep
 			}
+			let maximum = major == 4 ? options.maximumArrayElements : options.maximumMapPairs
 			let count: UInt64? = info == 31 ? nil : try argument(info)
 			if let count {
 				// Every item occupies at least one byte, so a count beyond the
 				// remaining input is truncated rather than worth allocating.
-				guard count <= UInt64(CBORItem.maximumElements) else {
+				guard count <= UInt64(maximum) else {
 					throw .tooManyElements
 				}
 				guard (major == 4 ? count : count * 2) <= UInt64(bytes.count - offset) else {
@@ -123,18 +167,21 @@ private struct CBORReader: ~Escapable {
 			}
 			if major == 4 {
 				var elements: [CBORItem] = []
-				while try !finished(count: count, have: elements.count) {
+				while try !finished(count: count, have: elements.count, maximum: maximum) {
 					try elements.append(item(depth: depth + 1))
 				}
 				return .array(elements)
 			}
 			var pairs: [(key: CBORItem, value: CBORItem)] = []
-			while try !finished(count: count, have: pairs.count) {
+			while try !finished(count: count, have: pairs.count, maximum: maximum) {
 				let key = try item(depth: depth + 1)
 				try pairs.append((key, item(depth: depth + 1)))
 			}
 			return .map(pairs)
 		case 6:
+			guard options.allowsTags else {
+				throw .tagForbidden
+			}
 			guard info != 31 else {
 				throw .malformed
 			}
@@ -149,7 +196,7 @@ private struct CBORReader: ~Escapable {
 				}
 				try numbers.append(argument(nested))
 				depth += 1
-				guard depth <= CBORItem.maximumNesting else {
+				guard depth <= options.maximumNesting else {
 					throw .nestingTooDeep
 				}
 			}
@@ -165,7 +212,11 @@ private struct CBORReader: ~Escapable {
 
 	/// For a definite count, whether all elements are read; for an indefinite
 	/// container, consumes and reports its break byte.
-	mutating func finished(count: UInt64?, have: Int) throws(CBORError) -> Bool {
+	mutating func finished(
+		count: UInt64?,
+		have: Int,
+		maximum: Int
+	) throws(CBORError) -> Bool {
 		if let count {
 			return UInt64(have) == count
 		}
@@ -173,7 +224,7 @@ private struct CBORReader: ~Escapable {
 			throw .truncated
 		}
 		guard bytes[offset] == 0xff else {
-			guard have < CBORItem.maximumElements else {
+			guard have < maximum else {
 				throw .tooManyElements
 			}
 			return false

@@ -1,6 +1,7 @@
 // Copyright (c) Tailscale Inc & AUTHORS
 // SPDX-License-Identifier: BSD-3-Clause
 
+import Compatibility
 package import Serialization
 package import SerializationJSON
 import PlatformFoundation
@@ -21,7 +22,8 @@ package struct ControlTimestamp: ControlScalar, Sendable, Equatable {
 		// Foundation's ISO8601 parser normalizes overflowing date/time components.
 		// Go rejects them. Check the RFC3339 calendar fields before asking Foundation
 		// to validate the fraction and time-zone syntax.
-		let bytes = text.utf8Span.span
+		let utf8 = ContiguousUTF8(text)
+		let bytes = utf8.utf8Span.span
 		// YYYY-MM-DDTHH:MM:SS: '-' (45) at 4 and 7, 'T' (84) at 10, ':' (58) at 13 and 16.
 		guard bytes.count >= 20, bytes[4] == 45, bytes[7] == 45, bytes[10] == 84,
 			bytes[13] == 58, bytes[16] == 58,

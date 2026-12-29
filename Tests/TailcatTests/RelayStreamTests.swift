@@ -5,6 +5,7 @@
 // TestHalfClose, TestAllowClient, TestDisconnectClient, TestPeerKey) over an
 // in-process relay; scripts/interop/live.py run tailcat covers the Go peers.
 
+import CBOR
 import Keys
 import TailcatTestSupport
 import Tailscale

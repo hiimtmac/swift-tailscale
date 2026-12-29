@@ -1,13 +1,17 @@
 // Copyright (c) Tailscale Inc & AUTHORS
 // SPDX-License-Identifier: BSD-3-Clause
 
-/// Writes the canonical, definite-length CBOR that `fxamacker/cbor` produces
-/// for Tailcat's wire structs: shortest-form arguments, byte strings for keys
-/// and text strings for names, with fields in declaration order.
-struct CBOREncoder {
-	private(set) var bytes: [UInt8] = []
+/// Writes the canonical, definite-length CBOR that `fxamacker/cbor` produces:
+/// shortest-form arguments. The caller chooses the order of map keys.
+package struct CBOREncoder {
+	package private(set) var bytes: [UInt8] = []
 
-	mutating func head(major: UInt8, _ argument: UInt64) {
+	package init() {}
+
+	package mutating func head(
+		major: UInt8,
+		_ argument: UInt64
+	) {
 		let type = major << 5
 		switch argument {
 		case 0..<24:
@@ -26,15 +30,15 @@ struct CBOREncoder {
 		}
 	}
 
-	mutating func map(count: Int) {
+	package mutating func map(count: Int) {
 		head(major: 5, UInt64(count))
 	}
 
-	mutating func array(count: Int) {
+	package mutating func array(count: Int) {
 		head(major: 4, UInt64(count))
 	}
 
-	mutating func integer(_ value: Int64) {
+	package mutating func integer(_ value: Int64) {
 		if value >= 0 {
 			head(major: 0, UInt64(value))
 		} else {
@@ -42,20 +46,30 @@ struct CBOREncoder {
 		}
 	}
 
-	mutating func text(_ value: String) {
+	package mutating func text(_ value: String) {
 		head(major: 3, UInt64(value.utf8.count))
 		bytes += value.utf8
 	}
 
-	mutating func bytes(_ value: Span<UInt8>) {
+	package mutating func bytes(_ value: Span<UInt8>) {
 		head(major: 2, UInt64(value.count))
 		for index in value.indices {
 			bytes.append(value[index])
 		}
 	}
 
-	mutating func boolean(_ value: Bool) {
+	package mutating func boolean(_ value: Bool) {
 		// RFC 8949 simple values 21 (true) and 20 (false).
 		bytes.append(value ? 0xf5 : 0xf4)
+	}
+
+	package mutating func null() {
+		// RFC 8949 simple value 22.
+		bytes.append(0xf6)
+	}
+
+	/// Appends items that another encoder wrote.
+	package mutating func append(_ encoded: CBOREncoder) {
+		bytes += encoded.bytes
 	}
 }

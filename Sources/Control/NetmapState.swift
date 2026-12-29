@@ -24,6 +24,7 @@ package struct NetmapState {
 		if let node = response.node { snapshot.node = node }
 		if let derp = response.derpMap { merge(derp) }
 		if let dns = response.dnsConfig { snapshot.dnsConfig = dns }
+		if let lock = response.tkaInfo { snapshot.tailnetLock = lock }
 		// Go v1.104.7 control/controlclient/map.go keeps the last nonempty domain.
 		if !response.domain.isEmpty { snapshot.domain = response.domain }
 		if let peers = response.peers, !peers.isEmpty {

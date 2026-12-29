@@ -1,6 +1,7 @@
 // Copyright (c) Tailscale Inc & AUTHORS
 // SPDX-License-Identifier: BSD-3-Clause
 
+import Compatibility
 import JSONSupport
 package import Serialization
 package import SerializationJSON
@@ -16,7 +17,7 @@ package struct RawJSON: ControlValue, Sendable, Equatable {
 	}
 
 	package init(_ text: String) throws(ControlJSONError) {
-		self = try ControlJSON.decode(Self.self, from: text.utf8Span.span)
+		self = try ControlJSON.decode(Self.self, from: ContiguousUTF8(text).utf8Span.span)
 	}
 
 	package static func decode<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(

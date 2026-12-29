@@ -104,9 +104,29 @@ struct NodeLogoutTests {
 				try await fixture.node.logout()
 				let second = await fixture.runtimes.waitFor(2)
 				await second.waitUntilConnected()
-				#expect(second.oldNodeKey == nil)
+				#expect(second.expiredKey == nil)
 				#expect(try await fixture.identity().node == second.nodeKey.description)
 				#expect(try await fixture.node.authorization() == .authorized)
+				await fixture.node.shutdown()
+				try await group.waitForAll()
+			}
+		}
+	}
+
+	@Test("An expired key's Tailnet Lock signature reaches the runtime that replaces it")
+	func expirySignature() async throws {
+		try await withFixture { fixture in
+			await fixture.teardown.open()
+			try await withThrowingTaskGroup(of: Void.self) { group in
+				group.addTask { try await fixture.run() }
+				let first = await fixture.runtimes.waitFor(1)
+				await first.waitUntilConnected()
+				await first.restart(.nodeKeyExpired(signature: [1, 2, 3]))
+				let second = await fixture.runtimes.waitFor(2)
+				#expect(second.expiredKey?.publicKey == first.nodeKey)
+				#expect(second.expiredKey?.signature == [1, 2, 3])
+				#expect(second.nodeKey != first.nodeKey)
+				await second.waitUntilConnected()
 				await fixture.node.shutdown()
 				try await group.waitForAll()
 			}
@@ -219,10 +239,10 @@ extension TailscaleNode {
 		_ teardown: NodeShutdownGate
 	) async throws(NodeError) {
 		try await withRecording(runtimes) { created throws(NodeError) in
-			try await self.runReplacingRuntimes { identity, oldNodeKey in
+			try await self.runReplacingRuntimes { identity, expiredKey in
 				let runtime = FakeNodeRuntime(
 					identity: identity,
-					oldNodeKey: oldNodeKey,
+					expiredKey: expiredKey,
 					session: session,
 					teardown: teardown
 				)

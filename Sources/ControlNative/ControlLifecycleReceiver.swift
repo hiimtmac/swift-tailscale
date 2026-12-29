@@ -33,7 +33,7 @@ actor ControlLifecycleReceiver {
 	private var scheduled: (generation: UInt64, at: Duration)?
 	private var expiryWake: AsyncStream<Void>.Continuation?
 	private var delivering = false
-	private var waiting: [CheckedContinuation<Void, Never>] = []
+	private(set) var waiting: [CheckedContinuation<Void, Never>] = []
 
 	init(
 		expiry: PeerExpiry = PeerExpiry(),

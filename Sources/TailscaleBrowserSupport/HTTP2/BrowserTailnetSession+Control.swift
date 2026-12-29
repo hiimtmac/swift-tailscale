@@ -18,7 +18,8 @@ extension BrowserTailnetSession {
 						endpoint: controlEndpoint,
 						authKey: "",
 						registration: configuration.registration,
-						homeRegion: homeRegion
+						homeRegion: homeRegion,
+						lock: lock
 					)
 					let map = try await control!.nextSnapshot()
 					try await apply(map, replacement: true)

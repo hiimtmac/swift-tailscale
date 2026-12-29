@@ -1,6 +1,7 @@
 // Copyright (c) Tailscale Inc & AUTHORS
 // SPDX-License-Identifier: BSD-3-Clause
 
+import Compatibility
 import Control
 import Dataplane
 import DERP
@@ -10,6 +11,8 @@ import Serialization
 import SerializationJSON
 import NIOCore
 import Noise
+import PlatformFoundation
+import TailnetLock
 import Transport
 
 // Control uses direct Fetch/WSS to the configured server's origin.
@@ -34,6 +37,7 @@ final class BrowserControlSession {
 	private let connection: BrowserControlConnection<BrowserClock>
 	private let nodeKey: NodePublicKey
 	private let authority: String
+	private let lock: BrowserTailnetLock
 	/// The non-streaming OmitPeers request that published Hostinfo and the home
 	/// relay at enrollment; ``announce(home:)`` resends it with another home.
 	private var announcement: MapRequest
@@ -52,12 +56,14 @@ final class BrowserControlSession {
 		connection: consuming BrowserControlConnection<BrowserClock>,
 		nodeKey: NodePublicKey,
 		authority: String,
+		lock: BrowserTailnetLock,
 		announcement: MapRequest
 	) {
 		self.socket = socket
 		self.connection = consume connection
 		self.nodeKey = nodeKey
 		self.authority = authority
+		self.lock = lock
 		self.announcement = announcement
 	}
 
@@ -66,15 +72,17 @@ final class BrowserControlSession {
 		endpoint: BrowserControlEndpoint,
 		authKey: String,
 		registration: RegistrationConfiguration,
-		homeRegion: Int
+		homeRegion: Int,
+		lock: BrowserTailnetLock
 	) async throws(BrowserClientError) -> BrowserControlSession {
 		// Transport and handshake failures mean the server is unreachable; only
 		// registration answers distinguish login and rejected credentials.
 		var failure = BrowserClientError.controlUnreachable
 		do {
 			let json = try await BrowserCoreHost.transport.fetchText(endpoint.keyURL)
-			try GoJSONSyntax.validatePunctuation(json.utf8Span.span)
-			let response = try JSONDeserializer().deserialize(BrowserControlKey.self, from: json.utf8Span)
+			let utf8 = ContiguousUTF8(json)
+			try GoJSONSyntax.validatePunctuation(utf8.utf8Span.span)
+			let response = try JSONDeserializer().deserialize(BrowserControlKey.self, from: utf8.utf8Span)
 			let handshake = try ControlNoiseHandshake(
 				machineKey: identity.machineKeys.privateKey,
 				controlKey: MachinePublicKey(text: response.publicKey),
@@ -93,11 +101,24 @@ final class BrowserControlSession {
 			let nodeKey = identity.nodeKeys.publicKey
 			var announcement = MapRequest()
 			do {
+				let signed: LockRegistration
+				do {
+					signed = try LockRegistration(
+						authKey: authKey.isEmpty ? nil : authKey,
+						nodeKey: nodeKey,
+						networkLockKey: identity.networkLockKeys.privateKey
+					)
+				} catch {
+					// The auth key carries a signature that is not a credential.
+					failure = .authenticationRejected
+					throw error
+				}
 				var request = ControlRegistration.request(
 					configuration: registration,
 					nodeKey: nodeKey,
 					networkLockKey: identity.networkLockKeys.publicKey,
-					authKey: authKey.isEmpty ? nil : authKey
+					authKey: signed.authKey,
+					nodeKeySignature: signed.nodeKeySignature
 				)
 				try await connection.request(
 					authority: endpoint.authority,
@@ -128,6 +149,7 @@ final class BrowserControlSession {
 				map.keepAlive = false
 				map.omitPeers = true
 				map.hostInfo = request.hostinfo
+				map.tkaHead = lock.head
 				map.setDERP(preferred: homeRegion, latencies: nil)
 				// Go v1.104.5 tailcfg.MapRequest: Stream is read-only at
 				// capability >= 68. Publish Hostinfo/PreferredDERP separately,
@@ -157,6 +179,7 @@ final class BrowserControlSession {
 				connection: connection,
 				nodeKey: nodeKey,
 				authority: endpoint.authority,
+				lock: lock,
 				announcement: announcement
 			)
 		} catch { throw Task.isCancelled ? .cancelled : failure }
@@ -168,19 +191,59 @@ final class BrowserControlSession {
 	/// connection then has a single reader.
 	func announce(home: Int) async throws(BrowserHostFailure) {
 		announcement.setDERP(preferred: home, latencies: nil)
+		try await sendAnnouncement()
+	}
+
+	private func sendAnnouncement() async throws(BrowserHostFailure) {
 		let body: [UInt8]
 		do {
 			body = try ControlJSON.encode(announcement)
 		} catch {
 			throw BrowserHostFailure(message: "Relay announcement encoding")
 		}
-		let status = try await connection.exchangeAuxiliary(
+		let (status, _) = try await connection.exchangeAuxiliary(
 			authority: authority,
 			path: "/machine/map",
 			nodeKey: nodeKey.description,
 			body: body
 		)
 		try requireBrowser(status == 200, "Relay announcement HTTP status")
+	}
+
+	/// Applies the tailnet's lock to a new map. Its requests use the connection's
+	/// auxiliary stream, so only the map reader may call this.
+	private func applyLock(to snapshot: NetmapSnapshot) async -> NetmapSnapshot {
+		let client = LockControlClient(nodeKey: nodeKey) { path, body throws(LockSyncError) in
+			try await self.requestTailnetLock(path: path, body: body)
+		}
+		let applied = await lock.apply(to: snapshot, control: client, now: Int64(Date.now.timeIntervalSince1970))
+		if announcement.tkaHead != lock.head {
+			announcement.tkaHead = lock.head
+			// The next connection reports the head again, so a failure loses nothing.
+			do { try await sendAnnouncement() } catch {
+				BrowserCoreHost.provider.diagnose("Tailnet Lock head was not reported")
+			}
+		}
+		return applied
+	}
+
+	private func requestTailnetLock(
+		path: String,
+		body: [UInt8]
+	) async throws(LockSyncError) -> [UInt8] {
+		do {
+			let (status, response) = try await connection.exchangeAuxiliary(
+				authority: authority,
+				path: path,
+				nodeKey: nodeKey.description,
+				body: body,
+				method: "GET"
+			)
+			try requireBrowser(status == 200, "Tailnet Lock HTTP status")
+			return Array(response.readableBytesView)
+		} catch {
+			throw Task.isCancelled ? .cancelled : .unavailable
+		}
 	}
 
 	func stop() {
@@ -214,7 +277,7 @@ final class BrowserControlSession {
 						"Map identity or address mismatch"
 					)
 					receivedSnapshot = true
-					return state.snapshot
+					return await applyLock(to: state.snapshot)
 				}
 				pending.discardReadBytes()
 				if ended { try decoder.finish(); throw BrowserChannelError.closed }

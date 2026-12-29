@@ -20,6 +20,9 @@ package struct NetmapSnapshot: Sendable {
 	/// The latest DNS configuration control sent, replaced whole as Go's
 	/// `lastDNSConfig` is; MagicDNS indexes its extra records.
 	package internal(set) var dnsConfig: DNSConfig? = nil
+	/// Control's latest word on Tailnet Lock: its head, or that the lock is off.
+	/// nil until this session reports one.
+	package internal(set) var tailnetLock: TKAInfo? = nil
 
 	package init(
 		node: Node? = nil,

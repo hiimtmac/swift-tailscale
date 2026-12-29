@@ -42,6 +42,8 @@ public actor TailscaleNode {
 	/// The running runtime, replaced when it restarts after a logout or key expiry.
 	var services: any NodeServices?
 	var certificateDNS: DNSConfig?
+	/// The tailnet's lock, kept across runtime restarts.
+	let lock = NodeLock()
 	var stack: UserspaceStack?
 	/// The Tailscale Services this node's listeners host, across restarts.
 	var serviceHosting = ServiceHosting()
@@ -364,6 +366,12 @@ public actor TailscaleNode {
 		// NodeUpdates publishes the latest value: a repeated issue is not a change.
 		guard state.lastNetworkIssue != error else { return }
 		state.lastNetworkIssue = error
+		stateChanged()
+	}
+
+	func tailnetLockChanged(_ status: TailnetLockStatus?) {
+		guard state.tailnetLock != status else { return }
+		state.tailnetLock = status
 		stateChanged()
 	}
 

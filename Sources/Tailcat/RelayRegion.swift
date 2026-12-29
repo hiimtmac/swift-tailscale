@@ -1,6 +1,8 @@
 // Copyright (c) Tailscale Inc & AUTHORS
 // SPDX-License-Identifier: BSD-3-Clause
 
+import CBOR
+
 /// A DERP relay region that a Tailcat server listens through and its address
 /// embeds: the subset of Go's `tailcfg.DERPRegion` that Tailcat addresses carry.
 /// Values stay exactly as written (IP text, port integers) so addresses round

@@ -1,6 +1,8 @@
 // Copyright (c) Tailscale Inc & AUTHORS
 // SPDX-License-Identifier: BSD-3-Clause
 
+import Compatibility
+
 /// Rust string identity and ordering use UTF-8 bytes. Swift String's canonical
 /// equivalence would merge distinct capability names and ruleset keys.
 struct FilterString: Hashable, Comparable, Sendable {
@@ -16,8 +18,10 @@ struct FilterString: Hashable, Comparable, Sendable {
 	) -> Bool {
 		// Borrow contiguous bytes instead of advancing String UTF-8 indices.
 		// Exact spelling remains significant.
-		let left = lhs.value.utf8Span.span
-		let right = rhs.value.utf8Span.span
+		let leftUTF8 = ContiguousUTF8(lhs.value)
+		let left = leftUTF8.utf8Span.span
+		let rightUTF8 = ContiguousUTF8(rhs.value)
+		let right = rightUTF8.utf8Span.span
 		guard left.count == right.count else { return false }
 		for index in left.indices where left[index] != right[index] { return false }
 		return true
@@ -32,7 +36,8 @@ struct FilterString: Hashable, Comparable, Sendable {
 
 	func hash(into hasher: inout Hasher) {
 		// Hash bounded words without normalization or a temporary byte array.
-		let bytes = value.utf8Span.span
+		let utf8 = ContiguousUTF8(value)
+		let bytes = utf8.utf8Span.span
 		hasher.combine(bytes.count)
 		var offset = 0
 		while bytes.count - offset >= 8 {

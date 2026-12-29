@@ -1,6 +1,8 @@
 // Copyright (c) Tailscale Inc & AUTHORS
 // SPDX-License-Identifier: BSD-3-Clause
 
+import Compatibility
+
 /// Shared ASCII codec. Byte lengths, prefix precedence, and hex acceptance follow Go.
 enum KeyText {
 	static func parse<let count: Int>(
@@ -8,7 +10,7 @@ enum KeyText {
 		prefix: String,
 		alternatePrefix: String? = nil
 	) throws(KeyParseError) -> InlineArray<count, UInt8> {
-		try parse(text.utf8Span.span, prefix: prefix, alternatePrefix: alternatePrefix)
+		try parse(ContiguousUTF8(text).utf8Span.span, prefix: prefix, alternatePrefix: alternatePrefix)
 	}
 
 	static func parse<let count: Int>(
@@ -16,12 +18,14 @@ enum KeyText {
 		prefix: String,
 		alternatePrefix: String? = nil
 	) throws(KeyParseError) -> InlineArray<count, UInt8> {
-		let primary = prefix.utf8Span.span
+		let primaryUTF8 = ContiguousUTF8(prefix)
+		let primary = primaryUTF8.utf8Span.span
 		var offset: Int
 		if hasPrefix(input, prefix: primary) {
 			offset = primary.count + 1
 		} else if let alternatePrefix {
-			let alternate = alternatePrefix.utf8Span.span
+			let alternateUTF8 = ContiguousUTF8(alternatePrefix)
+			let alternate = alternateUTF8.utf8Span.span
 			guard hasPrefix(input, prefix: alternate) else { throw .badPrefix }
 			offset = alternate.count + 1
 		} else {
@@ -63,7 +67,8 @@ enum KeyText {
 		_ bytes: Span<UInt8>,
 		prefix: String
 	) -> String {
-		let prefixBytes = prefix.utf8Span.span
+		let utf8 = ContiguousUTF8(prefix)
+		let prefixBytes = utf8.utf8Span.span
 		return withTemporaryAllocation(
 			of: UInt8.self,
 			capacity: prefixBytes.count + 1 + bytes.count * 2

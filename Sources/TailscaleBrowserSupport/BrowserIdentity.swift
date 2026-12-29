@@ -1,6 +1,7 @@
 // Copyright (c) Tailscale Inc & AUTHORS
 // SPDX-License-Identifier: BSD-3-Clause
 
+import Compatibility
 import JSONSupport
 import Keys
 import Serialization
@@ -23,8 +24,9 @@ enum BrowserIdentityError: Error {
 func decodeBrowserIdentity(_ text: String) throws(BrowserIdentityError) -> NodeState {
 	do {
 		guard !text.isEmpty, text.utf8.count <= 4096 else { throw BrowserIdentityError.invalidStoredIdentity }
-		try GoJSONSyntax.validatePunctuation(text.utf8Span.span)
-		let stored = try JSONDeserializer().deserialize(BrowserStoredIdentity.self, from: text.utf8Span)
+		let utf8 = ContiguousUTF8(text)
+		try GoJSONSyntax.validatePunctuation(utf8.utf8Span.span)
+		let stored = try JSONDeserializer().deserialize(BrowserStoredIdentity.self, from: utf8.utf8Span)
 		guard stored.version == 1 else { throw BrowserIdentityError.invalidStoredIdentity }
 		let persisted = try PersistState(
 			machineKey: Export<MachineKeyPair>(text: stored.machineKey),

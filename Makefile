@@ -46,7 +46,7 @@ IR_CHECKS := key-erasure nacl-codegen noise-state
 .DEFAULT_GOAL := help
 MAKEFLAGS += --no-print-directory
 .NOTPARALLEL:
-.PHONY: help build test test-release test-asan test-tsan test-ios-simulator test-simulator-unit lint format docs \
+.PHONY: help build test test-release test-asan test-tsan test-ios-simulator test-simulator-unit build-watchos lint format docs \
 	docs-contributor doc-links tooling-test checks dependencies tooling-packages \
 	fuzz-replay test-wasm-filter reference reference-check fixtures go-toolchain bench bench-list bench-guard interop interop-list ci
 
@@ -88,6 +88,14 @@ test-simulator-unit: ## Core unit tests on an Apple Simulator: FILTER=NetstackTe
 	  -derivedDataPath .build/validation/simulator $(if $(JOBS),-jobs $(JOBS)) \
 	  -onlyUsePackageVersionsFromResolvedFile -skipMacroValidation -skipPackagePluginValidation \
 	  $(foreach test,$(subst $(comma), ,$(FILTER)),'-only-testing:$(test)') CODE_SIGNING_ALLOWED=NO $(ARGS)
+
+# macOS with Xcode only. A device build includes 32-bit arm64_32, which no Simulator
+# builds; it has no String.utf8Span and no 128-bit atomics.
+build-watchos: ## Core build for watchOS devices, arm64 and 32-bit arm64_32
+	xcodebuild build -scheme swift-tailscale-Package -destination generic/platform=watchOS \
+	  -derivedDataPath .build/validation/watchos $(if $(JOBS),-jobs $(JOBS)) \
+	  -onlyUsePackageVersionsFromResolvedFile -skipMacroValidation -skipPackagePluginValidation \
+	  CODE_SIGNING_ALLOWED=NO $(ARGS)
 
 lint: ## Strict swift-format lint of every tracked core Swift tree
 	swift format lint --strict --recursive $(LINT_TREES)

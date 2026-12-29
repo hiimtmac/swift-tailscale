@@ -220,6 +220,12 @@ def seeds(provider_checkout=ROOT / ".build/checkouts/swift-serialization"):
                      '{"SrcIPs":["::-ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff"],"DstPorts":[]}',
                      '{"Node":{"CapMap":{"x":[{"opaque":1e10000}]}}}'):
         result.add(document.encode())
+    # Tailnet Lock updates and node-key signatures, valid and damaged.
+    text = (ROOT / 'Tests/TailnetLockTests/Resources/GoReferenceCases/TailnetLock.txt').read_text()
+    for line in text.splitlines():
+        kind, *fields = line.split()
+        if kind in ('aum', 'nks') and fields[0] != '-':
+            result.add(bytes.fromhex(fields[0]))
     # Map stream framing: coalesced full/delta/keepalive and truncated lengths/bodies.
     maps = [b'{"Node":{"ID":1},"Peers":[{"ID":2}]}',
             b'{"PeersChangedPatch":[{"NodeID":2,"Endpoints":[]}]}',

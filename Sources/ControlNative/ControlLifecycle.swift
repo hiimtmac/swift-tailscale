@@ -146,6 +146,23 @@ package actor ControlLifecycle {
 		try await publish { _ in }
 	}
 
+	/// Reports the head of this node's lock, as Go's `SetTKAHead`; empty when it has
+	/// none. Later map requests repeat it.
+	package func updateTailnetLockHead(_ head: String) async throws(MapPollingError) {
+		guard request.tkaHead != head else { return }
+		try await publish { $0.tkaHead = head }
+	}
+
+	/// Sends one Tailnet Lock request on the active session.
+	package func requestTailnetLock(
+		path: String,
+		body: [UInt8]
+	) async throws(RegistrationError) -> [UInt8] {
+		guard !Task.isCancelled else { throw .cancelled }
+		guard let active else { throw .transport }
+		return try await active.requestTailnetLock(path: path, body: body)
+	}
+
 	/// Host information for the next registration, so a reconnect keeps a renamed
 	/// node's hostname and its latest network details.
 	var registrationHostInfo: HostInfo? { request.hostInfo }
@@ -325,11 +342,9 @@ package actor ControlLifecycle {
 					throw .cancelled
 				}
 				// A rejected registration or expired node key repeats on every retry.
-				if let terminal = error as? RegistrationError,
-					terminal == .machineNotAuthorized(authURL: nil) || terminal == .nodeKeyExpired
-				{
+				if let terminal = error as? RegistrationError, terminal.isTerminal {
 					metrics?.failures.increment()
-					logger.debug("Control registration rejected", metadata: ["failure": "\(terminal)"])
+					logger.debug("Control registration rejected", metadata: ["failure": "\(terminal.label)"])
 					throw .registration(terminal)
 				}
 				failure = .wrapping(error)

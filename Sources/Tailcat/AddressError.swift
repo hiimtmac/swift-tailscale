@@ -1,6 +1,8 @@
 // Copyright (c) Tailscale Inc & AUTHORS
 // SPDX-License-Identifier: BSD-3-Clause
 
+package import CBOR
+
 /// Why a string is not a usable Tailcat address. Addresses come from untrusted
 /// places (pasted text, DNS TXT records), so every malformed input is an error.
 package enum AddressError: Error, Sendable, Equatable {

@@ -1,6 +1,7 @@
 // Copyright (c) Tailscale Inc & AUTHORS
 // SPDX-License-Identifier: BSD-3-Clause
 
+import Compatibility
 public import Serialization
 package import SerializationJSON
 
@@ -17,7 +18,7 @@ package struct SocketAddressText: ControlValue, Equatable, Sendable {
 	}
 
 	package init(_ text: String) throws(ControlJSONError) {
-		try self.init(bytes: text.utf8Span.span)
+		try self.init(bytes: ContiguousUTF8(text).utf8Span.span)
 	}
 
 	fileprivate init(bytes: Span<UInt8>) throws(ControlJSONError) {
